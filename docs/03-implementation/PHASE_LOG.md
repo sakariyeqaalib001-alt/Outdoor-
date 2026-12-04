@@ -802,3 +802,14 @@ Not a roadmap phase. Owner request: make the layout look professional; functiona
 
 **Next prompt (not executed):**
 > Proceed with Phase 14 only: targets and KPIs. Follow BRD/SDD v1.5 and CLAUDE.md, inspect first, implement only Phase 14, run `npm run check`, update the logs, report the gate and stop.
+
+---
+
+## Security upgrade (between Phase 13 and Phase 14) — 4 Dec 2026
+
+Not a roadmap phase. The build warned that Next.js 16.4.2 had known security advisories (moderate; fixed in 16.5.0). The owner approved the upgrade.
+
+- `next` and `eslint-config-next` 16.4.2 → **16.5.0** (exact versions).
+- `npm audit fix` (no forced or major upgrades) cleared the other findings, all in development tools pulled in by the `shadcn` CLI and ESLint (cross-spawn, systeminformation, body-parser, hono, minimatch). `npm audit`: **0 vulnerabilities**.
+- No code, database or text change. No SQL to paste.
+- **Check:** `npm run check` passed (lint, typecheck, 28 files / 492 tests, build — no security warning). Training site rebuilt; both sites answer `/api/health` and `/login`.
