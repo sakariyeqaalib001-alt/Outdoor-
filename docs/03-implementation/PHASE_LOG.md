@@ -763,7 +763,7 @@ Not a roadmap phase. Owner request: make the layout look professional; functiona
 
 ## Phase 13 — Customer follow-up
 
-**Date:** 3 Dec 2026 · **Status:** ✅ **PASSED (automated checks) — owner test on staging and training pending.** No business decision blocks the phase; three points to confirm are listed under Risks.
+**Date:** 3 Dec 2026 · **Status:** ✅ **PASSED — accepted by the owner on 4 Dec 2026 (commit 936ffc9, CI green).** No business decision blocks the phase; points to confirm are listed under Risks.
 
 **Scope delivered (Roadmap Phase 13; BRD §6.7 FR-FUP-01…07, FR-REP-02, D-17; SDD §13, §11.2; T-30)**
 - Migration `20261203090000_follow_up.sql`: `follow_ups` (one per customer per due month, `unique(customer_id, due_month)`; outcome active / expire / not_reached with completed_by / completed_at and a note; the item itself can never be edited, deleted or have its outcome cleared; RLS: direct reads only within `sales.read` scope; change history on); `app.generate_follow_ups(month)` / `app.generate_due_follow_ups()` (approved sales of month M → due M+1, ON CONFLICT DO NOTHING); `public.follow_ups_refresh()` (any active user; logged when it creates items); `public.follow_up_list(month)` and `public.follow_up_overdue()` (followup.read; only name, Index, phone, branch, city, type and the outcome fields; Not Reviewed derived); `public.record_follow_up` (followup.update; changes logged as `followup.change`, late ones flagged); `public.dashboard_follow_up` (dashboard.read scope and filters); audit rule **FOLLOWUP_SKEW** (off; percent 80, completed 10; editable in Audit → Rules).
