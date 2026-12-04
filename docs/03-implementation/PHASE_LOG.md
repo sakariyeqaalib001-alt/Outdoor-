@@ -758,3 +758,47 @@ Not a roadmap phase. Owner request: make the layout look professional; functiona
 - **Check:** `npm run check` passed (lint, typecheck, 463 tests, build). Training site rebuilt. Reviewed by the owner on both sites.
 - **Skipped (would need more than styling):** table headers that stay in view while scrolling; breadcrumbs in the top bar.
 - **Side menu colour (owner, 14 Nov 2026):** the menu is brand green 900 `#00557C` with white text; hover and the open page use green 700 `#047B95` with a green 300 marker; the logo keeps its white block (logo rule). Colour tokens only (`globals.css`, `brand.ts`, menu components); `npm run check` passed (464 tests).
+
+---
+
+## Phase 13 — Customer follow-up
+
+**Date:** 3 Dec 2026 · **Status:** ✅ **PASSED (automated checks) — owner test on staging and training pending.** No business decision blocks the phase; three points to confirm are listed under Risks.
+
+**Scope delivered (Roadmap Phase 13; BRD §6.7 FR-FUP-01…07, FR-REP-02, D-17; SDD §13, §11.2; T-30)**
+- Migration `20261203090000_follow_up.sql`: `follow_ups` (one per customer per due month, `unique(customer_id, due_month)`; outcome active / expire / not_reached with completed_by / completed_at and a note; the item itself can never be edited, deleted or have its outcome cleared; RLS: direct reads only within `sales.read` scope; change history on); `app.generate_follow_ups(month)` / `app.generate_due_follow_ups()` (approved sales of month M → due M+1, ON CONFLICT DO NOTHING); `public.follow_ups_refresh()` (any active user; logged when it creates items); `public.follow_up_list(month)` and `public.follow_up_overdue()` (followup.read; only name, Index, phone, branch, city, type and the outcome fields; Not Reviewed derived); `public.record_follow_up` (followup.update; changes logged as `followup.change`, late ones flagged); `public.dashboard_follow_up` (dashboard.read scope and filters); audit rule **FOLLOWUP_SKEW** (off; percent 80, completed 10; editable in Audit → Rules).
+- App: **Follow-up** menu item enabled (`COMPLETED_PHASE = 13`) with **Due list** (month and Still to do / Done / All, totals with completion rate, Record / Change dialog) and **Overdue (Not Reviewed)**; **customer follow-up** section on Dashboard → Operations (due, Active, Expire, Not Reached, no outcome yet, completion rate).
+- Documents: `docs/06-operations/follow-up.md`, `docs/07-training/follow-up-guide.md`, T-30, roadmap status, traceability, README.
+
+**Commands run (3 Dec 2026, local)**
+| Command | Result |
+|---|---|
+| `npx vitest run tests/db/follow-up.test.ts` | 23 passed |
+| `npm run db:sql-editor` | `supabase/sql-editor/20261203090000_follow_up.sql` and the fresh-project file written |
+| `npm run check` | lint clean, typecheck clean, **28 files / 491 tests passed** (23 database + 5 unit tests new), build OK (`/follow-up`, `/follow-up/overdue` added) |
+| Browser | Not checked: the new SQL must be pasted into Supabase first |
+
+**Acceptance gate (UAT-13, 24)**
+| Criterion | Result |
+|---|---|
+| Job idempotent | ✅ tests: repeated refresh and repeated monthly generation create nothing new; the database refuses a second item for the same customer and month; a late-approved sale joins on the next run |
+| Outcomes attributable | ✅ tests: outcome, user and time stored; a change keeps the previous outcome in the activity log and the before/after history; agents, Team Leaders, Stock Officer and Finance cannot record; nobody writes the table directly |
+| Follow-up users cannot see other fields | ✅ tests: the list returns exactly name, Index, phone, branch, city, type and the outcome fields; the Follow-up Team reads 0 rows from `follow_ups`, `sales`, `customers`, `customer_identifiers`, `sale_items` |
+| Not Reviewed on the overdue list after the month (UAT-24) | ✅ tests: no outcome after the due month → state Not Reviewed, on the overdue list; recorded late → leaves the list, logged as late |
+| Reports/dashboard update (UAT-13) | ✅ tests: dashboard counts match the items; follow the caller's scope and filters; last month's open items count as Not Reviewed |
+| Owner test on staging and training | ✅ owner tested 3–4 Dec 2026 (recorded, changed, overdue list; changes D-44) |
+
+**Changes during owner testing (3 Dec 2026, D-44)**
+- Due list: **All months** choice (with a Follow-up month column); month and Show apply as soon as they change; a **Sold in** column on both lists. Migration `20261203120000_follow_up_all_months.sql` (the list functions return `sale_month`; `follow_up_list(null)` = all months).
+- Overdue tab: "1 customer" wording; a line saying recorded customers move to the Due list for their month.
+
+**Manual steps for the owner:** paste `supabase/sql-editor/20261203090000_follow_up.sql` (done 3 Dec) and `supabase/sql-editor/20261203120000_follow_up_all_months.sql` into **Outdoor** and **Outdoor Training**; rebuild and restart the training site; give a test user the **Follow-up Team** role and try the Due list and Record; open Dashboard → Operations as Super Admin.
+
+**Risks / points to confirm**
+- Late recording: an item still empty after its month stays on the overdue list, but the Follow-up Team may still record it (marked late). If late outcomes should be refused, that is a business decision.
+- Only sales still *approved* when the list is made create an item; a sale refunded before then gets no follow-up.
+- The Follow-up Team sees every city's due list (matrix default `followup.read: all`). Super Admin can narrow it in Users → Roles if each city has its own team.
+- The list is made when the screens open, not by a scheduler (D-43). The optional pg_cron line in `follow-up.md` adds a nightly run.
+
+**Next prompt (not executed):**
+> Proceed with Phase 14 only: targets and KPIs. Follow BRD/SDD v1.5 and CLAUDE.md, inspect first, implement only Phase 14, run `npm run check`, update the logs, report the gate and stop.

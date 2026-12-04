@@ -34,6 +34,7 @@ export const RULE_CODES = [
   "IDENTITY_CORRECTED",
   "SELF_APPROVED",
   "HIGH_REFUND_RATE",
+  "FOLLOWUP_SKEW",
 ] as const;
 export type RuleCode = (typeof RULE_CODES)[number];
 
@@ -56,6 +57,10 @@ export const RULE_THRESHOLDS: Partial<Record<RuleCode, { key: string; label: Mes
     { key: "refunds", label: "audit.threshold.refunds", min: 1, max: 50 },
     { key: "days", label: "audit.threshold.days", min: 1, max: 365 },
   ],
+  FOLLOWUP_SKEW: [
+    { key: "percent", label: "audit.threshold.skewPercent", min: 50, max: 100 },
+    { key: "completed", label: "audit.threshold.completed", min: 3, max: 200 },
+  ],
 };
 
 /** Labels for the values an event records (what was attempted). Unknown keys are shown as they are. */
@@ -76,6 +81,11 @@ export const ATTEMPT_FIELDS: Record<string, MessageKey> = {
   sales: "audit.fields.sales",
   minutes: "audit.fields.minutes",
   changed: "audit.fields.changed",
+  refunds: "audit.fields.refunds",
+  percent: "audit.fields.percent",
+  outcome: "audit.fields.outcome",
+  count: "audit.fields.count",
+  completed: "audit.fields.completed",
 };
 
 export function formatAttemptValue(value: unknown): string {

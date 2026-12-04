@@ -458,6 +458,7 @@ STOP after reporting. Wait for my explicit instruction.
 - Follow-up team list with minimal fields; outcomes Active / Expire / Not Reached; notes; who/when.
 - Overdue (Not Reviewed) list after month end.
 - Outcome counts on dashboard; FOLLOWUP_SKEW rule available (disabled).
+- Status (T-30, 3 Dec 2026): built; the due list is created when the screens open (no host scheduler yet, D-43); see PHASE_LOG.
 
 **Acceptance gate (UAT-13, 24)**
 - Job idempotent; outcomes attributable; follow-up users cannot see other fields.

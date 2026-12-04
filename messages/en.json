@@ -221,7 +221,7 @@
     },
     "operations": {
       "title": "operations",
-      "description": "Equipment received and issued, audit alerts and sales waiting for approval.",
+      "description": "Equipment received and issued, audit alerts, customer follow-up and sales waiting for approval.",
       "stockTitle": "stock",
       "stockBody": "Received into the Central Store and issued to customers in the selected dates. Received is company-wide; issued follows the filters.",
       "stockTeamBody": "Devices your team issued to customers in the selected dates.",
@@ -241,7 +241,12 @@
       "oldCasesNote": "Still open after a week",
       "approvalsTitle": "approvals",
       "approvalsBody": "Sales submitted but not yet counted.",
-      "submittedPeriod": "Submitted in the period"
+      "submittedPeriod": "Submitted in the period",
+      "followUpTitle": "customer follow-up",
+      "followUpBody": "Customers due for follow-up in the selected months (sold the month before). Follows the filters.",
+      "followUpDueNote": "One per customer per month",
+      "noOutcomeNote": "{open} still in their month · {late} Not Reviewed",
+      "completionNote": "Active + Expire + Not Reached ÷ due"
     },
     "table": {
       "branch": "Branch",
@@ -1078,7 +1083,9 @@
       "sales": "Sales (at least)",
       "minutes": "Within minutes",
       "percent": "Refund rate (%) at least",
-      "refunds": "Refunds (at least)"
+      "refunds": "Refunds (at least)",
+      "skewPercent": "One outcome (%) at least",
+      "completed": "Outcomes recorded (at least)"
     },
     "fields": {
       "full_name": "Name entered",
@@ -1096,7 +1103,12 @@
       "days": "Days",
       "sales": "Sales",
       "minutes": "Minutes",
-      "changed": "Changed fields"
+      "changed": "Changed fields",
+      "refunds": "Refunds",
+      "percent": "Share (%)",
+      "outcome": "Outcome",
+      "count": "Count",
+      "completed": "Outcomes recorded"
     },
     "rules": {
       "DUP_PHONE": {
@@ -1142,6 +1154,10 @@
       "HIGH_REFUND_RATE": {
         "name": "High refund rate",
         "explain": "An agent's approved refunds reached the set share of their approved sales within the period (at least the set number of refunds)."
+      },
+      "FOLLOWUP_SKEW": {
+        "name": "Follow-up outcomes skewed",
+        "explain": "Most follow-up outcomes of one agent's customers in one month are the same (for example all Expire) — at least the set number recorded and one outcome reaching the set share."
       }
     },
     "email": {
@@ -1354,5 +1370,70 @@
     "decidedAt": "Approved",
     "howTo": "To ask for a refund, open the sale in Sales (it must be Approved) and press Request refund.",
     "goToSales": "Go to Sales"
+  },
+  "followUp": {
+    "title": "customer follow-up",
+    "tabDue": "Due list",
+    "tabOverdue": "Overdue (Not Reviewed)",
+    "intro": "Customers whose sale was approved last month are due for a follow-up call this month. Record whether each one is Active, has Expired, or could not be reached. You see only the customer's name, Index Number, phone, branch, city, sale type and the month they were sold in.",
+    "overdueIntro": "{count} customers had no outcome by the end of their follow-up month. They count as Not Reviewed until an outcome is recorded.",
+    "dueMonth": "Follow-up month",
+    "show": "Show",
+    "shows": {
+      "open": "Still to do",
+      "done": "Done",
+      "all": "All"
+    },
+    "monthLine": "Follow-up month {due}: customers sold in {sold}.",
+    "due": "Due",
+    "open": "Still to do",
+    "noOutcome": "No outcome yet",
+    "completion": "Completed",
+    "customer": "Customer",
+    "index": "Index Number",
+    "phone": "Phone",
+    "branch": "Branch",
+    "city": "City",
+    "type": "Sale type",
+    "outcome": "Outcome",
+    "recorded": "Recorded by",
+    "record": "Record",
+    "change": "Change",
+    "recordTitle": "record follow-up",
+    "noteLabel": "Note (optional)",
+    "changeHint": "Changing an outcome is allowed; the earlier one stays in the history.",
+    "save": "Save",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "saved": "Follow-up saved.",
+    "none": "No customers are due this month.",
+    "noneShown": "Nothing to show with this choice.",
+    "noOverdue": "Nothing overdue.",
+    "outcomes": {
+      "active": "Active",
+      "expire": "Expire",
+      "not_reached": "Not Reached"
+    },
+    "outcomeHints": {
+      "active": "Still using the service.",
+      "expire": "Did not renew; the service has expired.",
+      "not_reached": "Could not be contacted."
+    },
+    "states": {
+      "due": "Due",
+      "not_reviewed": "Not Reviewed",
+      "done": "Done"
+    },
+    "errors": {
+      "outcome": "Choose Active, Expire or Not Reached.",
+      "note": "The note can be at most 500 characters.",
+      "notFound": "This follow-up no longer exists. Refresh the page.",
+      "notDue": "This customer is not due for follow-up yet."
+    },
+    "overdueIntroOne": "1 customer had no outcome by the end of their follow-up month. They count as Not Reviewed until an outcome is recorded.",
+    "overdueWhereRecorded": "Once you record a customer here, they leave this list. Find them on the Due list for their month (Show: Done or All).",
+    "allMonths": "All months",
+    "allMonthsLine": "All follow-up months together, newest first.",
+    "soldIn": "Sold in"
   }
 }
