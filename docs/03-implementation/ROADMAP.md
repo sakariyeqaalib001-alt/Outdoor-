@@ -503,7 +503,7 @@ STOP after reporting. Wait for my explicit instruction.
 - Exports respect permissions and are logged.
 - Large exports stream without timeouts at 3× the expected volume (46 agents).
 
-- Status (T-32, 6 Dec 2026): built; payroll and leave reports arrive with Phases 16 and 17; see PHASE_LOG.
+- Status (T-32, D-45): accepted by the owner 7 Dec 2026; payroll and leave reports arrive with Phases 16 and 17; see PHASE_LOG.
 
 **Next prompt:** "Proceed with Phase 16 only: payroll and incentives…"
 

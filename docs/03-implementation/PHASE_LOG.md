@@ -860,7 +860,7 @@ Not a roadmap phase. The build warned that Next.js 16.4.2 had known security adv
 
 ## Phase 15 — Reports and exports
 
-**Date:** 6 Dec 2026 · **Status:** ✅ **PASSED (automated checks) — owner test on staging and training pending.** No business decision blocks the phase; points to confirm are listed under Risks.
+**Date:** 6 Dec 2026 · **Status:** ✅ **PASSED — accepted by the owner on 7 Dec 2026 (commit 7e1718f, CI green).** No business decision blocks the phase; points to confirm are listed under Risks.
 
 **Scope delivered (Roadmap Phase 15; BRD §6.14 FR-REP-01…05, §9.2; D-24, D-26; SDD §14.3; T-32)**
 - Migration `20261206090000_reports.sql`: `export_log` (append-only; RLS: Auditor / Super Admin all, others their own rows); `app.report_period` (week, month, quarter, six months, year, custom); `app.report_allowed` / `public.report_catalogue` (which reports each role may open and export); `app.report_sales_facts` (the dashboard's eligible-sale facts with report scope and filters, plan = price); report functions `report_sales_summary`, `report_sales_rows` (drill-down), `report_classification`, `report_follow_up`, `report_agents`, `report_audit`, `report_refunds`, `report_stock`, `report_export_log`, `report_people`; `public.log_export`. Phone / Index masked unless the caller may read the customer.
