@@ -14,6 +14,7 @@ import { t } from "@/lib/i18n";
 import { formatUSD } from "@/lib/money";
 import { can, getAccess } from "@/server/auth/access";
 import { getFigures, getPeople, getTrend } from "@/server/dashboard/queries";
+import { getDashboardUnitTargets } from "@/server/targets/queries";
 
 export const metadata: Metadata = { title: t("nav.dashboardOverview") };
 
@@ -30,12 +31,14 @@ async function Overview({ searchParams }: { searchParams: Search }) {
   const { filters, ctx } = loaded;
   let data;
   try {
-    const [figures, trend, people] = await Promise.all([getFigures(filters), getTrend(filters, 12), getPeople(filters)]);
-    data = { figures, trend, people };
+    const [figures, trend, people, personal] = await Promise.all([
+      getFigures(filters), getTrend(filters, 12), getPeople(filters), getDashboardUnitTargets(ctx.current_month),
+    ]);
+    data = { figures, trend, people, personal };
   } catch {
     return <DashboardError />;
   }
-  const { figures, trend, people } = data;
+  const { figures, trend, people, personal } = data;
   const link = (bucket: Bucket) => `/dashboard/sales${filterQuery(filters, { bucket })}`;
   const overall = figures.get("overall");
   const month = figures.get("month");
@@ -44,8 +47,9 @@ async function Overview({ searchParams }: { searchParams: Search }) {
   const showPeriod = filters.period !== "month";
   const monthName = formatMonthLabel(monthKey(ctx.current_month));
 
-  // Target: people with a target in view × target units; not meaningful with a branch or product filter (D-42).
-  const target = filters.branch_id || filters.product_id ? 0 : people.length * ctx.target_units;
+  // Target: each person's monthly units target (own target where set, else Settings) added up; not meaningful with a
+  // branch or product filter (D-42).
+  const target = filters.branch_id || filters.product_id ? 0 : people.reduce((s, p) => s + (personal.get(p.user_id) ?? ctx.target_units), 0);
   const pct = achievement(month.units, target);
   const band = bandOfPercent(pct, ctx.target_units, ctx.baseline_units);
   const topBranch = figures.list("month", "branch").sort((a, b) => b.units - a.units || b.revenue - a.revenue)[0];

@@ -813,3 +813,45 @@ Not a roadmap phase. The build warned that Next.js 16.4.2 had known security adv
 - `npm audit fix` (no forced or major upgrades) cleared the other findings, all in development tools pulled in by the `shadcn` CLI and ESLint (cross-spawn, systeminformation, body-parser, hono, minimatch). `npm audit`: **0 vulnerabilities**.
 - No code, database or text change. No SQL to paste.
 - **Check:** `npm run check` passed (lint, typecheck, 28 files / 492 tests, build — no security warning). Training site rebuilt; both sites answer `/api/health` and `/login`.
+
+---
+
+## Phase 14 — Targets, KPIs and performance bands
+
+**Date:** 5 Dec 2026 · **Status:** ✅ **PASSED (automated checks) — owner test on staging and training pending.** No business decision blocks the phase; points to confirm are listed under Risks.
+
+**Scope delivered (Roadmap Phase 14; BRD FR-CONF-02, 04, 06, 07, BR-14, BR-19; SDD §14.5; D-42; T-31)**
+- Migration `20261205090000_targets.sql`: `targets` (person or team; KPI eligible units / eligible revenue / Retention units; whole months, at most 12; value ≥ 0, 0 = no target set; RLS by `targets.read` own / team / all; change history on); `public.save_target` / `public.delete_target` (Super Admin only; owner must be an active Sales Agent / Team Leader or an active team; no overlapping periods; logged with the earlier value); `app.target_achieved` (eligible sales only, by counting month); `app.performance_band` (Settings target / baseline); `public.target_progress(month)`, `public.agent_month_bands(month)`, `public.dashboard_unit_targets(month)`, `public.performance_settings()`.
+- App: **Targets & KPIs** menu item enabled (`COMPLETED_PHASE = 14`): month selector (applies on change; 3 months ahead for planning); **my performance** card (eligible units, band, target, remaining); **performance bands** for Team Leaders / Auditor / Super Admin (count per band, Underperforming list, table with units, New / Retention, target, progress, band); **targets** table with target, achieved, remaining and % (Super Admin: add, edit, delete). Dashboard: a person's own one-month units target replaces the Settings target in agent and city targets where set (D-42).
+- Documents: `docs/06-operations/targets.md`, agent and Team Leader guide sections, T-31, roadmap status, traceability, README.
+
+**Commands run (5 Dec 2026, local)**
+| Command | Result |
+|---|---|
+| `npx vitest run tests/db/targets.test.ts` | 15 passed |
+| `npx vitest run tests/unit` | 15 files / 150 passed (9 new target tests) |
+| `npm run db:sql-editor` | `supabase/sql-editor/20261205090000_targets.sql` and the fresh-project file written |
+| `npm run check` | lint clean, typecheck clean, **30 files / 516 tests passed**, build OK (`/targets` added) |
+| Browser | Not checked: the new SQL must be pasted into Supabase first |
+
+**Acceptance gate (UAT-26, 38)**
+| Criterion | Result |
+|---|---|
+| Pending, rejected, refunded and Confirmed Issue sales excluded | ✅ tests: an agent with 20 eligible sales plus one of each stays at 20 in bands, units, revenue, Retention and team targets |
+| Band boundaries 14 / 15 / 19 / 20 | ✅ database and unit tests: Underperforming, Baseline, Baseline, Target met |
+| Changing the settings changes bands for unfrozen months only | ✅ tests: changing target / baseline in Settings changes the bands; no month is frozen until payroll (Phase 16 freezes bands at finalization) |
+| Period boundaries and zero targets | ✅ tests: a next-month target is not in this month; a 3-month target shows in each month with the whole period's achievement; 0 = no target set; overlaps, reversed and >12-month periods, bad values and owners refused |
+| Only Super Admin edits targets and band settings | ✅ tests: Team Leader, agent, Auditor, Finance, Stock Officer, Follow-up refused by function and by direct table write; band settings refused for non–Super Admins |
+| Scope | ✅ tests: agent own, Team Leader own team (members and team targets), Auditor everyone; Finance, Stock Officer, Follow-up see nothing |
+| Owner test on staging and training | ✅ owner tested 5 Dec 2026 |
+
+**Manual steps for the owner:** paste `supabase/sql-editor/20261205090000_targets.sql` into **Outdoor** and **Outdoor Training**; then I rebuild the training site. Test: as Super Admin add a units target for an agent for this month; open Targets & KPIs as that agent and as their Team Leader; check Dashboard → Branch Performance.
+
+**Risks / points to confirm**
+- **No city targets.** The BRD lists "agent (or team/city)"; D-42 decided a city's target is its people's targets added up, so only person and team targets are built. Say if you want separate city targets.
+- The dashboard uses a person's **one-month** units target; a target over several months shows only on Targets & KPIs.
+- A team target counts sales by the team recorded on each sale; moving an agent to another team does not move their earlier sales.
+- Bands follow the current Settings for every month until Phase 16 freezes finalized months.
+
+**Next prompt (not executed):**
+> Proceed with Phase 15 only: reports and exports. Follow BRD/SDD v1.5 and CLAUDE.md, inspect first, implement only Phase 15, run `npm run check`, update the logs, report the gate and stop.

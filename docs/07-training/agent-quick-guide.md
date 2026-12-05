@@ -32,3 +32,7 @@ If a customer must get money back (out of boundary, technical delay, refused, no
 
 ## Your dashboard
 **Dashboard → Sales Overview** shows your own sales: this month, overall, New and Retention. Target: **20 eligible sales a month** (Target met); 15–19 is Baseline.
+
+## Your targets and band
+
+Open **Targets & KPIs**. The top card shows this month's eligible units, your band (Target met / Baseline / Underperforming) and your target. Only approved sales count; a sale waiting for approval is not counted yet.

@@ -482,6 +482,8 @@ STOP after reporting. Wait for my explicit instruction.
 - Band boundaries 14 / 15 / 19 / 20 tested; changing the settings changes bands for unfrozen months only.
 - Period boundaries and zero targets tested; only Super Admin edits targets and band settings.
 
+- Status (T-31, 5 Dec 2026): built; no city targets (D-42 — a city's target is its people's targets added up); see PHASE_LOG.
+
 **Next prompt:** "Proceed with Phase 15 only: reports and exports…"
 
 ---

@@ -222,7 +222,8 @@ export type CityRow = {
 };
 
 /**
- * One row per city in view (D-42): figures plus the city target = people with a target × target units.
+ * One row per city in view (D-42): figures plus the city target = its people's monthly units targets added up
+ * (each person's own one-month target from Targets where set, Phase 14; otherwise the Settings target units).
  * All cities for a nationwide view; for a team or own view only cities with people or sales.
  * No target with a branch or product filter (the target covers the whole city and all products).
  */
@@ -230,14 +231,17 @@ export function cityRows(
   figures: Figures,
   people: PersonLike[],
   cities: OptionLike[],
-  opts: { nationwide: boolean; cityFilter?: string; targetApplies: boolean; targetUnits: number; baselineUnits: number }
+  opts: { nationwide: boolean; cityFilter?: string; targetApplies: boolean; targetUnits: number; baselineUnits: number; personal?: ReadonlyMap<string, number> }
 ): CityRow[] {
+  const personal = opts.personal ?? new Map<string, number>();
   return cities
     .filter((c) => !opts.cityFilter || c.id === opts.cityFilter)
     .map((c) => {
-      const count = people.filter((p) => p.city_id === c.id).length;
+      const inCity = people.filter((p) => p.city_id === c.id);
+      const count = inCity.length;
       const month = figures.get("month", "city", c.id);
-      const target = opts.targetApplies ? count * opts.targetUnits : 0;
+      // D-42 + Phase 14: each person's own one-month units target where set, else the Settings target.
+      const target = opts.targetApplies ? inCity.reduce((s, p) => s + (personal.get(p.user_id) ?? opts.targetUnits), 0) : 0;
       const pct = achievement(month.units, target);
       return {
         id: c.id,
@@ -264,13 +268,15 @@ export function agentRows(
   figures: Figures,
   bucket: Bucket,
   people: PersonLike[],
-  opts: { targetUnits: number; baselineUnits: number }
+  opts: { targetUnits: number; baselineUnits: number; personal?: ReadonlyMap<string, number> }
 ): AgentRow[] {
+  const personal = opts.personal ?? new Map<string, number>();
   const sold = new Map(figures.list(bucket, "agent").map((a) => [a.key, a]));
   const rows: AgentRow[] = people.map((p) => {
     const f = sold.get(p.user_id);
     sold.delete(p.user_id);
     const units = f?.units ?? 0;
+    const target = personal.get(p.user_id) ?? opts.targetUnits;
     return {
       id: p.user_id,
       name: p.full_name,
@@ -278,8 +284,8 @@ export function agentRows(
       cityId: p.city_id,
       units,
       revenue: f?.revenue ?? 0,
-      target: opts.targetUnits,
-      pct: achievement(units, opts.targetUnits),
+      target: target > 0 ? target : null,
+      pct: achievement(units, target),
       band: bandOf(units, opts.targetUnits, opts.baselineUnits),
     };
   });

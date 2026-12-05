@@ -25,3 +25,7 @@ You may request a refund for any approved sale of your team (your own included):
 
 ## Your dashboard
 **Dashboard → Branch Performance** shows your team: each agent's sales this month against the target of 20, and the band (Target met ≥ 20, Baseline 15–19, Underperforming below 15). **Operations** shows your team's devices issued and sales waiting for approval.
+
+## Targets and bands
+
+**Targets & KPIs** shows each person in your team with eligible units, target and band for the month you pick, and the team's targets. The Underperforming list is the people to help first.

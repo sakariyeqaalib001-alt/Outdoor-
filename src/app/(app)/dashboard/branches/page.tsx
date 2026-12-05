@@ -25,6 +25,7 @@ import {
 import { t } from "@/lib/i18n";
 import { formatUSD } from "@/lib/money";
 import { getFigures, getPeople } from "@/server/dashboard/queries";
+import { getDashboardUnitTargets } from "@/server/targets/queries";
 
 export const metadata: Metadata = { title: t("nav.dashboardBranches") };
 
@@ -35,12 +36,16 @@ async function Branches({ searchParams }: { searchParams: Search }) {
   const { filters, ctx, options } = loaded;
   let data;
   try {
-    const [figures, people] = await Promise.all([getFigures(filters), getPeople(filters)]);
-    data = { figures, people };
+    const agentMonth = filters.period === "prev_month" && ctx.from_month ? ctx.from_month : ctx.current_month;
+    const [figures, people, personal, agentPersonal] = await Promise.all([
+      getFigures(filters), getPeople(filters), getDashboardUnitTargets(ctx.current_month),
+      agentMonth === ctx.current_month ? Promise.resolve(null) : getDashboardUnitTargets(agentMonth),
+    ]);
+    data = { figures, people, personal, agentPersonal: agentPersonal ?? personal };
   } catch {
     return <DashboardError />;
   }
-  const { figures, people } = data;
+  const { figures, people, personal, agentPersonal } = data;
   const nationwide = ctx.scope === "all";
   const targetApplies = !filters.branch_id && !filters.product_id;
   const cities = cityRows(figures, people, options.cities, {
@@ -49,6 +54,7 @@ async function Branches({ searchParams }: { searchParams: Search }) {
     targetApplies,
     targetUnits: ctx.target_units,
     baselineUnits: ctx.baseline_units,
+    personal,
   });
   const month = figures.get("month");
   const totalTarget = cities.reduce((s, c) => s + c.target, 0);
@@ -74,7 +80,7 @@ async function Branches({ searchParams }: { searchParams: Search }) {
 
   const agentBucket: Bucket = filters.period === "prev_month" ? "period" : "month";
   const agentMonth = filters.period === "prev_month" && ctx.from_month ? formatMonthLabel(monthKey(ctx.from_month)) : monthName;
-  const agents = agentRows(figures, agentBucket, people, { targetUnits: ctx.target_units, baselineUnits: ctx.baseline_units });
+  const agents = agentRows(figures, agentBucket, people, { targetUnits: ctx.target_units, baselineUnits: ctx.baseline_units, personal: agentPersonal });
   const cityName = (id: string | null) => options.cities.find((c) => c.id === id)?.name ?? "—";
   const withCity = (f: Filters, cityId: string) => `/dashboard/sales${filterQuery({ ...f, city_id: cityId }, { bucket: "month" })}`;
 
