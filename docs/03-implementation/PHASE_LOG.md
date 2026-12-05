@@ -818,7 +818,7 @@ Not a roadmap phase. The build warned that Next.js 16.4.2 had known security adv
 
 ## Phase 14 — Targets, KPIs and performance bands
 
-**Date:** 5 Dec 2026 · **Status:** ✅ **PASSED (automated checks) — owner test on staging and training pending.** No business decision blocks the phase; points to confirm are listed under Risks.
+**Date:** 5 Dec 2026 · **Status:** ✅ **PASSED — accepted by the owner on 5 Dec 2026 (commit fbc4c01, CI green).** No business decision blocks the phase; points to confirm are listed under Risks.
 
 **Scope delivered (Roadmap Phase 14; BRD FR-CONF-02, 04, 06, 07, BR-14, BR-19; SDD §14.5; D-42; T-31)**
 - Migration `20261205090000_targets.sql`: `targets` (person or team; KPI eligible units / eligible revenue / Retention units; whole months, at most 12; value ≥ 0, 0 = no target set; RLS by `targets.read` own / team / all; change history on); `public.save_target` / `public.delete_target` (Super Admin only; owner must be an active Sales Agent / Team Leader or an active team; no overlapping periods; logged with the earlier value); `app.target_achieved` (eligible sales only, by counting month); `app.performance_band` (Settings target / baseline); `public.target_progress(month)`, `public.agent_month_bands(month)`, `public.dashboard_unit_targets(month)`, `public.performance_settings()`.
