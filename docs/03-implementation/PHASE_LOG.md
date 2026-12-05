@@ -855,3 +855,47 @@ Not a roadmap phase. The build warned that Next.js 16.4.2 had known security adv
 
 **Next prompt (not executed):**
 > Proceed with Phase 15 only: reports and exports. Follow BRD/SDD v1.5 and CLAUDE.md, inspect first, implement only Phase 15, run `npm run check`, update the logs, report the gate and stop.
+
+---
+
+## Phase 15 — Reports and exports
+
+**Date:** 6 Dec 2026 · **Status:** ✅ **PASSED (automated checks) — owner test on staging and training pending.** No business decision blocks the phase; points to confirm are listed under Risks.
+
+**Scope delivered (Roadmap Phase 15; BRD §6.14 FR-REP-01…05, §9.2; D-24, D-26; SDD §14.3; T-32)**
+- Migration `20261206090000_reports.sql`: `export_log` (append-only; RLS: Auditor / Super Admin all, others their own rows); `app.report_period` (week, month, quarter, six months, year, custom); `app.report_allowed` / `public.report_catalogue` (which reports each role may open and export); `app.report_sales_facts` (the dashboard's eligible-sale facts with report scope and filters, plan = price); report functions `report_sales_summary`, `report_sales_rows` (drill-down), `report_classification`, `report_follow_up`, `report_agents`, `report_audit`, `report_refunds`, `report_stock`, `report_export_log`, `report_people`; `public.log_export`. Phone / Index masked unless the caller may read the customer.
+- App: **Reports** menu item enabled (`COMPLETED_PHASE = 15`): catalogue of the reports the user may open; each report with filters that apply on change, totals (sales, free-month, refunds by status), the rows behind them (first 200 on screen) and **CSV / Excel** downloads; `GET /api/reports/<report>` builds the file on the server with report name, generated-at time (EAT) and filters, logs it first, then streams it.
+- Library: `write-excel-file` 4.1.1 (exact; its only dependency is `fflate`). `npm audit`: 0 vulnerabilities.
+- Documents: `docs/06-operations/reports.md`, T-32, roadmap status, traceability, README.
+
+**Commands run (6 Dec 2026, local)**
+| Command | Result |
+|---|---|
+| `npx vitest run tests/db/reports.test.ts` | 17 passed |
+| `npx vitest run tests/unit/reports.test.ts` | 9 passed (33,120-row CSV + Excel in ~14 s on this PC) |
+| `npm run db:sql-editor` | `supabase/sql-editor/20261206090000_reports.sql` and the fresh-project file written |
+| `npm run check` | lint clean, typecheck clean, **32 files / 542 tests passed**, build OK (`/reports`, `/reports/[report]`, `/api/reports/[report]` added) |
+| Browser | Not checked: the new SQL must be pasted into Supabase first |
+
+**Acceptance gate (UAT-18, 28)**
+| Criterion | Result |
+|---|---|
+| Report totals equal dashboard totals for the same filters | ✅ tests: this month nationwide, by city and by product; this week; a Team Leader's team — report units and revenue equal `dashboard_figures`; every grouping adds up to the total |
+| Exports respect permissions and are logged | ✅ tests: catalogue per role (Stock Officer: stock only; Finance: no audit / export log; agents and Follow-up: none); refused calls by role and anon; `log_export` refuses roles without export or without the report; log rows record user, report, format, filters, rows and cannot be changed; Finance sees masked phone / Index |
+| Large exports at 3× expected volume | ✅ tests: 2,760 sales (3× a month) listed in 1,000-row pages; 33,120 rows (3× a year) written as CSV and Excel within the limit |
+| Owner test on staging and training | ✅ owner tested 6–7 Dec 2026 (with PDF, D-45) |
+
+**Changes during owner testing (6 Dec 2026, D-45)**
+- **PDF** download for every report (owner): landscape A4 with the SO! logo, Signika, report name, generated-at time and filters, totals and at most 2,000 rows (note when more exist), page numbers; logged like Excel / CSV with the rows printed. Migration `20261207090000_reports_pdf.sql` (export log accepts `pdf`). Libraries `pdf-lib` 1.17.1 and `@pdf-lib/fontkit` 1.1.1; `npm audit` 0. Brand font and logo kept in the server bundle (`outputFileTracingIncludes`).
+- Faster exports: the business date and month formatters are built once instead of for every cell (a year at 3× volume as Excel went from ~15–20 s to a few seconds).
+- `npm run check`: 32 files / **544 tests** passed, build OK.
+
+**Manual steps for the owner:** paste `supabase/sql-editor/20261206090000_reports.sql` (done 6 Dec) and `supabase/sql-editor/20261207090000_reports_pdf.sql` into **Outdoor** and **Outdoor Training**; then I rebuild the training site. Test: open Reports as Super Admin, change filters, download CSV and Excel; open the same report as a Team Leader and as the Stock Officer; check Export log.
+
+**Risks / points to confirm**
+- The Follow-up Team has no reports (the BRD matrix gives them no reports permission) even though §9.2 lists them as users of Customer classification and Follow-up outcome. Super Admin can grant *View reports* in Users → Roles, but they would also need *View sales* to open those reports.
+- A PDF of a long report is cut at 2,000 rows (D-45); Excel / CSV hold everything. The host's time limit for one request must allow large exports (Vercel Pro: 60 s); CSV streams as it goes.
+- Agent performance shows no titles yet (Phase 19) and no band for periods longer than a month.
+
+**Next prompt (not executed):**
+> Proceed with Phase 16 only: payroll and incentives. Follow BRD/SDD v1.5 and CLAUDE.md, inspect first, implement only Phase 16, run `npm run check`, update the logs, report the gate and stop.

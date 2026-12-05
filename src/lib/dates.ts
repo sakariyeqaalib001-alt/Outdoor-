@@ -5,16 +5,19 @@
  */
 export const BUSINESS_TIME_ZONE = "Africa/Mogadishu";
 
+// Built once: creating a formatter per call made large report exports slow (Phase 15).
+const BUSINESS_FORMAT = new Intl.DateTimeFormat("en-GB", {
+  timeZone: BUSINESS_TIME_ZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
 function parts(date: Date): Record<string, string> {
-  const formatted = new Intl.DateTimeFormat("en-GB", {
-    timeZone: BUSINESS_TIME_ZONE,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(date);
+  const formatted = BUSINESS_FORMAT.formatToParts(date);
   return Object.fromEntries(formatted.map((p) => [p.type, p.value]));
 }
 
@@ -36,14 +39,12 @@ export function formatBusinessDateTime(date: Date): string {
   return `${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}`;
 }
 
+const MONTH_FORMAT = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+
 /** Month label for selectors, e.g. "October 2026". */
 export function formatMonthLabel(monthKey: string): string {
   const [year, month] = monthKey.split("-").map(Number);
-  return new Intl.DateTimeFormat("en-GB", {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(Date.UTC(year, month - 1, 1)));
+  return MONTH_FORMAT.format(new Date(Date.UTC(year, month - 1, 1)));
 }
 
 /** "2026-10-22" (a calendar date, no time) → "22/10/2026". */
