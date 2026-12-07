@@ -1,7 +1,7 @@
 import type { MessageKey } from "@/lib/i18n";
 
 /** Reports and exports (Phase 15, BRD §6.14, §9.2). The database decides who may see and export each report. */
-export const REPORTS = ["sales", "classification", "agents", "free_month", "refunds", "follow_up", "stock", "audit", "export_log"] as const;
+export const REPORTS = ["sales", "classification", "agents", "free_month", "refunds", "follow_up", "stock", "audit", "leave", "export_log"] as const;
 export type ReportKey = (typeof REPORTS)[number];
 
 export function isReport(value: string): value is ReportKey {
@@ -15,6 +15,12 @@ export const SALES_GROUPS = ["city", "branch", "product", "plan", "agent", "mont
 export type SalesGroup = (typeof SALES_GROUPS)[number];
 
 export const REFUND_STATUS_FILTER = ["pending", "approved", "rejected"] as const;
+export const LEAVE_STATUS_FILTER = ["pending", "approved", "rejected", "cancelled"] as const;
+
+/** The status choices of a report with a status filter, and where their labels are. */
+export function statusChoices(report: ReportKey): { values: readonly string[]; labels: string } {
+  return report === "leave" ? { values: LEAVE_STATUS_FILTER, labels: "leave.statuses" } : { values: REFUND_STATUS_FILTER, labels: "refunds.statuses" };
+}
 
 /** Which filters each report uses (FR-REP-01). */
 export const REPORT_FILTERS: Record<ReportKey, { dims: ("city_id" | "branch_id" | "product_id" | "plan_id" | "agent_id")[]; group?: boolean; status?: boolean; rule?: boolean }> = {
@@ -26,6 +32,7 @@ export const REPORT_FILTERS: Record<ReportKey, { dims: ("city_id" | "branch_id" 
   follow_up: { dims: ["city_id", "branch_id", "product_id", "plan_id", "agent_id"] },
   stock: { dims: [] },
   audit: { dims: ["agent_id"], rule: true },
+  leave: { dims: [], status: true },
   export_log: { dims: [] },
 };
 
@@ -71,7 +78,7 @@ export function parseReportFilters(report: ReportKey, params: Record<string, str
   }
   if (REPORT_FILTERS[report].status) {
     const s = get("status");
-    if (s && (REFUND_STATUS_FILTER as readonly string[]).includes(s)) f.status = s;
+    if (s && statusChoices(report).values.includes(s)) f.status = s;
   }
   if (REPORT_FILTERS[report].rule) {
     const r = get("rule");

@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { formatMonthLabel } from "@/lib/dates";
 import { t, type MessageKey } from "@/lib/i18n";
-import { REFUND_STATUS_FILTER, REPORT_FILTERS, REPORT_PERIODS, SALES_GROUPS, type ReportFilters, type ReportKey } from "@/lib/reports";
+import { REPORT_FILTERS, statusChoices, REPORT_PERIODS, SALES_GROUPS, type ReportFilters, type ReportKey } from "@/lib/reports";
 
 type Option = { id: string; name: string; city_id?: string | null; product_id?: string };
 
@@ -130,7 +130,7 @@ export function ReportFilterBar({
           <Label htmlFor="status">{t("reports.filters.status")}</Label>
           <NativeSelect id="status" name="status" defaultValue={filters.status ?? ""} onChange={submit}>
             <option value="">{t("reports.all")}</option>
-            {REFUND_STATUS_FILTER.map((s) => <option key={s} value={s}>{t(`refunds.statuses.${s}`)}</option>)}
+            {statusChoices(report).values.map((s) => <option key={s} value={s}>{t(`${statusChoices(report).labels}.${s}` as MessageKey)}</option>)}
           </NativeSelect>
         </div>
       ) : null}

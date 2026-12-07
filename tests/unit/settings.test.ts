@@ -12,7 +12,9 @@ const form = (entries: [string, string][]) => {
 
 describe("settings form", () => {
   it("covers every setting seeded by the database, with a label and hint", () => {
-    const migration = readFileSync(path.resolve(import.meta.dirname, "../../supabase/migrations/20261022090000_master_data.sql"), "utf8");
+    // Seeded in Phase 5; leave settings were added with D-48 and D-49.
+    const migration = ["20261022090000_master_data.sql", "20261211090000_sick_leave.sql", "20261212090000_leave_options.sql"]
+      .map((f) => readFileSync(path.resolve(import.meta.dirname, "../../supabase/migrations", f), "utf8")).join("\n");
     const seeded = [...migration.matchAll(/^\s*\('([a-z_]+)',\s+'/gm)].map((m) => m[1]);
     expect(seeded.sort()).toEqual(SETTINGS.map((s) => s.key).sort());
     for (const s of SETTINGS) {

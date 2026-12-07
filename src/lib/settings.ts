@@ -20,13 +20,17 @@ export const SETTINGS = [
   { key: "performance_baseline_units", kind: "whole", group: "performance" },
   { key: "week_start_day", kind: "day", group: "calendar" },
   { key: "weekend_days", kind: "days", group: "calendar" },
+  { key: "sick_leave_days_per_year", kind: "whole", group: "leave" },
+  { key: "sick_proof_after_days", kind: "whole", group: "leave" },
+  { key: "leave_sick_enabled", kind: "boolean", group: "leave" },
+  { key: "leave_maternity_enabled", kind: "boolean", group: "leave" },
   { key: "otp_enabled", kind: "boolean", group: "security" },
 ] as const satisfies ReadonlyArray<{ key: string; kind: Kind; group: string }>;
 
 export type SettingKey = (typeof SETTINGS)[number]["key"];
 export type SettingGroup = (typeof SETTINGS)[number]["group"];
 export const SETTING_KEYS: readonly string[] = SETTINGS.map((s) => s.key);
-export const SETTING_GROUPS: SettingGroup[] = ["payroll", "sales", "performance", "calendar", "security"];
+export const SETTING_GROUPS: SettingGroup[] = ["payroll", "sales", "performance", "calendar", "leave", "security"];
 
 export const settingLabel = (key: SettingKey) => `settings.keys.${key}` as MessageKey;
 export const settingHint = (key: SettingKey) => `settings.hints.${key}` as MessageKey;

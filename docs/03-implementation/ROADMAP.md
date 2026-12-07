@@ -555,6 +555,8 @@ STOP after reporting. Wait for my explicit instruction.
 - Attachments never publicly reachable; unauthorized download denied.
 - Leave does not change payroll base.
 
+- Status (T-34, 7 Dec 2026): built; owner test pending; see PHASE_LOG.
+
 **Next prompt:** "Proceed with Phase 18 only: KoboToolbox integration…"
 
 ---

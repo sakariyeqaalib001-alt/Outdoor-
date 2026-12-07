@@ -15,6 +15,10 @@ export const NOTIFICATION_KINDS = [
   "refund_approved",
   "refund_rejected",
   "refund_return",
+  "leave_pending",
+  "leave_approved",
+  "leave_rejected",
+  "leave_cancelled",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -26,6 +30,8 @@ export function notificationText(kind: string, data: Record<string, string>): st
     reason: data.reason ?? "",
     rule: data.rule_name ?? data.rule ?? "—",
     caseNo: data.case_no ?? "?",
+    days: data.days ?? "?",
+    leaveType: data.type && ["annual", "sick", "maternity"].includes(data.type) ? t(`leave.types.${data.type}` as MessageKey) : "—",
   });
 }
 
@@ -37,5 +43,6 @@ export function notificationLink(kind: string, entityId: string): string {
   if (kind === "audit_alert" || kind === "audit_case_assigned") return `/audit/cases/${entityId}`;
   if (kind === "refund_return") return "/stock/returns";
   if (kind.startsWith("refund_")) return "/refunds";
+  if (kind.startsWith("leave_")) return "/leave";
   return "/";
 }

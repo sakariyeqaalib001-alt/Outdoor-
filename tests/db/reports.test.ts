@@ -164,8 +164,8 @@ describe("who may open which report (UAT-28 gate: permissions)", () => {
   const catalogue = (user: string) => call<{ report: string; can_export: boolean }>(user, "select * from public.report_catalogue()").then((q) => q.rows);
 
   it("each role gets only its reports", async () => {
-    expect((await catalogue(SA)).map((r) => r.report)).toEqual(["sales", "classification", "agents", "free_month", "refunds", "follow_up", "stock", "audit", "export_log"]);
-    expect((await catalogue(AUD)).length).toBe(9);
+    expect((await catalogue(SA)).map((r) => r.report)).toEqual(["sales", "classification", "agents", "free_month", "refunds", "follow_up", "stock", "audit", "leave", "export_log"]);
+    expect((await catalogue(AUD)).length).toBe(9); // every report except Leave (Super Admin only, Phase 17)
     expect((await catalogue(FIN)).map((r) => r.report)).toEqual(["sales", "classification", "agents", "free_month", "refunds", "follow_up", "stock"]);
     expect((await catalogue(STK)).map((r) => r.report)).toEqual(["stock"]);
     expect((await catalogue(TL)).map((r) => r.report)).toEqual(["sales", "classification", "agents", "free_month", "refunds", "follow_up", "stock"]);

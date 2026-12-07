@@ -491,7 +491,8 @@
       "sales": "sales",
       "performance": "performance bands",
       "calendar": "calendar",
-      "security": "sign-in"
+      "security": "sign-in",
+      "leave": "leave"
     },
     "keys": {
       "temp_base_salary": "Base salary — temporary agents (USD)",
@@ -504,7 +505,11 @@
       "performance_baseline_units": "Baseline (eligible units per month)",
       "week_start_day": "Week starts on",
       "weekend_days": "Weekend days",
-      "otp_enabled": "SMS code at sign-in"
+      "otp_enabled": "SMS code at sign-in",
+      "sick_leave_days_per_year": "Sick leave days per year",
+      "sick_proof_after_days": "Medical certificate after (days)",
+      "leave_sick_enabled": "Sick leave",
+      "leave_maternity_enabled": "Maternity leave"
     },
     "hints": {
       "temp_base_salary": "Not used for pay any more: salaries are set per pay rule in Payroll → Pay rules (D-46).",
@@ -517,7 +522,11 @@
       "performance_baseline_units": "Default for people without a pay rule; must be lower than the target.",
       "week_start_day": "First day of the week in weekly reports and charts.",
       "weekend_days": "Not counted as working days for leave.",
-      "otp_enabled": "When on, every user enters a 6-digit SMS code after their password. Turn off only in an emergency."
+      "otp_enabled": "When on, every user enters a 6-digit SMS code after their password. Turn off only in an emergency.",
+      "sick_leave_days_per_year": "Most sick-leave working days a person can have in a calendar year (waiting and approved). Above it, a request is refused and cannot be approved.",
+      "sick_proof_after_days": "Sick leave longer than this many working days cannot be approved until Super Admin attaches a medical certificate.",
+      "leave_sick_enabled": "When off, nobody can request sick leave. Requests already made stay.",
+      "leave_maternity_enabled": "When off, nobody can request maternity leave. Requests already made stay."
     },
     "days": {
       "saturday": "Saturday",
@@ -979,7 +988,11 @@
       "refund_pending": "{agent} asked for a refund for {customer} — waiting for your decision.",
       "refund_approved": "The refund for {customer} was approved.",
       "refund_rejected": "The refund for {customer} was rejected: {reason}",
-      "refund_return": "A refund for {customer} was approved — collect the device and record the return."
+      "refund_return": "A refund for {customer} was approved — collect the device and record the return.",
+      "leave_pending": "{agent} asked for {leaveType} leave ({days} working days) — waiting for your decision.",
+      "leave_approved": "Your {leaveType} leave ({days} working days) was approved.",
+      "leave_rejected": "Your {leaveType} leave was rejected: {reason}",
+      "leave_cancelled": "Your approved {leaveType} leave was cancelled: {reason}"
     }
   },
   "audit": {
@@ -1517,7 +1530,8 @@
       "audit": "Audit and duplicates",
       "export_log": "Export log",
       "payroll": "Payroll sheet",
-      "payslip": "Payslip"
+      "payslip": "Payslip",
+      "leave": "Leave"
     },
     "about": {
       "sales": "Units and revenue by city, branch, product, plan, agent or month, with the sales behind them.",
@@ -1528,7 +1542,8 @@
       "follow_up": "Customers due for follow-up, outcomes recorded and Not Reviewed.",
       "stock": "Opening, received, moved, given, returned, adjusted and closing stock by location and item.",
       "audit": "Duplicate attempts and other rule hits with the case, investigator and outcome.",
-      "export_log": "Who downloaded which report, when, with which filters."
+      "export_log": "Who downloaded which report, when, with which filters.",
+      "leave": "Leave requests whose dates fall in the period: person, type, working days, status, decision and whether the signed form is attached."
     },
     "basis": {
       "sales": "Eligible sales by the month they count in (week and dates: by day submitted).",
@@ -1539,7 +1554,8 @@
       "follow_up": "Customers due for follow-up in the period's months.",
       "stock": "Stock movements in the period's dates.",
       "audit": "Rule hits in the period's dates.",
-      "export_log": "Downloads in the period's dates."
+      "export_log": "Downloads in the period's dates.",
+      "leave": "Leave requests by their dates (any part inside the period)."
     },
     "summaryTitle": {
       "sales": "totals",
@@ -1686,11 +1702,25 @@
       "report": "Report",
       "format": "Format",
       "filters": "Filters",
-      "row_count": "Rows"
+      "row_count": "Rows",
+      "person": "Person",
+      "department": "Department",
+      "leave_type": "Leave type",
+      "start_date": "First day",
+      "end_date": "Last day",
+      "working_days": "Working days",
+      "override_reason": "Override reason",
+      "document": "Signed form",
+      "cancel_reason": "Cancel reason",
+      "approvedRequests": "Approved requests",
+      "medical_proof": "Medical certificate"
     },
     "exportPdf": "PDF",
     "pdfCapped": "This PDF shows the first {n} of {total} rows. Download Excel or CSV for all rows.",
-    "pageOf": "Page {n} of {total}"
+    "pageOf": "Page {n} of {total}",
+    "attached": "Attached",
+    "missing": "Missing",
+    "none": "None"
   },
   "payroll": {
     "title": "payroll",
@@ -1859,5 +1889,136 @@
       "groupExists": "A group with this name already exists.",
       "notFound": "Not found. Refresh the page."
     }
+  },
+  "leave": {
+    "title": "leave",
+    "tabRequests": "Requests",
+    "tabEntitlements": "Entitlements",
+    "myIntro": "Ask for leave here. Working days are counted for you: Fridays and public holidays are not counted. The Super Admin approves or rejects your request and attaches the signed leave form.",
+    "reviewIntro": "Approve or reject leave requests, attach the signed leave form to approved leave, and cancel approved leave that has not started. Leave never changes the payroll salary.",
+    "entitlementsIntro": "Set each person's annual leave days for the year. Annual leave above the remaining days can still be requested; approving it needs an override reason.",
+    "missingEntitlements": "{n} active people have no annual leave days set for {year}.",
+    "year": "Year",
+    "status": "Status",
+    "allStatuses": "All statuses",
+    "request": "Request leave",
+    "requestTitle": "request leave",
+    "requestIntro": "Choose the type, the first and last day, and the reason. The Super Admin decides.",
+    "type": "Leave type",
+    "types": {
+      "annual": "Annual",
+      "sick": "Sick",
+      "maternity": "Maternity"
+    },
+    "statuses": {
+      "pending": "Waiting",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "cancelled": "Cancelled"
+    },
+    "from": "First day",
+    "to": "Last day",
+    "reason": "Reason",
+    "counting": "Counting working days…",
+    "daysCount": "{n} working days (Fridays and public holidays not counted).",
+    "overWarning": "You have {n} annual leave days left. You can still send the request; the Super Admin decides.",
+    "send": "Send request",
+    "sending": "Sending…",
+    "cancel": "Cancel",
+    "save": "Save",
+    "edit": "Edit",
+    "requested": "Leave request sent.",
+    "approved": "Leave approved.",
+    "rejected": "Leave rejected.",
+    "cancelledDone": "Leave cancelled.",
+    "entitlementSaved": "Annual leave days saved.",
+    "annualFor": "Annual leave, {year}",
+    "entitlement": "Annual days",
+    "used": "Used",
+    "pending": "Waiting",
+    "remaining": "Remaining",
+    "notSet": "Not set",
+    "myRequests": "my requests",
+    "noneMine": "No leave requests in this year.",
+    "dates": "Dates",
+    "days": "Working days",
+    "decision": "Decision",
+    "document": "Signed form",
+    "person": "Person",
+    "balance": "Annual balance",
+    "balanceLine": "{remaining} of {entitlement} days left",
+    "overShort": "Above the remaining days",
+    "notCounted": "Not counted against a limit",
+    "waiting": "waiting for a decision",
+    "waitingBody": "{n} requests waiting.",
+    "noneWaiting": "No leave requests are waiting.",
+    "allTitle": "leave requests in {year}",
+    "noneYear": "No leave requests in this year.",
+    "approve": "Approve",
+    "reject": "Reject",
+    "approveTitle": "approve leave",
+    "rejectTitle": "reject leave",
+    "decideText": "{name} — {n} working days.",
+    "overApprove": "This is more annual leave than the person has left. Write why you approve it anyway.",
+    "overrideReason": "Override reason",
+    "rejectReason": "Reason for rejecting",
+    "noteOptional": "Note (optional)",
+    "confirmApprove": "Approve leave",
+    "confirmReject": "Reject leave",
+    "overrideShown": "Override: {reason}",
+    "cancelledShown": "Cancelled: {reason}",
+    "cancelLeave": "Cancel leave",
+    "cancelTitle": "cancel approved leave",
+    "cancelText": "{name}'s leave has not started yet. The person is told it was cancelled.",
+    "cancelReason": "Reason for cancelling",
+    "keep": "Keep leave",
+    "confirmCancel": "Cancel leave",
+    "uploadDocument": "Attach signed form",
+    "replaceDocument": "Replace signed form",
+    "uploading": "Uploading…",
+    "openDocument": "Open signed form",
+    "documentMissing": "Signed form not attached yet",
+    "entitlementTitle": "annual leave days",
+    "entitlementText": "{name}, {year}",
+    "annualDays": "Annual leave days",
+    "editEntitlement": "Edit annual leave days for {name}",
+    "nobody": "Nobody can request leave yet.",
+    "errors": {
+      "superAdmin": "Super Admins approve leave; they do not request it here.",
+      "crossesYear": "Leave cannot run past 31 December. Make one request for each year.",
+      "dates": "Check the dates: the last day must be on or after the first day, within a year from today.",
+      "type": "Choose Annual, Sick or Maternity.",
+      "reason": "Write a reason (3 to 500 characters).",
+      "overlap": "You already have leave waiting or approved on some of these days.",
+      "noDays": "These dates have no working days (only Fridays or public holidays).",
+      "overEntitlement": "This is more annual leave than the person has left. Write an override reason to approve it.",
+      "notApproved": "A signed form can only be attached to approved leave.",
+      "started": "This leave has already started, so it cannot be cancelled.",
+      "status": "This request has already been decided.",
+      "invalid": "Some details are missing or not valid.",
+      "alreadyDecided": "This request has already been decided.",
+      "self": "You cannot decide your own leave.",
+      "reasonRequired": "Write a reason (at least 3 characters).",
+      "entitlement": "Annual days must be a whole number from 0 to 366.",
+      "fileType": "Only PDF, JPG or PNG files can be attached.",
+      "fileSize": "The file is larger than 5 MB.",
+      "fileMissing": "Choose a file to attach.",
+      "uploadDenied": "The file could not be stored. Only Super Admin can attach a signed form to approved leave.",
+      "notFound": "This leave request was not found.",
+      "sickLimit": "This is more than the sick leave allowed in a year (waiting and approved days count). It cannot be sent or approved.",
+      "proofRequired": "Attach the medical certificate first: this sick leave is long enough to need one.",
+      "typeOff": "This leave type is switched off. Ask the Super Admin."
+    },
+    "sickFor": "Sick leave, {year}",
+    "sickLimit": "Allowed",
+    "sickBalanceLine": "{used} of {limit} sick days used or waiting",
+    "sickRemainingWarning": "You have {n} sick days left this year. Longer sick leave cannot be sent.",
+    "openProof": "Open medical certificate",
+    "proofShort": "Certificate",
+    "sickColumn": "Sick days used or waiting",
+    "proofNeeded": "Sick leave of more than {n} working days needs a medical certificate. Hand it to the office; the Super Admin attaches it before approving.",
+    "attachProof": "Attach medical certificate",
+    "replaceProof": "Replace medical certificate",
+    "proofMissing": "Medical certificate needed before approval"
   }
 }

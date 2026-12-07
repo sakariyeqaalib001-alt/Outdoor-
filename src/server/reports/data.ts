@@ -213,6 +213,30 @@ export async function loadReport(report: ReportKey, f: ReportFilters, limit = MA
         truncated: rows.length > limit,
       };
     }
+    case "leave": {
+      const rows = await fetchAll<Raw>("report_leave", { p }, MAX_ROWS);
+      const byType = (type: string) => {
+        const list = rows.filter((r) => r.leave_type === type && r.status === "approved");
+        return { label: tr(`leave.types.${type}`), count: list.length, working_days: list.reduce((a, r) => a + Number(r.working_days), 0) };
+      };
+      return {
+        summary: { columns: [col("label"), col("count", "int", "reports.col.approvedRequests"), col("working_days", "int")], rows: ["annual", "sick", "maternity"].map(byType) },
+        main: {
+          columns: [col("full_name", "text", "reports.col.person"), col("department"), col("leave_type"), col("start_date", "date"), col("end_date", "date"),
+            col("working_days", "int"), col("status"), col("reason"), col("requested_at", "datetime"), col("decider"), col("decided_at", "datetime"),
+            col("decision_note"), col("override_reason"), col("medical_proof"), col("document"), col("cancel_reason")],
+          rows: rows.slice(0, limit).map((r) => ({
+            full_name: r.full_name as string, department: r.department as string, leave_type: tr(`leave.types.${r.leave_type}`),
+            start_date: r.start_date as string, end_date: r.end_date as string, working_days: num(r.working_days), status: tr(`leave.statuses.${r.status}`),
+            reason: r.reason as string, requested_at: r.requested_at as string, decider: r.decider as string, decided_at: r.decided_at as string,
+            decision_note: r.decision_note as string, override_reason: r.override_reason as string,
+            medical_proof: r.leave_type === "sick" ? tr(r.has_proof ? "reports.attached" : "reports.none") : null,
+            document: r.status === "approved" ? tr(r.has_document ? "reports.attached" : "reports.missing") : null, cancel_reason: r.cancel_reason as string,
+          })),
+        },
+        truncated: rows.length > limit,
+      };
+    }
     case "stock": {
       const { data, error } = await supabase.rpc("report_stock", { p });
       if (error) throw new Error(error.message);

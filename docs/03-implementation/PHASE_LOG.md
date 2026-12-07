@@ -951,3 +951,53 @@ Older tests changed for D-46: the seeded cutoff day is now 0 (master-data test) 
 
 **Next prompt (not executed):**
 > Proceed with Phase 17 only: leave management. Follow BRD/SDD v1.5 and CLAUDE.md, inspect first, implement only Phase 17, run `npm run check`, update the logs, report the gate and stop.
+
+## Phase 17 — Leave management
+
+**Date:** 7 Dec 2026 · **Status:** ✅ **PASSED (automated checks) — owner test pending.** No business decision blocks the phase; points to confirm are listed under Risks.
+
+**Scope delivered (Roadmap Phase 17; BRD §6.8 FR-LEAVE-01…08; SDD §16; T-34)**
+- Migration `20261210090000_leave.sql`: `leave_entitlements`, `leave_requests`, `private_attachments` (RLS, explicit grants, change history, guards); `leave_days_preview`, `leave_balance`, `request_leave`, `decide_leave`, `cancel_leave`, `set_leave_entitlement`, `leave_people`, `attach_leave_document`, `leave_document`, `report_leave`; private Storage bucket `leave-attachments` with its policies; notifications leave_pending / approved / rejected / cancelled; Leave report in the catalogue (Super Admin only).
+- App: **Leave** menu item enabled (`COMPLETED_PHASE = 17`). Everyone except Super Admin: **My leave** (annual balance for the year, Request leave with the working days counted as the dates change and a warning above the remaining days, own requests with decisions and the signed form). Super Admin: **Requests** (waiting requests with the annual balance, approve / reject, override reason when above the balance; every request of a year with status filter, cancel before the start, attach / replace / open the signed form) and **Entitlements** (annual days per person and year).
+- Migration `20261211090000_sick_leave.sql` (D-48, owner change during testing): Settings `sick_leave_days_per_year` (15) and `sick_proof_after_days` (3); sick leave above the yearly limit refused at request and at approval; sick leave longer than 3 working days needs a medical certificate uploaded by the person (private bucket, `proof/{user}/…`, Storage policy: own folder, never Super Admin; read by the person and Super Admin); balance, people, document and report functions extended. Requests now go through `/api/leave/request`.
+- Migration `20261212090000_leave_options.sql` (D-49, owner change during testing): the person no longer uploads; Super Admin attaches the medical certificate (`attach_medical_certificate`, request folder `leave/{request}/…`, waiting or approved sick leave) and sick leave above 3 days cannot be approved without it; Settings switches `leave_sick_enabled` / `leave_maternity_enabled` (`leave_types_enabled`); a switched-off type is refused.
+- Upload / download: `/api/leave/[id]/document` (POST: Super Admin, file checked by its first bytes, name and type, ≤ 5 MB; GET: the person or Super Admin, 5-minute signed link).
+- Reports: **Leave** report (period, status; by type summary; Excel / CSV / PDF like the others).
+- Documents: `docs/06-operations/leave.md`, T-34, roadmap status, traceability, README.
+
+**Commands run (7 Dec 2026, local)**
+| Command | Result |
+|---|---|
+| `npx vitest run tests/db/leave.test.ts` | 24 passed (17 + 7 for sick leave, D-48 / D-49) |
+| `npx vitest run tests/unit` | 177 passed (incl. 4 new leave helper tests) |
+| `npm run db:sql-editor` | `supabase/sql-editor/20261210090000_leave.sql` and the fresh-project file written |
+| `npm run check` | lint clean, typecheck clean, **36 files / 602 tests passed**, build OK (`/leave`, `/leave/entitlements`, `/api/leave/[id]/document` added) |
+| Browser | Not checked: the new SQL must be pasted into Supabase first |
+
+Older tests changed: the report catalogue test now expects the Leave report for Super Admin; the notifications test reads the latest kinds constraint (Phase 17). The PGlite test harness gained a small Supabase Storage stand-in (buckets, objects with RLS).
+
+**Acceptance gate (UAT-25)**
+| Criterion | Result |
+|---|---|
+| Invalid date ranges rejected | ✅ last day before first, past 31 December, more than a year away, only Fridays / holidays, overlapping requests — all refused by the database |
+| Working-day calculation tested with holidays | ✅ Sat–Fri = 6; with a Monday holiday = 5; Saturday added to weekend days in Settings = 4 |
+| Attachments never publicly reachable | ✅ bucket private; no public link exists; downloads only through a 5-minute signed link after the permission check |
+| Unauthorized download denied | ✅ other agent, Team Leader, Finance and anon refused in the app function **and** directly in Storage; a deactivated person loses access; every opening logged |
+| Only Super Admin uploads, only to approved leave | ✅ agents, anon, pending requests and wrong paths refused by the Storage policy; type / size / missing file refused by the database |
+| Leave does not change payroll base | ✅ five approved days of leave in a month; payroll salary stays $100 |
+| Sick leave (D-48, D-49) | ✅ people cannot upload; 6 days cannot be approved until Super Admin attaches the certificate (type, size, really stored, right request, used once); 15 days a year incl. waiting refused above; approval above the limit refused; only the person and Super Admin open the certificate; Sick / Maternity switched off → refused, Annual stays, old requests stay |
+| Super Admin approves / rejects; history kept | ✅ others refused; reject needs a reason; override reason kept; cancel before start; no edit, no delete; change history rows written |
+| Owner test on staging and training | ⏳ pending |
+
+**Manual steps for the owner:** paste `supabase/sql-editor/20261210090000_leave.sql` into **Outdoor** and **Outdoor Training** (it also creates the private file bucket); then I rebuild the training site. As Super Admin, set annual leave days in **Leave → Entitlements**; sign in as an agent and request leave; approve it as Super Admin and attach a signed form (PDF / JPG / PNG).
+
+**Risks / points to confirm**
+- Sick-leave limits (15 days, certificate above 3 days) and the Sick / Maternity switches are in Settings → Leave; changing them affects new requests and decisions from then on.
+- Annual leave days are not set for anyone yet; until they are, every annual request shows as above the balance and needs an override reason.
+- Super Admins cannot request leave in the system (as in the SDD access matrix).
+- A request cannot cross 31 December; leave over New Year is two requests.
+- Retention of leave files (3 years after employment ends, D-28) is still open and is enforced in Phase 20.
+- If the Storage bucket cannot be created by the SQL Editor on a project, uploads fail with a clear message; the bucket can then be checked under Storage in Supabase.
+
+**Next prompt (not executed):**
+> Proceed with Phase 18 only: KoboToolbox integration. Follow BRD/SDD v1.5 and CLAUDE.md, inspect first, implement only Phase 18, run `npm run check`, update the logs, report the gate and stop.
