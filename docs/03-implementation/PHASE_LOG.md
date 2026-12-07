@@ -954,7 +954,7 @@ Older tests changed for D-46: the seeded cutoff day is now 0 (master-data test) 
 
 ## Phase 17 — Leave management
 
-**Date:** 7 Dec 2026 · **Status:** ✅ **PASSED (automated checks) — owner test pending.** No business decision blocks the phase; points to confirm are listed under Risks.
+**Date:** 7 Dec 2026 · **Status:** ✅ **PASSED — accepted by the owner on 7 Dec 2026 (commit 61ac3e4, CI green).**
 
 **Scope delivered (Roadmap Phase 17; BRD §6.8 FR-LEAVE-01…08; SDD §16; T-34)**
 - Migration `20261210090000_leave.sql`: `leave_entitlements`, `leave_requests`, `private_attachments` (RLS, explicit grants, change history, guards); `leave_days_preview`, `leave_balance`, `request_leave`, `decide_leave`, `cancel_leave`, `set_leave_entitlement`, `leave_people`, `attach_leave_document`, `leave_document`, `report_leave`; private Storage bucket `leave-attachments` with its policies; notifications leave_pending / approved / rejected / cancelled; Leave report in the catalogue (Super Admin only).
