@@ -14,7 +14,7 @@ import { DB_BAND, monthsIn, progressOf } from "@/lib/targets";
 import { can, getAccess } from "@/server/auth/access";
 import { getSessionId } from "@/server/auth/session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { getPerformanceSettings, getTargetOwners, listBands, listTargetProgress, type BandRow, type TargetRow } from "@/server/targets/queries";
+import { getPerformanceSettings, getPersonBands, getTargetOwners, listBands, listTargetProgress, type BandRow, type TargetRow } from "@/server/targets/queries";
 import { DeleteTargetButton, MonthPicker, TargetDialog } from "./targets-ui";
 
 export const metadata: Metadata = { title: t("nav.targets") };
@@ -71,12 +71,13 @@ async function Targets({ searchParams }: { searchParams: Search }) {
   const manage = access.permissions["targets.manage"] === "all";
   const supabase = await createSupabaseServerClient();
 
-  const [targets, bands, settings, owners, ids] = await Promise.all([
+  const [targets, bands, settings, owners, ids, limits] = await Promise.all([
     listTargetProgress(monthStart(month)),
     listBands(monthStart(month)),
     getPerformanceSettings(),
     manage ? getTargetOwners() : Promise.resolve({ people: [], teams: [] }),
     supabase ? getSessionId(supabase) : null,
+    getPersonBands(monthStart(month)),
   ]);
   const monthName = formatMonthLabel(month);
   const me = bands.find((b) => b.agent_id === ids?.userId);
@@ -89,7 +90,7 @@ async function Targets({ searchParams }: { searchParams: Search }) {
       <p className="text-sm text-muted-foreground">{t("targets.intro")}</p>
       <MonthPicker months={months} month={month} />
 
-      {me ? <MyMonth row={me} target={settings.target_units} baseline={settings.baseline_units} monthName={monthName} /> : null}
+      {me ? <MyMonth row={me} target={limits.get(me.agent_id)?.target ?? settings.target_units} baseline={limits.get(me.agent_id)?.baseline ?? settings.baseline_units} monthName={monthName} /> : null}
 
       {others.length > 0 ? (
         <Section
@@ -124,7 +125,7 @@ async function Targets({ searchParams }: { searchParams: Search }) {
               </TableHeader>
               <TableBody>
                 {bands.map((b) => {
-                  const goal = b.units_target ?? settings.target_units;
+                  const goal = b.units_target ?? limits.get(b.agent_id)?.target ?? settings.target_units;
                   const p = progressOf(goal, b.units);
                   return (
                     <TableRow key={b.agent_id}>

@@ -7,6 +7,7 @@ const nextConfig: NextConfig = {
   // Report PDFs (D-45) read the brand font and logo from brand/ at run time.
   outputFileTracingIncludes: {
     "/api/reports/*": ["./brand/fonts/web/signika-400.woff", "./brand/fonts/web/signika-600.woff", "./brand/logo/png/primary/so-logo-primary-256.png"],
+    "/api/payroll/*": ["./brand/fonts/web/signika-400.woff", "./brand/fonts/web/signika-600.woff", "./brand/logo/png/primary/so-logo-primary-256.png"],
   },
   partialPrefetching: true,
   turbopack: {

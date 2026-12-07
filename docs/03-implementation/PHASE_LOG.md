@@ -899,3 +899,55 @@ Not a roadmap phase. The build warned that Next.js 16.4.2 had known security adv
 
 **Next prompt (not executed):**
 > Proceed with Phase 16 only: payroll and incentives. Follow BRD/SDD v1.5 and CLAUDE.md, inspect first, implement only Phase 16, run `npm run check`, update the logs, report the gate and stop.
+
+---
+
+## Phase 16 — Payroll and incentives
+
+**Date:** 8 Dec 2026 · **Status:** ✅ **PASSED (automated checks) — owner test pending; parallel run with real data pending (Finance sign-off).**
+
+Before building, the owner's November 2026 payroll sheet was compared with the BRD rules; they differed (four pay rules, part-month salary, cutoff). The owner's answers are recorded as **D-46**, which replaces D-05, D-07 and D-08.
+
+**Scope delivered (Roadmap Phase 16; BRD §6.9 as changed by D-46; SDD §15; T-33)**
+- Migration `20261208090000_payroll.sql`: `pay_rules` (Permanent / Temporary Hargeisa / Temporary regional / Temporary FTTB, versioned), `payroll_groups`, `payroll_profiles`, `payroll_runs`, `payroll_lines`, `payroll_adjustments`, `monthly_rankings`; `payroll_calculate`, `payroll_set_review`, `payroll_finalize`, `save_pay_rule`, `save_payroll_group`, `save_payroll_profile`, `payroll_people`, `dashboard_person_bands`, `log_payroll_export`; part-month salary (÷ 26 × working days without Fridays and public holidays); finalized-month lock on sales and sale items (refund reversal still allowed); adjustments for refunds and Confirmed issues after finalization; `app.month_finalized` now real; payroll cutoff day may be 0 and is set to 0; per-person bands used by Targets & KPIs, Agent performance and the dashboard.
+- Migration `20261209090000_payroll_auto_update.sql` (D-47): triggers on sales (approval, rejection, reversal), audit cases and case links, and pending payroll adjustments rebuild every open payroll run whose result changed (dry run first, so unchanged runs and the change history are untouched); a run under review that changes goes back to draft; a failed rebuild never blocks the sale or audit action. 3 new database tests.
+- App: **Payroll** menu item enabled (`COMPLETED_PHASE = 16`): month sheet in the November layout with search, region filter, sorting, the breakdown behind every line, warnings, Calculate / Send for review / Finalize; **Payroll profiles** and **Pay rules** (Super Admin edits, Finance reads); agents see their own payslips once a month is finalized. Downloads: Excel (November layout, ZAAD as text, totals row), PDF sheet and PDF payslip — logged in the export log.
+- Settings: base salary, incentive threshold and rate are marked as replaced by Pay rules; the cutoff hint explains 0.
+- Documents: `docs/06-operations/payroll.md`, D-46, T-33, roadmap status, traceability, README.
+
+**Commands run (8 Dec 2026, local)**
+| Command | Result |
+|---|---|
+| `npx vitest run tests/db/payroll.test.ts` | 22 passed — includes the **November 2026 sheet: all 35 rows and the totals** ($8,590.00 revenue, $1,135.00 incentive, $3,376.92 salary, $4,511.92 gross) |
+| `npx vitest run tests/unit/payroll.test.ts` | 12 passed |
+| `npm run db:sql-editor` | `supabase/sql-editor/20261208090000_payroll.sql` and the fresh-project file written |
+| `npm run check` | lint clean, typecheck clean, **34 files / 581 tests passed**, build OK (`/payroll`, `/payroll/profiles`, `/payroll/rules`, `/api/payroll/[month]` added) |
+| Browser | Not checked: the new SQL must be pasted into Supabase first |
+
+Older tests changed for D-46: the seeded cutoff day is now 0 (master-data test) and the dashboard's cutoff tests set 3 explicitly.
+
+**Acceptance gate (UAT-10, 11, 23, 31, 40, 41, 46)**
+| Criterion | Result |
+|---|---|
+| Boundary tests (0, 1, 14, 15, 16, 17, 20, 30 units) | ✅ per rule: Permanent 15 → $0, 16 → $5; Hargeisa 14 → $0, 15 → $75; regional 1 → $5, 12 → $60; FTTB 7 → $0, 8 → $40 (database and unit tests) |
+| Cutoff before / after | ✅ eligibility tests (configurable cutoff day); production value 0 = approved by month end (D-46) |
+| Refund before / after finalization | ✅ before: the sale is reversed and not paid (Phase 12 tests); after: correction in the next run (15 → 14 units takes back $75) |
+| Mid-month start / end | ✅ changed by D-46: salary ÷ 26 × working days (Adirsaq 20 days → $76.92; 15 Dec start; leaving; public holiday) |
+| Base-salary change leaves finalized runs unchanged | ✅ rule changed after finalization; the finalized line keeps $100 / $75 |
+| `monthly_rankings` written once | ✅ written at finalization; second finalize refused; table append-only |
+| Recalculation reproduces the snapshot | ✅ recalculating gives identical lines; finalize refuses if anything changed since review |
+| Only Finance / Super Admin calculate and finalize; agents see their own line only | ✅ Team Leader, Auditor, Stock Officer and agents refused; agents see nothing before finalization, then only their own line |
+| Holds and mismatches block finalization | ✅ missing profile / ZAAD block (tested); hold and mismatch use the same check |
+| Parallel-run reconciliation signed by Finance | ⏳ needs one real month (November 2026 sheet reproduced exactly in tests) |
+| Owner test on staging and training | ⏳ pending |
+
+**Manual steps for the owner:** paste `supabase/sql-editor/20261208090000_payroll.sql` into **Outdoor** and **Outdoor Training**; then I rebuild the training site. As Super Admin, open **Payroll → Payroll profiles** and give each Sales Agent and Team Leader a pay rule, region and ZAAD number; then as Finance or Super Admin calculate a month and compare it with your sheet.
+
+**Risks / points to confirm**
+- Nobody can be paid until they have a payroll profile; existing users need one each (Payroll → Payroll profiles).
+- Changing the cutoff to 0 also changes which month a sale counts in on the dashboard and reports from now on.
+- A Team Leader who sells is paid by their own profile; set one for each.
+- Titles (Best Agent, Hall of Fame, Champion) come in Phase 19; the ranking table already stores rank, band, best agent and streak.
+
+**Next prompt (not executed):**
+> Proceed with Phase 17 only: leave management. Follow BRD/SDD v1.5 and CLAUDE.md, inspect first, implement only Phase 17, run `npm run check`, update the logs, report the gate and stop.

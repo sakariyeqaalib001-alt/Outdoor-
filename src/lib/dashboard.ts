@@ -231,9 +231,13 @@ export function cityRows(
   figures: Figures,
   people: PersonLike[],
   cities: OptionLike[],
-  opts: { nationwide: boolean; cityFilter?: string; targetApplies: boolean; targetUnits: number; baselineUnits: number; personal?: ReadonlyMap<string, number> }
+  opts: {
+    nationwide: boolean; cityFilter?: string; targetApplies: boolean; targetUnits: number; baselineUnits: number;
+    personal?: ReadonlyMap<string, number>; bands?: ReadonlyMap<string, { target: number; baseline: number }>;
+  }
 ): CityRow[] {
   const personal = opts.personal ?? new Map<string, number>();
+  const bands = opts.bands ?? new Map<string, { target: number; baseline: number }>();
   return cities
     .filter((c) => !opts.cityFilter || c.id === opts.cityFilter)
     .map((c) => {
@@ -241,7 +245,7 @@ export function cityRows(
       const count = inCity.length;
       const month = figures.get("month", "city", c.id);
       // D-42 + Phase 14: each person's own one-month units target where set, else the Settings target.
-      const target = opts.targetApplies ? inCity.reduce((s, p) => s + (personal.get(p.user_id) ?? opts.targetUnits), 0) : 0;
+      const target = opts.targetApplies ? inCity.reduce((s, p) => s + (personal.get(p.user_id) ?? bands.get(p.user_id)?.target ?? opts.targetUnits), 0) : 0;
       const pct = achievement(month.units, target);
       return {
         id: c.id,
@@ -268,15 +272,17 @@ export function agentRows(
   figures: Figures,
   bucket: Bucket,
   people: PersonLike[],
-  opts: { targetUnits: number; baselineUnits: number; personal?: ReadonlyMap<string, number> }
+  opts: { targetUnits: number; baselineUnits: number; personal?: ReadonlyMap<string, number>; bands?: ReadonlyMap<string, { target: number; baseline: number }> }
 ): AgentRow[] {
   const personal = opts.personal ?? new Map<string, number>();
+  const bands = opts.bands ?? new Map<string, { target: number; baseline: number }>();
   const sold = new Map(figures.list(bucket, "agent").map((a) => [a.key, a]));
   const rows: AgentRow[] = people.map((p) => {
     const f = sold.get(p.user_id);
     sold.delete(p.user_id);
     const units = f?.units ?? 0;
-    const target = personal.get(p.user_id) ?? opts.targetUnits;
+    const limits = bands.get(p.user_id) ?? { target: opts.targetUnits, baseline: opts.baselineUnits };
+    const target = personal.get(p.user_id) ?? limits.target;
     return {
       id: p.user_id,
       name: p.full_name,
@@ -286,7 +292,7 @@ export function agentRows(
       revenue: f?.revenue ?? 0,
       target: target > 0 ? target : null,
       pct: achievement(units, target),
-      band: bandOf(units, opts.targetUnits, opts.baselineUnits),
+      band: bandOf(units, limits.target, limits.baseline), // D-46: the person's pay-rule band values
     };
   });
   for (const f of sold.values()) {

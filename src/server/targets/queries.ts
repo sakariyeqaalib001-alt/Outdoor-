@@ -93,3 +93,12 @@ export async function getDashboardUnitTargets(month: string): Promise<Map<string
   if (error) throw new Error(error.message);
   return new Map(((data ?? []) as { user_id: string; units_target: number | string }[]).map((r) => [r.user_id, Number(r.units_target)]));
 }
+
+export type BandLimits = { target: number; baseline: number };
+
+/** Each person's band values for a month (D-46: their pay rule; Settings when they have none). Empty map when not allowed. */
+export async function getPersonBands(month: string): Promise<Map<string, BandLimits>> {
+  const { data, error } = await (await client()).rpc("dashboard_person_bands", { p_month: month });
+  if (error) return new Map();
+  return new Map(((data ?? []) as { user_id: string; band_target: number; band_baseline: number }[]).map((r) => [r.user_id, { target: r.band_target, baseline: r.band_baseline }]));
+}

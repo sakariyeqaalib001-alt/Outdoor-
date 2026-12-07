@@ -63,6 +63,8 @@ async function insertSale(key: string, o: {
 
 beforeAll(async () => {
   db = await createTestDatabase();
+  // These fixtures test the configurable cutoff with the original 3-day value (D-46 sets 0 for production).
+  await db.query("update public.app_settings set value = '3' where key = 'payroll_cutoff_day'");
   const one = async (sql: string, p: unknown[] = []) => (await db.query<{ id: string }>(sql, p)).rows[0].id;
   ids.hargeisa = await one("select id from public.cities where name = 'Hargeisa'");
   ids.berbera = await one("select id from public.cities where name = 'Berbera'");

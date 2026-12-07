@@ -114,7 +114,7 @@ describe("seeded master data (SDD §9)", () => {
     const { rows } = await db.query<{ key: string; value: unknown }>("select key, value from public.app_settings");
     const settings = Object.fromEntries(rows.map((r) => [r.key, r.value]));
     expect(settings).toMatchObject({
-      payroll_cutoff_day: 3,
+      payroll_cutoff_day: 0, // D-46: only sales approved by the last day of the month
       incentive_threshold: 15,
       incentive_rate: 5,
       temp_base_salary: 100,
@@ -223,7 +223,7 @@ describe("settings (admin_set_setting)", () => {
   });
 
   it.each([
-    ["payroll_cutoff_day", 0],
+    ["payroll_cutoff_day", -1],
     ["payroll_cutoff_day", 2.5],
     ["incentive_rate", -1],
     ["incentive_rate", 1.234],

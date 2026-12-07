@@ -151,7 +151,7 @@ function drawTable(ctx: Ctx, data: Dataset, rows: Dataset["rows"], opts: { headi
 export async function pdfBytes(
   data: { main: Dataset; summary?: Dataset },
   h: FileHeader,
-  opts: { summaryHeading?: string; rowsHeading?: string; boldLastSummary?: boolean } = {}
+  opts: { summaryHeading?: string; rowsHeading?: string; boldLastSummary?: boolean; boldLastMain?: boolean } = {}
 ): Promise<{ bytes: Uint8Array; printed: number }> {
   const a = await loadAssets();
   const doc = await PDFDocument.create();
@@ -184,7 +184,7 @@ export async function pdfBytes(
 
   if (data.summary) drawTable(ctx, data.summary, data.summary.rows, { heading: opts.summaryHeading, boldLast: opts.boldLastSummary });
   const printed = Math.min(data.main.rows.length, PDF_MAX_ROWS);
-  drawTable(ctx, data.main, data.main.rows.slice(0, printed), { heading: data.summary ? opts.rowsHeading : undefined });
+  drawTable(ctx, data.main, data.main.rows.slice(0, printed), { heading: data.summary ? opts.rowsHeading : undefined, boldLast: opts.boldLastMain && printed === data.main.rows.length });
   if (data.main.rows.length > printed) {
     if (ctx.y < MARGIN + 30) newPage(ctx);
     ctx.page.drawText(t("reports.pdfCapped", { n: PDF_MAX_ROWS.toLocaleString("en-US"), total: data.main.rows.length.toLocaleString("en-US") }), {
