@@ -534,7 +534,7 @@ STOP after reporting. Wait for my explicit instruction.
 - Only Finance/Super Admin calculate/finalize; agents see own line only.
 - Parallel-run reconciliation signed by Finance.
 
-- Status (D-46, T-33, 8 Dec 2026): built with the owner's four pay rules (D-46 replaces the flat rules above); parallel run with real data pending; see PHASE_LOG.
+- Status (D-46, D-47, T-33): accepted by the owner 7 Dec 2026; built with the owner's four pay rules (D-46 replaces the flat rules above); parallel run with real data pending; see PHASE_LOG.
 
 **Next prompt:** "Proceed with Phase 17 only: leave management…"
 

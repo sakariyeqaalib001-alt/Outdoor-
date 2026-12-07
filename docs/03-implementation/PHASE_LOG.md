@@ -904,7 +904,7 @@ Not a roadmap phase. The build warned that Next.js 16.4.2 had known security adv
 
 ## Phase 16 — Payroll and incentives
 
-**Date:** 8 Dec 2026 · **Status:** ✅ **PASSED (automated checks) — owner test pending; parallel run with real data pending (Finance sign-off).**
+**Date:** 7 Dec 2026 · **Status:** ✅ **PASSED — accepted by the owner on 7 Dec 2026 (commit 856420e, CI green).** Parallel run with real data and Finance sign-off still to do before go-live.
 
 Before building, the owner's November 2026 payroll sheet was compared with the BRD rules; they differed (four pay rules, part-month salary, cutoff). The owner's answers are recorded as **D-46**, which replaces D-05, D-07 and D-08.
 
