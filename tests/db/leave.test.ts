@@ -239,6 +239,19 @@ describe("leave report and payroll", () => {
     expect(rejected.every((r) => r.status === "rejected")).toBe(true);
   });
 
+  it("the Leave report shows each person's annual and sick days left, the same as their balance (D-50)", async () => {
+    const year = JSON.stringify({ period: "year", at: `${today.slice(0, 7)}-01` });
+    const rows = (await call<{ user_id: string; start_date: string; annual_left: number | null; sick_left: number }>(
+      SA, "select r.*, x.user_id from public.report_leave($1::jsonb) r join public.leave_requests x on x.id = r.request_id", [year])).rows;
+    expect(rows.length).toBeGreaterThan(0);
+    for (const r of rows) {
+      const y = new Date(r.start_date).getUTCFullYear();
+      const b = (await call<{ entitlement: number | null; remaining: number; sick_remaining: number }>(SA, "select * from public.leave_balance($1, $2)", [r.user_id, y])).rows[0];
+      expect(r.annual_left).toBe(b.entitlement === null ? null : b.remaining);
+      expect(r.sick_left).toBe(b.sick_remaining);
+    }
+  });
+
   it("approved leave does not change the payroll salary (FR-LEAVE-08)", async () => {
     // A full month for the agent, with five days of approved maternity leave in it.
     const m = new Date(Date.parse(`${today.slice(0, 7)}-01T00:00:00Z`) - 86_400_000).toISOString().slice(0, 7); // last month

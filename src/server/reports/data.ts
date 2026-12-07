@@ -223,11 +223,12 @@ export async function loadReport(report: ReportKey, f: ReportFilters, limit = MA
         summary: { columns: [col("label"), col("count", "int", "reports.col.approvedRequests"), col("working_days", "int")], rows: ["annual", "sick", "maternity"].map(byType) },
         main: {
           columns: [col("full_name", "text", "reports.col.person"), col("department"), col("leave_type"), col("start_date", "date"), col("end_date", "date"),
-            col("working_days", "int"), col("status"), col("reason"), col("requested_at", "datetime"), col("decider"), col("decided_at", "datetime"),
+            col("working_days", "int"), col("annual_left", "int"), col("sick_left", "int"), col("status"), col("reason"), col("requested_at", "datetime"), col("decider"), col("decided_at", "datetime"),
             col("decision_note"), col("override_reason"), col("medical_proof"), col("document"), col("cancel_reason")],
           rows: rows.slice(0, limit).map((r) => ({
             full_name: r.full_name as string, department: r.department as string, leave_type: tr(`leave.types.${r.leave_type}`),
-            start_date: r.start_date as string, end_date: r.end_date as string, working_days: num(r.working_days), status: tr(`leave.statuses.${r.status}`),
+            start_date: r.start_date as string, end_date: r.end_date as string, working_days: num(r.working_days), annual_left: r.annual_left == null ? null : num(r.annual_left),
+            sick_left: num(r.sick_left), status: tr(`leave.statuses.${r.status}`),
             reason: r.reason as string, requested_at: r.requested_at as string, decider: r.decider as string, decided_at: r.decided_at as string,
             decision_note: r.decision_note as string, override_reason: r.override_reason as string,
             medical_proof: r.leave_type === "sick" ? tr(r.has_proof ? "reports.attached" : "reports.none") : null,
