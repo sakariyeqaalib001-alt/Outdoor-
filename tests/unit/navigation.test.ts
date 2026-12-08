@@ -38,7 +38,8 @@ describe("sidebar covers every BRD module", () => {
 });
 
 describe("sidebar follows permissions (SDD §7.3 layer 1)", () => {
-  const migration = readFileSync(path.resolve(import.meta.dirname, "../../supabase/migrations/20261020150000_access.sql"), "utf8");
+  const migrationsDir = path.resolve(import.meta.dirname, "../../supabase/migrations");
+  const migration = readdirSync(migrationsDir).filter((f) => f.endsWith(".sql")).map((f) => readFileSync(path.join(migrationsDir, f), "utf8")).join("\n");
   const seeded = new Set([...migration.matchAll(/^\s*\('([a-z]+(?:\.[a-z_]+)+)',\s*'[a-z]+',/gm)].map((m) => m[1]));
 
   it("only uses permission keys that exist in the database", () => {

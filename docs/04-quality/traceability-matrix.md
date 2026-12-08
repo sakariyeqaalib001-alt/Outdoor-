@@ -24,7 +24,7 @@ Status: **Not started** · **In progress** · **Built** (code done, tests pass) 
 | FR-STK-03 | 12 | 8 | 08, 22, 35 | Accepted (Phase 8) — equipment deducted from the team stock at approval |
 | FR-PERF-01…04 | 14.4 | 19 | 27, 39 | Not started |
 | FR-REP-01…05 | 14 | 10 (dashboard), 15 | 18, 28 | Built (Phase 15, T-32) — Reports: sales performance, customer classification, agent performance, free-month sales, refunds, follow-up outcome, stock reconciliation, audit and duplicates, export log; filters city, branch, product, plan (price), agent, status, rule; week / month / quarter / six months / year / custom (EAT, week start from Settings); totals equal the dashboard (tested); drill-down rows; CSV, XLSX and PDF (D-45, ≤ 2,000 rows) with generated-at and filters, logged in `export_log`; phone / Index masked by role. Payroll and leave reports with Phases 16–17. Accepted 7 Dec 2026 |
-| FR-KOB-01…05 | 17.2 | 18 | 15 | Not started |
+| FR-KOB-01…05 | 17.2 | 18 | 15 | In progress (Phase 18a built, D-51, T-35) — five surveys with their own sync (every 5 minutes + Sync now), no duplicates, edits and deletions followed, versioned form designs, errors and retries, Integration page and field lists; Super Admin only. Dashboards, overview and leads list in 18b; live sync pending |
 | FR-NOT-01, 03, 05 | 18 | 9 (alerts), 8 (approvals) | 03 | In progress — in-app notifications built (Phase 8); duplicate/case alerts and email in Phase 9 |
 | FR-NOT-02, 04 | 17.1 | 3 | 01, 33 | Accepted (Phase 3) — real Telesom SMS confirmed |
 | FR-MIG-01…05 | — | Retired (D-21) | — | Retired |

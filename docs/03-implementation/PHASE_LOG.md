@@ -1002,3 +1002,59 @@ Older tests changed: the report catalogue test now expects the Leave report for 
 
 **Next prompt (not executed):**
 > Proceed with Phase 18 only: KoboToolbox integration. Follow BRD/SDD v1.5 and CLAUDE.md, inspect first, implement only Phase 18, run `npm run check`, update the logs, report the gate and stop.
+
+---
+
+> Proceed with Phase 18a only: KoboToolbox connection and sync
+
+## Phase 18a — KoboToolbox connection and sync
+
+**Date:** 8 Dec 2026 · **Status:** ✅ **PASSED (automated checks and live sync on staging and training) — owner check of the field lists pending.** D-27 closed by D-51.
+
+**Agreed with the owner first (D-51):** five separate surveys (Hargeisa, Hargeisa SME, Burco, Borama, Berbera) in one Kobo account; Super Admin only; every 5 minutes while the app runs + Sync now; deleted in Kobo kept and marked; test entries marked by Super Admin; leads list; same phone twice = warning; form designs read from Kobo; training site connected; built as 18a (connection, sync, Integration page, field lists) and 18b (dashboards, overview, leads). The owner added the API key to `.env.local` and `.env.training.local` themself; a read-only check opened all five projects (names match the files the owner sent).
+
+**Scope delivered (Roadmap Phase 18 part 1; BRD §6.15 FR-KOB-01…05; SDD §17.2; T-35)**
+- Migration `20261214090000_kobo.sql`: permissions `surveys.read / history / sync / submissions / export / mappings / quality` (Super Admin); tables `survey_projects` (5 seeded with the confirmed IDs), `survey_form_versions`, `survey_submissions` (unique per survey and Kobo id; original JSON kept), `survey_sync_runs`, `survey_sync_errors`, private `app.survey_sync_state`; sync functions for service_role only; `survey_overview`, `survey_may_sync`, `survey_set_enabled` for people; RLS, grants and change log on every table.
+- Server: Kobo adapter with retries and timeouts (`src/server/kobo/client.ts`), sync engine (`sync.ts`: light list → compare → fetch changed → store → older form versions), runner with the secret key (`run.ts`), 5-minute timer (`scheduler.ts`, started from `src/instrumentation.ts`), `POST /api/surveys/sync` (Sync now / Reload all), `GET /api/cron/kobo-sync` (for hosting).
+- Screens: **KoboToolbox surveys** (menu) — five cards with status, last sync, last check, next check, latest submission, counts, problems, Sync now, Reload all, Switch on/off, and the sync history; **Fields and history** per survey — field list per form version with choices and kind, the survey's history and record problems. Refreshes itself every 30–60 s.
+- Field list parser `src/lib/kobo.ts` (`surveyFields`); wording in `messages/en.json` (`surveys.*`); menu item now on `surveys.read`; `COMPLETED_PHASE = 18`.
+- Docs: `docs/06-operations/surveys.md`; D-51, T-35, D-27 closed; `.env.example` (`KOBO_API_TOKEN`, `KOBO_SERVER_URL`, `KOBO_AUTO_SYNC`); CLAUDE.md and `admin.ts` list the new secret-key use.
+
+**Commands run**
+| Command | Result |
+|---|---|
+| `npx vitest run tests/db/kobo.test.ts` | 19 passed |
+| `npx vitest run tests/unit/kobo.test.ts` | 10 passed |
+| `npm run db:sql-editor` | `supabase/sql-editor/20261214090000_kobo.sql` written |
+| `npm run check` | lint clean, typecheck clean, **38 files / 639 tests passed**, build OK (`/surveys`, `/surveys/[key]`, `/api/surveys/sync`, `/api/cron/kobo-sync` added) |
+| Live sync | ✅ SQL pasted into Outdoor and Outdoor Training; both sites restarted; the automatic sync loaded all five real surveys on its own (13:13): Hargeisa 2 submissions / 2 form versions; Hargeisa SME, Burco, Borama, Berbera 1 / 1 each; 0 record problems; names read from Kobo — the same on both sites (owner screenshots) |
+
+Older test changed: the navigation test now reads permission keys from every migration (new keys are added in later migrations).
+
+**Acceptance gate (UAT-15) — automated part**
+| Criterion | Result |
+|---|---|
+| Success, history load, pagination | ✅ 2,345 made-up submissions: 3 list pages, 24 fetch batches, all stored with the original JSON; form design kept |
+| Re-sync without duplicates | ✅ second run stores nothing; unique key per survey and Kobo id; quiet check writes no history row |
+| Edited submissions | ✅ new instanceID → updated, edit counted, earlier version in the change log |
+| Deleted in Kobo | ✅ kept, marked, left out of counts; restored when it comes back; never marked from an incomplete list |
+| Timeout / server error | ✅ retried then carried on; after 3 retries recorded as failed, stored data kept |
+| API errors | ✅ refused key (401/403) and missing project (404) not retried; unreadable answer fails cleanly; record without id noted once |
+| One survey failing never stops another | ✅ Hargeisa failing (500), Burco synced |
+| No overlapping jobs | ✅ second run of the same survey refused; unfinished run closed as "stopped" after 15 minutes |
+| Backoff | ✅ after two failures the next automatic try waits 20 minutes |
+| Access | ✅ only Super Admin reads projects, history, errors, submissions; agents / Finance / anon refused; nobody but the server (service_role) can write; Sync now needs surveys.sync and cannot run as somebody else; only Super Admin switches a survey off (logged) |
+| Survey data never modifies customers or sales | ✅ |
+| Live sync verified on staging against the real forms | ✅ all five Connected on staging and training, counts match Kobo |
+
+**Manual steps for the owner:** paste `supabase/sql-editor/20261214090000_kobo.sql` into **Outdoor** and **Outdoor Training**; then both sites are restarted and synced live.
+
+**Risks / points to confirm**
+- The automatic sync runs only while a site is running on this computer; nothing syncs while it is off (the next check catches up). Instant push waits for hosting (D-43).
+- Main and training sites each sync the real surveys into their own database (D-51), so Kobo is read twice every 5 minutes — gentle, and no Kobo limits were seen.
+- If the Kobo key is regenerated, both settings files must be updated and the sites restarted.
+- The "kind" of each field is a first guess for the owner to check; the dashboards (18b) use only fields the owner confirms.
+- Survey retention is not decided (D-28 retention part is still open; Phase 20).
+
+**Next prompt (not executed):**
+> Proceed with Phase 18b only: KoboToolbox survey dashboards, management overview and leads list.
