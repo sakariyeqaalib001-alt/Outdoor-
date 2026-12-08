@@ -1009,7 +1009,7 @@ Older tests changed: the report catalogue test now expects the Leave report for 
 
 ## Phase 18a — KoboToolbox connection and sync
 
-**Date:** 8 Dec 2026 · **Status:** ✅ **PASSED (automated checks and live sync on staging and training) — owner check of the field lists pending.** D-27 closed by D-51.
+**Date:** 8 Dec 2026 · **Status:** ✅ **PASSED — accepted by the owner on 8 Dec 2026 (commit 5ac1687, CI green); live sync working on staging and training; field lists checked by the owner.** D-27 closed by D-51.
 
 **Agreed with the owner first (D-51):** five separate surveys (Hargeisa, Hargeisa SME, Burco, Borama, Berbera) in one Kobo account; Super Admin only; every 5 minutes while the app runs + Sync now; deleted in Kobo kept and marked; test entries marked by Super Admin; leads list; same phone twice = warning; form designs read from Kobo; training site connected; built as 18a (connection, sync, Integration page, field lists) and 18b (dashboards, overview, leads). The owner added the API key to `.env.local` and `.env.training.local` themself; a read-only check opened all five projects (names match the files the owner sent).
 
