@@ -2,170 +2,219 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowLeft } from "lucide-react";
+import { CalendarDays, CalendarRange, ClipboardList, Megaphone, Sun, Wifi } from "lucide-react";
 import { AccessDenied } from "@/components/access-denied";
-import { Section } from "@/components/dashboard/parts";
-import { Badge } from "@/components/ui/badge";
+import { DonutChart, TrendChart } from "@/components/dashboard/charts";
+import { KpiCard, Section } from "@/components/dashboard/parts";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { palette } from "@/lib/brand";
+import { businessToday, formatDateOnly } from "@/lib/dates";
 import { t } from "@/lib/i18n";
-import { isSurveyProject, surveyFields, type FieldTag, type SurveyField } from "@/lib/kobo";
+import { isSurveyProject, type SurveyProjectKey } from "@/lib/kobo";
+import { QUALITY } from "@/lib/kobo-list";
+import { CHART_ROLES, chartKind, choicesWhere, leadLists, NO, SOGASHO, THINK, YES, type Role, type SurveyModel } from "@/lib/kobo-model";
+import { buckets, periodRange, surveyGrain, surveyPeriod } from "@/lib/kobo-period";
 import { can, getAccess } from "@/server/auth/access";
+import { getCounts, getKpis, getPoints, getQuality, getSurveyModel, getTotals, getTrend, listSubmissions, roleCounts } from "@/server/kobo/dashboard";
+import { getSurveyOverview } from "@/server/kobo/queries";
 import { koboConfigured } from "@/server/kobo/run";
-import { getFormContent, getFormVersions, getRecordErrors, getSurveyOverview, getSyncRuns, getVersionCounts } from "@/server/kobo/queries";
-import { cardState, RunsTable, SurveyStatus, SurveysShell, when } from "../parts";
-import { AutoRefresh } from "../surveys-ui";
-import { VersionPicker } from "./version-picker";
+import { cardState, SurveyNav, SurveyStatus, SurveysShell, when } from "../parts";
+import { SurveyFilters } from "../survey-filters";
+import { SurveyKpiSections } from "../survey-kpis";
+import { SurveyMap } from "../survey-map";
+import { DONUT_COLORS, n, pct, shares, ShareBars } from "../survey-parts";
+import { listParams, parseListQuery } from "@/lib/kobo-list";
 
 export const metadata: Metadata = { title: t("nav.surveys") };
 
 type Params = Promise<{ key: string }>;
 type Search = Promise<Record<string, string | string[] | undefined>>;
 
-const TAG_ORDER: FieldTag[] = ["location", "enumerator", "personal", "number", "date", "choice", "text", "media", "other"];
+const sum = (m: Map<string, number>, values: string[]) => values.reduce((s, v) => s + (m.get(v) ?? 0), 0);
+const total = (m: Map<string, number>) => [...m.values()].reduce((s, v) => s + v, 0);
 
-function Choices({ field }: { field: SurveyField }) {
-  if (field.choices.length === 0) return <span className="text-muted-foreground">—</span>;
-  const first = field.choices.slice(0, 4).map((c) => c.label).join(", ");
-  if (field.choices.length <= 4) return <span>{first}</span>;
-  return (
-    <details>
-      <summary className="cursor-pointer">{t("surveys.fields.choicesMore", { first, n: field.choices.length })}</summary>
-      <ul className="mt-1 list-disc pl-5 text-xs">
-        {field.choices.map((c) => <li key={c.name}>{c.label} <span className="text-muted-foreground">({c.name})</span></li>)}
-      </ul>
-    </details>
-  );
+function bucketLabel(iso: string, grain: string): string {
+  if (grain === "month") return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
+  return formatDateOnly(iso).slice(0, 5);
 }
 
-function FieldTable({ fields }: { fields: SurveyField[] }) {
-  return (
-    <div className="-mx-4 -mb-4 overflow-x-auto border-t">
-      <Table className="min-w-[960px]">
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-10 text-right">#</TableHead>
-            <TableHead>{t("surveys.fields.question")}</TableHead>
-            <TableHead>{t("surveys.fields.name")}</TableHead>
-            <TableHead>{t("surveys.fields.type")}</TableHead>
-            <TableHead>{t("surveys.fields.required")}</TableHead>
-            <TableHead>{t("surveys.fields.choices")}</TableHead>
-            <TableHead>{t("surveys.fields.kind")}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {fields.length === 0 ? (
-            <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">{t("surveys.fields.none")}</TableCell></TableRow>
-          ) : fields.map((f, i) => (
-            <TableRow key={f.path}>
-              <TableCell className="text-right tabular-nums text-muted-foreground">{i + 1}</TableCell>
-              <TableCell className="max-w-72">
-                <span className="font-semibold">{f.label}</span>
-                {f.group ? <span className="block text-xs text-muted-foreground">{t("surveys.fields.inGroup", { group: f.group })}</span> : null}
-              </TableCell>
-              <TableCell className="font-mono text-xs">{f.path}</TableCell>
-              <TableCell className="whitespace-nowrap">{f.type}</TableCell>
-              <TableCell>{f.required ? t("surveys.yes") : t("surveys.no")}</TableCell>
-              <TableCell className="max-w-80 text-sm"><Choices field={f} /></TableCell>
-              <TableCell>
-                <div className="flex flex-wrap gap-1">
-                  {f.tags.map((tag) => <Badge key={tag} variant="outline" className="bg-white">{t(`surveys.tags.${tag}`)}</Badge>)}
-                </div>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
-  );
+/** How many leads the survey has (the first lead list: offer Yes + Thinking, or SME prospects). */
+async function leadCount(project: SurveyProjectKey, model: SurveyModel, from: string | null, to: string | null, today: string) {
+  const list = leadLists(model)[0];
+  if (!list) return null;
+  const q = parseListQuery(model, { list: list.key });
+  const p = listParams(model, q, today, { leads: true, limit: 1, offset: 0 });
+  const { total: count } = await listSubmissions(project, { ...p, from, to });
+  return { key: list.key, count };
 }
 
-async function Project({ params, searchParams }: { params: Params; searchParams: Search }) {
+async function Dashboard({ params, searchParams }: { params: Params; searchParams: Search }) {
   const { key } = await params;
   if (!isSurveyProject(key)) notFound();
   const access = await getAccess();
   if (!can(access, "surveys.read")) return <AccessDenied />;
-  const [cards, versions] = await Promise.all([getSurveyOverview(), getFormVersions(key)]);
-  const card = cards.find((c) => c.key === key);
-  if (!card) notFound();
-  const wanted = (await searchParams).v;
-  const version = versions.find((v) => v.version_uid === wanted) ?? versions[0] ?? null;
-  const history = can(access, "surveys.history");
-  const [content, runs, errors, counts] = await Promise.all([
-    version ? getFormContent(key, version.version_uid) : Promise.resolve(null),
-    history ? getSyncRuns(key, 30) : Promise.resolve(null),
-    history ? getRecordErrors(key) : Promise.resolve(null),
-    can(access, "surveys.submissions") ? getVersionCounts(key) : Promise.resolve(null),
+  const sp = await searchParams;
+  const today = businessToday();
+  const period = surveyPeriod(sp.period);
+  const { from, to } = periodRange(period, today);
+  const answers = can(access, "surveys.submissions");
+
+  const [model, totalsAll, cards] = await Promise.all([getSurveyModel(key), getTotals(from, to), getSurveyOverview()]);
+  const card = cards.find((c) => c.key === key)!;
+  const totals = totalsAll.find((r) => r.project_key === key)!;
+  const firstDay = totals.first_at ? totals.first_at.slice(0, 10) : null;
+  const grain = surveyGrain(sp.grain, from, firstDay, today);
+  const roles = CHART_ROLES.filter((r) => model.roles[r]);
+  const paths = [...new Set([...roles, "enumerator" as Role].flatMap((r) => model.roles[r]?.paths ?? []))];
+
+  const [trend, counts, todayCounts, quality, points, leads, kpis] = await Promise.all([
+    getTrend(key, from, to, grain),
+    getCounts(key, from, to, paths),
+    model.roles.enumerator ? getCounts(key, today, today, model.roles.enumerator.paths) : Promise.resolve(new Map()),
+    getQuality(key, model.roles.phone?.paths[0] ?? null, Boolean(model.roles.gps), model.latestVersion),
+    answers && model.roles.gps ? getPoints(key, from, to) : Promise.resolve(null),
+    answers ? leadCount(key, model, from, to, today) : Promise.resolve(null),
+    getKpis(key, model, from, to, totals.total),
   ]);
-  const fields = surveyFields(content);
-  const tagCounts = TAG_ORDER.map((tag) => [tag, fields.filter((f) => f.tags.includes(tag)).length] as const).filter(([, n]) => n > 0);
+
+  const start = from ?? firstDay ?? today;
+  const byBucket = new Map(trend.map((r) => [r.bucket, r.n]));
+  const trendData = buckets(start, to ?? today, grain).map((b) => ({ label: bucketLabel(b, grain), submissions: byBucket.get(b) ?? 0 }));
+
+  const internet = roleCounts(counts, model.roles.internet?.paths);
+  const provider = roleCounts(counts, model.roles.provider?.paths);
+  const base = `/surveys/${key}`;
+  const listHref = (role: Role) => (value: string) => `${base}/submissions?${new URLSearchParams({ ...(period !== "all" ? { period } : {}), [`f_${role}`]: value })}`;
+
+  const enumerators = model.roles.enumerator ? shares(model.roles.enumerator, roleCounts(counts, model.roles.enumerator.paths)) : [];
+  const enumToday = roleCounts(todayCounts, model.roles.enumerator?.paths);
+  const enumTotal = enumerators.reduce((s, r) => s + r.n, 0);
+  const warnings = QUALITY.map((k) => ({ key: k, count: quality[k] })).filter((w) => w.count > 0);
 
   return (
     <div className="grid gap-4">
-      <AutoRefresh seconds={60} />
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link href="/surveys" className="inline-flex items-center gap-1 text-sm text-foreground underline-offset-4 hover:underline">
-          <ArrowLeft aria-hidden="true" className="size-4" />{t("surveys.back")}
-        </Link>
-        <SurveyStatus state={cardState(card, koboConfigured())} />
-      </div>
-      <div>
-        <h2 className="text-xl text-foreground">{card.name}</h2>
-        <p className="text-sm text-muted-foreground">
-          {t("surveys.projectLine", { kobo: card.kobo_name ?? t("surveys.koboNameUnknown"), uid: card.asset_uid, city: card.city ?? "—" })}
-        </p>
+      <SurveyNav project={key} state={<SurveyStatus state={cardState(card, koboConfigured())} />} />
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-xl text-foreground">{card.name}</h2>
+          <p className="text-sm text-muted-foreground">{t("surveys.dash.lastSync", { at: when(card.last_success_at) })}</p>
+        </div>
+        <SurveyFilters path={base} period={period} grain={grain} />
       </div>
 
-      <Section
-        title={t("surveys.fields.title")}
-        description={version ? t("surveys.fields.body", { n: fields.length }) : t("surveys.fields.noVersion")}
-        action={versions.length > 1 && version ? (
-          <VersionPicker
-            value={version.version_uid}
-            options={versions.map((v, i) => ({
-              value: v.version_uid,
-              label: t(i === 0 ? "surveys.fields.versionLatest" : "surveys.fields.versionOlder", {
-                date: when(v.deployed_at ?? v.fetched_at), n: counts?.get(v.version_uid) ?? 0,
-              }),
-            }))}
-          />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
+        <KpiCard icon={ClipboardList} basis={null} label={t("surveys.dash.submissions")} value={n(totals.total)} note={t(`surveys.periods.${period}`)} href={`${base}/submissions${period !== "all" ? `?period=${period}` : ""}`} />
+        <KpiCard icon={Sun} basis={null} size="md" label={t("surveys.dash.today")} value={n(totals.today)} />
+        <KpiCard icon={CalendarDays} basis={null} size="md" label={t("surveys.dash.week")} value={n(totals.week)} />
+        <KpiCard icon={CalendarRange} basis={null} size="md" label={t("surveys.dash.month")} value={n(totals.month)} />
+        {model.roles.internet ? (
+          <KpiCard icon={Wifi} basis={null} size="md" label={t("surveys.dash.withInternet")} value={pct(sum(internet, choicesWhere(model.roles.internet, YES)), total(internet))}
+            note={model.roles.provider ? t("surveys.dash.sogashoShare", { pct: pct(sum(provider, choicesWhere(model.roles.provider, SOGASHO)), total(provider)) }) : undefined} />
         ) : null}
-      >
-        {tagCounts.length ? (
-          <div className="flex flex-wrap gap-2 text-sm">
-            {tagCounts.map(([tag, n]) => <Badge key={tag} variant="outline" className="bg-white">{t(`surveys.tags.${tag}`)}: {n}</Badge>)}
+        {leads ? (
+          <KpiCard icon={Megaphone} basis={null} size="md" label={t(`surveys.leads.lists.${leads.key}`)} value={n(leads.count)} note={t("surveys.dash.leadsNote")} href={`${base}/leads?list=${leads.key}`} />
+        ) : null}
+      </div>
+
+      {totals.total > 0 ? <SurveyKpiSections kpis={kpis} surveys={1} /> : null}
+
+      {totals.total === 0 ? (
+        <Section title={t("surveys.dash.emptyTitle")}><p className="text-sm text-muted-foreground">{t("surveys.dash.empty")}</p></Section>
+      ) : (
+        <>
+          <Section title={t("surveys.dash.trend")} description={t(`surveys.grainNote.${grain}`)}>
+            <TrendChart data={trendData} series={[{ key: "submissions", label: t("surveys.dash.submissions"), color: palette.green700 }]} label={t("surveys.dash.trend")} />
+          </Section>
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            {roles.map((role) => {
+              const info = model.roles[role]!;
+              const rows = shares(info, roleCounts(counts, info.paths), role === "spend");
+              const kind = chartKind(info);
+              return (
+                <Section key={role} title={info.label} description={t(`surveys.roles.${role}`)}>
+                  {kind === "donut" && rows.length ? (
+                    <DonutChart
+                      data={rows.map((r, i) => ({ label: r.label, value: r.n, color: role === "offer" && THINK.test(r.label) ? palette.orange300 : role === "offer" && NO.test(r.label) ? palette.gray500 : DONUT_COLORS[i % DONUT_COLORS.length] }))}
+                      center={n(rows.reduce((s, r) => s + r.n, 0))}
+                      centerLabel={t("surveys.dash.answers")}
+                      label={info.label}
+                    />
+                  ) : (
+                    <ShareBars rows={rows} label={info.label} href={answers ? listHref(role) : undefined} />
+                  )}
+                </Section>
+              );
+            })}
           </div>
-        ) : null}
-        <p className="text-xs text-muted-foreground">{t("surveys.fields.note")}</p>
-        <FieldTable fields={fields} />
-      </Section>
 
-      {runs ? (
-        <Section title={t("surveys.history.title")} description={t("surveys.history.bodyOne")}>
-          <RunsTable runs={runs} />
-        </Section>
-      ) : null}
+          {enumerators.length ? (
+            <Section title={t("surveys.dash.enumerators")} description={t("surveys.dash.enumeratorsBody")}>
+              <div className="-mx-4 -mb-4 overflow-x-auto border-t">
+                <Table className="min-w-[520px]">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t("surveys.dash.enumerator")}</TableHead>
+                      <TableHead className="text-right">{t(`surveys.periods.${period}`)}</TableHead>
+                      <TableHead className="text-right">{t("surveys.dash.today")}</TableHead>
+                      <TableHead className="text-right">{t("surveys.dash.share")}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {enumerators.map((e) => (
+                      <TableRow key={e.value}>
+                        <TableCell className="font-semibold">
+                          {answers ? <Link href={listHref("enumerator")(e.value)} className="underline-offset-4 hover:underline">{e.label}</Link> : e.label}
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums">{n(e.n)}</TableCell>
+                        <TableCell className="text-right tabular-nums">{n(enumToday.get(e.value) ?? 0)}</TableCell>
+                        <TableCell className="text-right tabular-nums">{pct(e.n, enumTotal)}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </Section>
+          ) : null}
 
-      {errors && errors.length ? (
-        <Section title={t("surveys.recordErrorsTitle")} description={t("surveys.recordErrorsBody")}>
-          <ul className="grid gap-1 text-sm">
-            {errors.map((e) => (
-              <li key={e.id} className="tabular-nums">
-                {when(e.created_at)} · {t(e.error_code === "RECORD_NO_ID" ? "surveys.recordError.noId" : "surveys.recordError.noTime", { id: e.kobo_id ?? "—" })}
+          {points ? (
+            <Section title={t("surveys.map.title")} description={points.length ? t("surveys.map.body", { n: points.length }) : t("surveys.map.none")}>
+              {points.length ? <SurveyMap points={points} hrefBase={`${base}/submissions`} /> : null}
+            </Section>
+          ) : null}
+        </>
+      )}
+
+      <div id="quality" className="scroll-mt-20">
+      <Section title={t("surveys.quality.title")} description={t("surveys.quality.body")}>
+        {warnings.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t("surveys.quality.none")}</p>
+        ) : (
+          <ul className="grid gap-1.5 text-sm">
+            {warnings.map((w) => (
+              <li key={w.key}>
+                {answers ? (
+                  <Link href={`${base}/submissions?quality=${w.key}`} className="font-semibold underline-offset-4 hover:underline">{t(`surveys.quality.${w.key}`, { n: w.count })}</Link>
+                ) : t(`surveys.quality.${w.key}`, { n: w.count })}
               </li>
             ))}
           </ul>
-        </Section>
-      ) : null}
+        )}
+        {quality.tests || quality.deleted ? (
+          <p className="text-xs text-muted-foreground">{t("surveys.quality.left", { tests: quality.tests, deleted: quality.deleted })}</p>
+        ) : null}
+      </Section>
+      </div>
     </div>
   );
 }
 
-export default function SurveyProjectPage({ params, searchParams }: { params: Params; searchParams: Search }) {
+export default function SurveyDashboardPage({ params, searchParams }: { params: Params; searchParams: Search }) {
   return (
     <SurveysShell>
       <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-        <Project params={params} searchParams={searchParams} />
+        <Dashboard params={params} searchParams={searchParams} />
       </Suspense>
     </SurveysShell>
   );

@@ -1,18 +1,68 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
+import { PageTabs } from "@/components/page-tabs";
 import { AppHeader } from "@/components/layout/app-header";
 import { StatusBadge } from "@/components/status-badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatBusinessDateTime } from "@/lib/dates";
 import { t, type MessageKey } from "@/lib/i18n";
-import { SYNC_EVERY_MINUTES, syncErrorCode } from "@/lib/kobo";
+import { SURVEY_PROJECT_KEYS, SYNC_EVERY_MINUTES, syncErrorCode, type SurveyProjectKey } from "@/lib/kobo";
 import type { SurveyCard, SyncRun } from "@/server/kobo/queries";
 
-export function SurveysShell({ children }: { children: ReactNode }) {
+/** Header for every survey page; the top tabs (Overview, Integration) on the two main pages. */
+export function SurveysShell({ children, tabs = false }: { children: ReactNode; tabs?: boolean }) {
   return (
     <>
       <AppHeader title={t("surveys.title")} />
-      <div className="flex flex-col gap-4 p-4 md:p-6">{children}</div>
+      <div className="flex flex-col gap-4 p-4 md:p-6">
+        {tabs ? (
+          <PageTabs
+            label="nav.surveys"
+            tabs={[
+              { href: "/surveys", label: "surveys.tabOverview" },
+              { href: "/surveys/integration", label: "surveys.tabIntegration" },
+            ]}
+          />
+        ) : null}
+        {children}
+      </div>
     </>
+  );
+}
+
+/** Survey switcher and the survey's own tabs (Dashboard, Submissions, Leads, Fields and history). */
+export function SurveyNav({ project, state }: { project: SurveyProjectKey; state?: ReactNode }) {
+  const base = `/surveys/${project}`;
+  return (
+    <div className="grid gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <nav aria-label={t("surveys.switchSurvey")} className="flex flex-wrap gap-1.5">
+          <Link href="/surveys" className="rounded-full border border-border px-3 py-1 text-sm text-muted-foreground hover:text-foreground">{t("surveys.tabOverview")}</Link>
+          {SURVEY_PROJECT_KEYS.map((k) => (
+            <Link
+              key={k}
+              href={`/surveys/${k}`}
+              aria-current={k === project ? "true" : undefined}
+              className={k === project
+                ? "rounded-full border border-primary bg-primary px-3 py-1 text-sm font-semibold text-primary-foreground"
+                : "rounded-full border border-border px-3 py-1 text-sm text-foreground hover:bg-muted"}
+            >
+              {t(`surveys.projects.${k}`)}
+            </Link>
+          ))}
+        </nav>
+        {state}
+      </div>
+      <PageTabs
+        label="surveys.surveyTabs"
+        tabs={[
+          { href: base, label: "surveys.tabDashboard" },
+          { href: `${base}/submissions`, label: "surveys.tabSubmissions" },
+          { href: `${base}/leads`, label: "surveys.tabLeads" },
+          { href: `${base}/fields`, label: "surveys.tabFields" },
+        ]}
+      />
+    </div>
   );
 }
 

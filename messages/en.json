@@ -1531,7 +1531,9 @@
       "export_log": "Export log",
       "payroll": "Payroll sheet",
       "payslip": "Payslip",
-      "leave": "Leave"
+      "leave": "Leave",
+      "survey_submissions": "Survey submissions",
+      "survey_leads": "Survey leads"
     },
     "about": {
       "sales": "Units and revenue by city, branch, product, plan, agent or month, with the sales behind them.",
@@ -2153,6 +2155,220 @@
       "text": "Text",
       "media": "Photo / file",
       "other": "Other"
+    },
+    "tabOverview": "Overview",
+    "tabIntegration": "Integration",
+    "switchSurvey": "Choose a survey",
+    "surveyTabs": "Survey pages",
+    "tabDashboard": "Dashboard",
+    "tabSubmissions": "Submissions",
+    "tabLeads": "Leads",
+    "tabFields": "Fields and history",
+    "projects": {
+      "hargeisa": "Hargeisa",
+      "hargeisa_sme": "Hargeisa SME",
+      "burco": "Burco",
+      "borama": "Borama",
+      "berbera": "Berbera"
+    },
+    "noAnswer": "(no answer)",
+    "noAnswersYet": "No answers yet.",
+    "periods": {
+      "all": "All time",
+      "today": "Today",
+      "7d": "Last 7 days",
+      "30d": "Last 30 days",
+      "90d": "Last 90 days",
+      "month": "This month",
+      "lastMonth": "Last month"
+    },
+    "grains": {
+      "day": "Days",
+      "week": "Weeks",
+      "month": "Months"
+    },
+    "grainNote": {
+      "day": "Submissions per day (East Africa Time).",
+      "week": "Submissions per week, Monday to Sunday.",
+      "month": "Submissions per month."
+    },
+    "roles": {
+      "district": "District",
+      "zone": "Zone",
+      "branch": "Branch",
+      "area": "Area",
+      "name": "Name",
+      "businessName": "Business name",
+      "phone": "Phone",
+      "customerType": "Customer type",
+      "businessType": "Business type",
+      "internet": "Has internet",
+      "status": "Status",
+      "provider": "Provider",
+      "oldCustomer": "Former SOGASHO customer",
+      "service": "Service",
+      "spend": "Monthly spend",
+      "alternative": "Without internet, uses",
+      "sim": "SIM card",
+      "bundle": "Mobile data bundle",
+      "offer": "Bundle offer",
+      "satisfaction": "Satisfaction",
+      "complaint": "Complaints go to",
+      "enumerator": "Enumerator",
+      "gps": "GPS"
+    },
+    "dash": {
+      "lastSync": "Last synced {at}. Test entries and entries deleted in Kobo are not counted.",
+      "submissions": "Submissions",
+      "today": "Today",
+      "week": "This week",
+      "month": "This month",
+      "withInternet": "Have internet",
+      "sogashoShare": "SOGASHO: {pct} of internet users",
+      "leadsNote": "Open the leads list",
+      "emptyTitle": "no submissions yet",
+      "empty": "No submissions in this period. The charts appear as answers come in from Kobo.",
+      "trend": "submissions over time",
+      "answers": "answers",
+      "enumerators": "enumerators",
+      "enumeratorsBody": "Submissions per enumerator (from the \"Submitted By\" question).",
+      "enumerator": "Enumerator",
+      "share": "Share"
+    },
+    "map": {
+      "title": "map",
+      "body": "{n} submissions with a GPS point. Map © OpenStreetMap contributors; click a point to open the submission.",
+      "none": "No GPS points recorded in this period.",
+      "label": "Map with {n} survey points",
+      "open": "Open submission"
+    },
+    "quality": {
+      "title": "data quality",
+      "body": "Things worth checking. Click one to see the submissions.",
+      "none": "Nothing to check.",
+      "left": "Not counted anywhere: {tests} marked as test, {deleted} deleted in Kobo.",
+      "bad_phone": "{n} with a phone number that does not look right",
+      "dup_phone": "{n} sharing a phone number with another submission",
+      "no_gps": "{n} without a GPS point",
+      "old_version": "{n} made with an older form version",
+      "filter": {
+        "bad_phone": "Showing: phone number does not look right",
+        "dup_phone": "Showing: same phone number more than once",
+        "no_gps": "Showing: no GPS point",
+        "old_version": "Showing: older form version"
+      }
+    },
+    "filter": {
+      "period": "Period",
+      "grain": "Show by",
+      "all": "All",
+      "search": "Search",
+      "searchHint": "Name, phone, area…",
+      "searchButton": "Search",
+      "includeTest": "Include test entries",
+      "includeDeleted": "Include deleted in Kobo",
+      "reset": "Clear filters",
+      "clear": "Show all"
+    },
+    "list": {
+      "title": "submissions",
+      "count": "{n} found, newest first.",
+      "submitted": "Submitted",
+      "lead": "Lead",
+      "flags": "Notes",
+      "none": "No submissions match.",
+      "test": "Test",
+      "deleted": "Deleted in Kobo",
+      "edited": "Edited",
+      "pages": "Pages",
+      "pageOf": "Page {page} of {pages}",
+      "previous": "Previous",
+      "next": "Next"
+    },
+    "export": {
+      "xlsx": "Excel",
+      "csv": "CSV",
+      "koboId": "Kobo id",
+      "version": "Form version"
+    },
+    "detail": {
+      "back": "All submissions",
+      "title": "submission {id}",
+      "meta": "Submitted {at} · form version {version} · first synced {synced}",
+      "edited": "Edited in Kobo {n}× (last {at})",
+      "testBy": "Marked as test by {by} on {at}.",
+      "googleMaps": "Open in Google Maps",
+      "answers": "answers",
+      "answersBody": "Every answer as given, with the form version it was made with. Phone numbers are shown with their leading 0.",
+      "markTest": "Mark as test",
+      "unmarkTest": "Not a test",
+      "markedTest": "Marked as test: left out of every count.",
+      "unmarkedTest": "Test mark removed: counted again."
+    },
+    "leads": {
+      "title": "leads",
+      "noneForSurvey": "This survey has no question that makes a lead.",
+      "lists": {
+        "offer": "Bundle offer leads",
+        "prospects": "Businesses not with SOGASHO",
+        "unhappy": "Unhappy SOGASHO businesses"
+      },
+      "about": {
+        "offer": "People who said Yes or \"I will think about it\" to the limited SOGASHO bundle offer. Call the Yes people first.",
+        "prospects": "Businesses that use another provider or have no internet — possible new SOGASHO customers.",
+        "unhappy": "SOGASHO businesses whose satisfaction is \"Low – Solve it\" — to be called and helped."
+      },
+      "tag": {
+        "yes": "Yes",
+        "thinking": "Thinking"
+      }
+    },
+    "overview": {
+      "intro": "The five surveys side by side. Each keeps its own respondents and questions; a figure a survey does not ask about shows —.",
+      "allSubmissions": "Submissions, all surveys",
+      "compare": "surveys compared",
+      "compareBody": "Click a survey for its dashboard. Leads: bundle offer Yes / Thinking, or businesses not with SOGASHO (SME).",
+      "survey": "Survey",
+      "sogasho": "SOGASHO share",
+      "leads": "Leads",
+      "activeExpire": "Active / Expired",
+      "warnings": "To check",
+      "sync": "Sync",
+      "trend": "submissions over time",
+      "perSurvey": "submissions per survey",
+      "note": "Test entries and entries deleted in Kobo are not counted. Times are East Africa Time.",
+      "leadsYesThink": "{yes} yes · {think} thinking",
+      "leadsYes": "{yes} yes",
+      "leadsProspects": "{n} not with SOGASHO"
+    },
+    "kpi": {
+      "market": "isp market share",
+      "marketBody": "{base} of {submissions} submissions named a provider or said they use mobile data; the shares below are of those {base}.",
+      "status": "sogasho customer status",
+      "statusBody": "SOGASHO customers only, from the Status question.",
+      "service": "sogasho service",
+      "serviceBody": "SOGASHO customers only, from the service question. One answer each, so a customer is never counted twice.",
+      "isp": {
+        "sogasho": "SOGASHO",
+        "telesom": "Telesom",
+        "bluekom": "Bluekom",
+        "soltelco": "Soltelco",
+        "mobile": "Mobile data"
+      },
+      "active": "Active SOGASHO",
+      "expired": "Expired SOGASHO",
+      "services": {
+        "ftta": "FTTA",
+        "fttb": "FTTB",
+        "ftth": "FTTH",
+        "router": "Home Router"
+      },
+      "ofAnswers": "{pct} of {of} provider answers",
+      "ofSogasho": "{pct} of {of} SOGASHO customers",
+      "some": "{k} of {all} surveys ask this",
+      "na": "N/A",
+      "naSurvey": "Not asked in this survey",
+      "naAll": "Not asked in any survey"
     }
   }
 }

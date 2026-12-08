@@ -1058,3 +1058,91 @@ Older test changed: the navigation test now reads permission keys from every mig
 
 **Next prompt (not executed):**
 > Proceed with Phase 18b only: KoboToolbox survey dashboards, management overview and leads list.
+
+---
+
+> Proceed with Phase 18b only: KoboToolbox survey dashboards, management overview and leads list
+
+## Phase 18b — KoboToolbox survey dashboards, management overview and leads
+
+**Date:** 8 Dec 2026 · **Status:** ✅ **PASSED (automated checks and owner test on staging and training) — acceptance pending.**
+
+**Agreed with the owner first (D-52):** the five real forms were read (questions only) and the chart plan per survey shown before building. Leads = offer Yes + Thinking (marked); SME = businesses not with SOGASHO + unhappy SOGASHO businesses; Google Maps button per submission + free OpenStreetMap map; leading 0 added back to phone numbers.
+
+**Charts per survey (only where the survey asks the question)**
+| Chart | Hargeisa | Burco | Borama | Berbera | Hargeisa SME |
+|---|---|---|---|---|---|
+| District | ✅ | ✅ | ✅ | ✅ | Zone, Branch |
+| Customer type | ✅ | ✅ | ✅ | ✅ | Business type |
+| Has internet, Provider, Service, Monthly spend / Price, Without internet uses | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Status (Active / Expire) | ✅ | — | — | ✅ | ✅ |
+| Former SOGASHO customer | ✅ | — | — | — | ✅ |
+| SIM card | ✅ | — | — | ✅ | — |
+| Mobile data bundle | ✅ | — | — | — | — |
+| Bundle offer | ✅ | ✅ | ✅ | ✅ | — |
+| Satisfaction, Complaints go to | — | — | — | — | ✅ |
+| Map | ✅ | ✅ | ✅ | ✅ | — (no GPS question) |
+
+Every dashboard also has: submissions in the period, today, this week, this month, % with internet and SOGASHO share, leads, the trend (days / weeks / months), enumerators (period, today, share) and data-quality warnings (wrong phone, same phone twice, no GPS, older form version) that open the matching submissions.
+
+**Scope delivered (Roadmap Phase 18 part 2; T-36)**
+- Migration `20261215090000_kobo_dashboards.sql` (counts, trends, quality, list, map points, test marks, logged exports).
+- `src/lib/kobo-model.ts` (question roles, labels, phones, leads), `src/lib/kobo-list.ts` (filters), `src/lib/kobo-period.ts`; `src/server/kobo/dashboard.ts`, `export.ts`, `markSurveyTest` action.
+- Pages: **Overview** (all five compared, trend, per-survey bars), **Integration** (Phase 18a cards, moved to `/surveys/integration`), per survey **Dashboard**, **Submissions** (search, filters, test / deleted toggles, pages of 50, Excel / CSV), **Submission** (every answer with its own form version, Google Maps button, Mark as test), **Leads** (Yes / Thinking or the two SME lists, filters, export), **Fields and history**.
+- Leaflet 1.9.4 for the map; wording in `messages/en.json`; export log names.
+
+**Commands run**
+| Command | Result |
+|---|---|
+| `npx vitest run tests/db/kobo-dashboards.test.ts` | 9 passed |
+| `npx vitest run tests/unit/kobo-model.test.ts` | 7 passed |
+| `npm run db:sql-editor` | `supabase/sql-editor/20261215090000_kobo_dashboards.sql` written |
+| `npm run check` | lint clean, typecheck clean, **40 files / 655 tests passed**, build OK (survey pages and `/api/surveys/[key]/export` added) |
+| Browser | ✅ SQL pasted into Outdoor and Outdoor Training; both sites rebuilt and restarted; owner checked overview, dashboards, submissions, leads and SME lists: "everything is working well" (dashboard polish to come later) |
+
+**Gate**
+| Criterion | Result |
+|---|---|
+| Charts only from each survey's real questions | ✅ roles recognised from the real field names of all five forms (tested with forms shaped like them); a missing question shows no chart / "—" |
+| Respondents never mixed | ✅ every list, count and export is for one survey; the overview only adds up counts |
+| Test and deleted entries not counted | ✅ |
+| Leads as agreed | ✅ offer Yes + Thinking (tagged); SME prospects (other provider or no internet) and unhappy SOGASHO businesses |
+| Phone numbers | ✅ 634123456 / +252… shown as 0634123456; wrong lengths flagged; same phone twice flagged |
+| Search, filters, dates | ✅ by answer, either-or, dates (EAT), text and phone with or without 0, quality |
+| Exports logged; access | ✅ only surveys.export; logged before the file is sent; agents / Finance / anon refused counts, lists and points |
+| Owner test on staging and training | ✅ working; small dashboard improvements planned later |
+
+**Manual steps for the owner:** paste `supabase/sql-editor/20261215090000_kobo_dashboards.sql` into **Outdoor** and **Outdoor Training**; the sites are then rebuilt and restarted.
+
+### 18b addition — dashboard KPI cards (D-53), 8 Dec 2026
+
+Owner's enhancement brief, read and agreed before building (answers: market share of provider + mobile data answers = 100 %; status for SOGASHO customers only; Overview and every survey dashboard; SME service names mapped). Existing cards, comparison table, charts, filters and sync unchanged.
+
+**Fields mapped (read from the live forms)**
+| Card | Field (all five unless noted) | Counted |
+|---|---|---|
+| SOGASHO / Telesom / Bluekom / Soltelco | `if_Yes_Which_Provider` (city forms in group `group_eq9ln15`) | by choice label |
+| Mobile data | `If_No_What_do_you_use` ("Mobile Data"; SME "Mobile Data – Telsom / Somtel / Soltelco") | only when no provider was named |
+| Active / Expired SOGASHO | `Status` (Hargeisa, SME), `STATUS` (Berbera); **not asked in Burco, Borama → N/A** | provider SOGASHO and Active / Expire |
+| FTTA / FTTB / FTTH / Home Router | `Which_service_product_do_you_use` (city), `Which_Service` (SME); **FTTH not offered in Burco and SME → N/A** | provider SOGASHO; by label (city code `fttb` is labelled FTTA, `4g___5g_router` FTTB) |
+
+Denominators: market share = valid provider + mobile data answers; status = SOGASHO customers with an Active / Expire answer; service = SOGASHO customers with a recognised service answer. Overview adds up only the surveys that ask a card and says "k of 5 surveys ask this". All questions are single choice, so nobody is counted twice; test and deleted entries are left out.
+
+- Migration `20261216090000_kobo_kpis.sql`: `survey_pairs` (answer-pair counts, surveys.read). `src/lib/kobo-kpis.ts` (calculation), `getKpis` in `src/server/kobo/dashboard.ts`, `src/app/(app)/surveys/survey-kpis.tsx` (three sections under the existing cards on the Overview and on each survey dashboard).
+
+| Command | Result |
+|---|---|
+| `npx vitest run tests/unit/kobo-kpis.test.ts tests/db/kobo-dashboards.test.ts` | 16 passed (6 new unit, 1 new database incl. denied access) |
+| `npm run db:sql-editor` | `supabase/sql-editor/20261216090000_kobo_kpis.sql` written |
+| `npm run check` | lint clean, typecheck clean, **41 files / 662 tests passed**, build OK |
+| Kobo raw data (read-only) | expected all-time figures: SOGASHO 1 (Borama, FTTA), Telesom 1, Soltelco 1, Bluekom 0, Mobile data 3 of 6 answers; no SOGASHO status answers yet |
+
+**Manual step:** paste `supabase/sql-editor/20261216090000_kobo_kpis.sql` into **Outdoor** and **Outdoor Training**; the training site is then rebuilt. ✅ Pasted into both by the owner; both sites rebuilt / running with no errors; owner asked to upload and accept 18b.
+
+**Risks / points to confirm**
+- Roles are recognised by field name. If a question is renamed in Kobo (its *name*, not only its label), its chart disappears until the name is matched — the Fields page shows every question either way.
+- The map loads OpenStreetMap tiles from the internet (only the map area is requested).
+- Only the latest form version's questions are exported as columns; older answers to removed questions stay visible on the submission page.
+
+**Next prompt (not executed):**
+> Proceed with Phase 19 only: performance and recognition.

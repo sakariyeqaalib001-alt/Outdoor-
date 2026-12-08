@@ -1,100 +1,183 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ListTree } from "lucide-react";
+import { CalendarDays, CalendarRange, ClipboardList, Sun } from "lucide-react";
 import { AccessDenied } from "@/components/access-denied";
-import { FormMessage } from "@/components/auth/form-message";
-import { Section } from "@/components/dashboard/parts";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { BarsChart, TrendChart } from "@/components/dashboard/charts";
+import { KpiCard, Section } from "@/components/dashboard/parts";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { cityColors } from "@/lib/brand";
+import { businessToday, formatDateOnly } from "@/lib/dates";
 import { t } from "@/lib/i18n";
-import { can, getAccess, type Access } from "@/server/auth/access";
+import { SURVEY_PROJECT_KEYS, type SurveyProjectKey } from "@/lib/kobo";
+import { combineKpis, type SurveyKpis } from "@/lib/kobo-kpis";
+import { listParams, parseListQuery } from "@/lib/kobo-list";
+import { ACTIVE, choicesWhere, EXPIRE, leadLists, SOGASHO, THINK, YES, type SurveyModel } from "@/lib/kobo-model";
+import { buckets, periodRange, surveyGrain, surveyPeriod } from "@/lib/kobo-period";
+import { can, getAccess } from "@/server/auth/access";
+import { getCounts, getKpis, getQuality, getSurveyModel, getTotals, getTrend, listSubmissions, roleCounts, type Totals } from "@/server/kobo/dashboard";
+import { getSurveyOverview } from "@/server/kobo/queries";
 import { koboConfigured } from "@/server/kobo/run";
-import { getSurveyOverview, getSyncRuns, type SurveyCard } from "@/server/kobo/queries";
-import { cardState, errorText, nextTry, RunsTable, SurveyStatus, SurveysShell, when } from "./parts";
-import { AutoRefresh, EnableToggle, ReloadAll, SyncNow } from "./surveys-ui";
+import { cardState, SurveyStatus, SurveysShell, when } from "./parts";
+import { SurveyFilters } from "./survey-filters";
+import { SurveyKpiSections } from "./survey-kpis";
+import { n, pct } from "./survey-parts";
 
 export const metadata: Metadata = { title: t("nav.surveys") };
 
-function Line({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex items-baseline justify-between gap-3 border-b border-border/60 py-1.5 text-sm last:border-0">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="text-right tabular-nums">{children}</dd>
-    </div>
-  );
+type Search = Promise<Record<string, string | string[] | undefined>>;
+
+const sum = (m: Map<string, number>, values: string[]) => values.reduce((s, v) => s + (m.get(v) ?? 0), 0);
+const total = (m: Map<string, number>) => [...m.values()].reduce((s, v) => s + v, 0);
+
+type Line = {
+  key: SurveyProjectKey; totals: Totals; internet: string; sogasho: string; leads: string; activeExpire: string; warnings: number; kpis: SurveyKpis;
+};
+
+/** One survey's comparison figures. A question the survey does not ask shows "—" (never guessed). */
+async function line(key: SurveyProjectKey, totals: Totals, from: string | null, to: string | null, today: string, answers: boolean): Promise<Line> {
+  const model: SurveyModel = await getSurveyModel(key);
+  const r = model.roles;
+  const paths = [r.internet, r.provider, r.offer, r.status].flatMap((i) => i?.paths ?? []);
+  const [counts, quality, kpis] = await Promise.all([
+    getCounts(key, from, to, paths),
+    getQuality(key, r.phone?.paths[0] ?? null, Boolean(r.gps), model.latestVersion),
+    getKpis(key, model, from, to, totals.total),
+  ]);
+  const internet = roleCounts(counts, r.internet?.paths);
+  const provider = roleCounts(counts, r.provider?.paths);
+  const offer = roleCounts(counts, r.offer?.paths);
+  const status = roleCounts(counts, r.status?.paths);
+  let leads = "—";
+  if (r.offer) {
+    const yes = sum(offer, choicesWhere(r.offer, YES));
+    const think = sum(offer, choicesWhere(r.offer, THINK));
+    leads = choicesWhere(r.offer, THINK).length ? t("surveys.overview.leadsYesThink", { yes: n(yes), think: n(think) }) : t("surveys.overview.leadsYes", { yes: n(yes) });
+  } else if (answers && leadLists(model)[0]) {
+    const list = leadLists(model)[0];
+    const q = parseListQuery(model, { list: list.key });
+    const { total: c } = await listSubmissions(key, { ...listParams(model, q, today, { leads: true, limit: 1, offset: 0 }), from, to });
+    leads = t("surveys.overview.leadsProspects", { n: n(c) });
+  }
+  return {
+    key,
+    totals,
+    internet: r.internet ? pct(sum(internet, choicesWhere(r.internet, YES)), total(internet)) : "—",
+    sogasho: r.provider ? pct(sum(provider, choicesWhere(r.provider, SOGASHO)), total(provider)) : "—",
+    leads,
+    activeExpire: r.status ? `${n(sum(status, choicesWhere(r.status, ACTIVE)))} / ${n(sum(status, choicesWhere(r.status, EXPIRE)))}` : "—",
+    warnings: quality.bad_phone + quality.dup_phone + quality.no_gps,
+    kpis,
+  };
 }
 
-function ProjectCard({ c, configured, access }: { c: SurveyCard; configured: boolean; access: Access }) {
-  const state = cardState(c, configured);
-  const next = state === "failing" || state === "connected" || state === "never" ? nextTry(c) : null;
-  return (
-    <Card className="flex flex-col gap-3 p-4 ring-border">
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <h2 className="text-base text-foreground">{c.name}</h2>
-          <p className="text-xs text-muted-foreground">{c.kobo_name ?? t("surveys.koboNameUnknown")} · {c.asset_uid}</p>
-        </div>
-        <SurveyStatus state={state} />
-      </div>
-      {state === "failing" ? (
-        <FormMessage error={t("surveys.failingText", { problem: errorText(c.last_error), since: when(c.failing_since), n: c.failed_tries })} />
-      ) : null}
-      <dl>
-        <Line label={t("surveys.lastSuccess")}>{when(c.last_success_at)}</Line>
-        <Line label={t("surveys.lastCheck")}>{c.syncing ? t("surveys.syncing") : when(c.last_attempt_at)}</Line>
-        {next ? <Line label={t("surveys.nextCheck")}>{next}</Line> : null}
-        <Line label={t("surveys.latestSubmission")}>{when(c.latest_submission_at)}</Line>
-        <Line label={t("surveys.stored")}>
-          {c.submissions}
-          {c.deleted || c.tests ? (
-            <span className="block text-xs text-muted-foreground">{t("surveys.storedExtra", { deleted: c.deleted, tests: c.tests })}</span>
-          ) : null}
-        </Line>
-        <Line label={t("surveys.formVersions")}>{c.form_versions}</Line>
-        <Line label={t("surveys.recordErrors")}>{c.record_errors}</Line>
-      </dl>
-      <div className="mt-auto flex flex-wrap items-start gap-2">
-        {can(access, "surveys.sync") ? <SyncNow project={c.key} disabled={!configured || !c.enabled || c.syncing} /> : null}
-        <Button asChild size="sm" variant="outline">
-          <Link href={`/surveys/${c.key}`}><ListTree aria-hidden="true" />{t("surveys.fieldsAndHistory")}</Link>
-        </Button>
-        {can(access, "surveys.sync") ? <ReloadAll project={c.key} name={c.name} disabled={!configured || !c.enabled || c.syncing} /> : null}
-        {access.permissions["integrations.manage"] === "all" ? <EnableToggle project={c.key} name={c.name} enabled={c.enabled} /> : null}
-      </div>
-    </Card>
-  );
-}
-
-async function Integration() {
+async function Overview({ searchParams }: { searchParams: Search }) {
   const access = await getAccess();
   if (!can(access, "surveys.read")) return <AccessDenied />;
+  const sp = await searchParams;
+  const today = businessToday();
+  const period = surveyPeriod(sp.period);
+  const { from, to } = periodRange(period, today);
+  const [totals, cards] = await Promise.all([getTotals(from, to), getSurveyOverview()]);
+  const firstDay = totals.map((r) => r.first_at?.slice(0, 10)).filter((d): d is string => Boolean(d)).sort()[0] ?? null;
+  const grain = surveyGrain(sp.grain, from, firstDay, today);
+  const answers = can(access, "surveys.submissions");
   const configured = koboConfigured();
-  const [cards, runs] = await Promise.all([getSurveyOverview(), can(access, "surveys.history") ? getSyncRuns(null, 50) : Promise.resolve(null)]);
-  const names = new Map(cards.map((c) => [c.key, c.name]));
+  const [trend, lines] = await Promise.all([
+    getTrend(null, from, to, grain),
+    Promise.all(SURVEY_PROJECT_KEYS.map((k) => line(k, totals.find((x) => x.project_key === k)!, from, to, today, answers))),
+  ]);
+  const name = (k: string) => cards.find((c) => c.key === k)?.name ?? k;
+  const all = totals.reduce((a, r) => ({ total: a.total + r.total, today: a.today + r.today, week: a.week + r.week, month: a.month + r.month }), { total: 0, today: 0, week: 0, month: 0 });
+  const series = SURVEY_PROJECT_KEYS.map((k, i) => ({ key: k, label: name(k), color: cityColors[i % cityColors.length] }));
+  const byKey = new Map(trend.map((r) => [`${r.project_key}:${r.bucket}`, r.n]));
+  const trendData = buckets(from ?? firstDay ?? today, to ?? today, grain).map((b) => ({
+    label: grain === "month" ? b.slice(0, 7) : formatDateOnly(b).slice(0, 5),
+    ...Object.fromEntries(SURVEY_PROJECT_KEYS.map((k) => [k, byKey.get(`${k}:${b}`) ?? 0])),
+  }));
+  const compare = [{ label: t(`surveys.periods.${period}`), ...Object.fromEntries(SURVEY_PROJECT_KEYS.map((k) => [k, totals.find((x) => x.project_key === k)?.total ?? 0])) }];
+
   return (
     <div className="grid gap-4">
-      <AutoRefresh seconds={30} />
-      <p className="text-sm text-muted-foreground">{t("surveys.intro")}</p>
-      {!configured ? <FormMessage error={t("surveys.notConfigured")} /> : null}
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {cards.map((c) => <ProjectCard key={c.key} c={c} configured={configured} access={access} />)}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <p className="max-w-2xl text-sm text-muted-foreground">{t("surveys.overview.intro")}</p>
+        <SurveyFilters path="/surveys" period={period} grain={grain} />
       </div>
-      {runs ? (
-        <Section title={t("surveys.history.title")} description={t("surveys.history.body")}>
-          <RunsTable runs={runs} names={names} />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <KpiCard icon={ClipboardList} basis={null} label={t("surveys.overview.allSubmissions")} value={n(all.total)} note={t(`surveys.periods.${period}`)} />
+        <KpiCard icon={Sun} basis={null} label={t("surveys.dash.today")} value={n(all.today)} />
+        <KpiCard icon={CalendarDays} basis={null} label={t("surveys.dash.week")} value={n(all.week)} />
+        <KpiCard icon={CalendarRange} basis={null} label={t("surveys.dash.month")} value={n(all.month)} />
+      </div>
+
+      <SurveyKpiSections kpis={combineKpis(lines.map((l) => l.kpis))} surveys={lines.length} />
+
+      <Section title={t("surveys.overview.compare")}description={t("surveys.overview.compareBody")}>
+        <div className="-mx-4 -mb-4 overflow-x-auto border-t">
+          <Table className="min-w-[1100px]">
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("surveys.overview.survey")}</TableHead>
+                <TableHead className="text-right">{t(`surveys.periods.${period}`)}</TableHead>
+                <TableHead className="text-right">{t("surveys.dash.today")}</TableHead>
+                <TableHead className="text-right">{t("surveys.dash.week")}</TableHead>
+                <TableHead className="text-right">{t("surveys.dash.month")}</TableHead>
+                <TableHead className="text-right">{t("surveys.dash.withInternet")}</TableHead>
+                <TableHead className="text-right">{t("surveys.overview.sogasho")}</TableHead>
+                <TableHead>{t("surveys.overview.leads")}</TableHead>
+                <TableHead className="text-right">{t("surveys.overview.activeExpire")}</TableHead>
+                <TableHead className="text-right">{t("surveys.overview.warnings")}</TableHead>
+                <TableHead>{t("surveys.overview.sync")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {lines.map((l) => {
+                const card = cards.find((c) => c.key === l.key)!;
+                return (
+                  <TableRow key={l.key}>
+                    <TableCell className="font-semibold"><Link href={`/surveys/${l.key}`} className="underline-offset-4 hover:underline">{name(l.key)}</Link></TableCell>
+                    <TableCell className="text-right tabular-nums">{n(l.totals.total)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{n(l.totals.today)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{n(l.totals.week)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{n(l.totals.month)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{l.internet}</TableCell>
+                    <TableCell className="text-right tabular-nums">{l.sogasho}</TableCell>
+                    <TableCell className="tabular-nums">{l.leads}</TableCell>
+                    <TableCell className="text-right tabular-nums">{l.activeExpire}</TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {l.warnings ? <Link href={`/surveys/${l.key}#quality`} className="font-semibold underline-offset-4 hover:underline">{n(l.warnings)}</Link> : "0"}
+                    </TableCell>
+                    <TableCell>
+                      <SurveyStatus state={cardState(card, configured)} />
+                      <span className="block text-xs text-muted-foreground">{when(card.last_success_at)}</span>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </div>
+      </Section>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Section className="lg:col-span-2" title={t("surveys.overview.trend")} description={t(`surveys.grainNote.${grain}`)}>
+          <TrendChart data={trendData} series={series} label={t("surveys.overview.trend")} />
         </Section>
-      ) : null}
+        <Section title={t("surveys.overview.perSurvey")} description={t(`surveys.periods.${period}`)}>
+          <BarsChart data={compare} series={series} label={t("surveys.overview.perSurvey")} />
+        </Section>
+      </div>
+      <p className="text-xs text-muted-foreground">{t("surveys.overview.note")}</p>
     </div>
   );
 }
 
-export default function SurveysPage() {
+export default function SurveysOverviewPage({ searchParams }: { searchParams: Search }) {
   return (
-    <SurveysShell>
+    <SurveysShell tabs>
       <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-        <Integration />
+        <Overview searchParams={searchParams} />
       </Suspense>
     </SurveysShell>
   );

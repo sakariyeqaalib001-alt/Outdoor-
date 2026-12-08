@@ -2,12 +2,12 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { History, Power, RefreshCw } from "lucide-react";
+import { FlaskConical, History, Power, RefreshCw } from "lucide-react";
 import { FormMessage } from "@/components/auth/form-message";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { t } from "@/lib/i18n";
-import { setSurveyEnabled } from "@/server/kobo/actions";
+import { markSurveyTest, setSurveyEnabled } from "@/server/kobo/actions";
 
 type Result = { ok?: boolean; error?: string; message?: string };
 
@@ -112,4 +112,21 @@ export function AutoRefresh({ seconds }: { seconds: number }) {
     return () => clearInterval(id);
   }, [router, seconds]);
   return null;
+}
+
+/** Mark a submission as a test entry (left out of every count), or remove the mark (surveys.quality). */
+export function MarkTest({ project, id, test }: { project: string; id: string; test: boolean }) {
+  const router = useRouter();
+  const [result, setResult] = useState<Result>();
+  const [pending, start] = useTransition();
+  return (
+    <div className="grid gap-2">
+      <Button variant="outline" disabled={pending}
+        onClick={() => start(async () => { const r = await markSurveyTest(project, id, !test); setResult(r); router.refresh(); })}>
+        <FlaskConical aria-hidden="true" />
+        {test ? t("surveys.detail.unmarkTest") : t("surveys.detail.markTest")}
+      </Button>
+      {result ? <FormMessage error={result.error} notice={result.message} /> : null}
+    </div>
+  );
 }

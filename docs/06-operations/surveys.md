@@ -1,6 +1,6 @@
 # KoboToolbox surveys (Phase 18a)
 
-How the five KoboToolbox surveys come into the system (BRD §6.15; D-51; technical notes in T-35). The dashboards, the management overview and the leads list come in Phase 18b.
+How the five KoboToolbox surveys come into the system and how to read them (BRD §6.15; D-51, D-52; technical notes in T-35, T-36).
 
 ## The five surveys
 
@@ -55,3 +55,18 @@ Super Admin only (D-51). Each card shows: status (Connected / Syncing / Failing 
 ## Permissions
 
 `surveys.read`, `surveys.history`, `surveys.sync`, `surveys.submissions`, `surveys.export`, `surveys.mappings`, `surveys.quality` and the existing `integrations.manage` (switch a survey on or off). Only Super Admin holds them at release; the database refuses everyone else, and only the server can write survey data.
+
+## Reading the surveys (Phase 18b)
+
+Menu **KoboToolbox surveys**:
+
+- **Overview** — the five surveys side by side: submissions (period, today, this week, this month), % with internet, SOGASHO share, leads, Active / Expired, things to check, sync status; trend and per-survey bars. A figure a survey does not ask about shows "—".
+  Under the first cards (D-53): **ISP market share** (SOGASHO, Telesom, Bluekom, Soltelco, Mobile data — share of those who named a provider or said mobile data), **SOGASHO customer status** (Active / Expired, SOGASHO customers only) and **SOGASHO service** (FTTA, FTTB, FTTH, Home Router, SOGASHO customers only). **N/A** = the survey does not ask it (Status: Burco, Borama; FTTH: Burco, SME). The same cards are on each survey's dashboard.
+- **Integration** — the sync cards (above).
+- Click a survey (or use the survey buttons at the top of its pages):
+  - **Dashboard** — figures and charts built only from that survey's own questions; enumerators; map of GPS points (OpenStreetMap); data-quality warnings (click one to see the submissions).
+  - **Submissions** — every answer, newest first; search (name, phone with or without 0, area…), filters, period, "include test / deleted"; click a row for the full submission with **Open in Google Maps** and **Mark as test**; **Excel** / **CSV** export (logged in Reports → Export log).
+  - **Leads** — bundle offer **Yes** and **Thinking** (marked); for Hargeisa SME: **businesses not with SOGASHO** and **unhappy SOGASHO businesses**. Filters and export.
+  - **Fields and history** — the questions of each form version and the survey's sync history.
+
+**Test entries:** open the submission → **Mark as test**: it stays stored but leaves every count; **Not a test** puts it back. **Deleted in Kobo** entries are kept, greyed, never counted. **Phone numbers** are shown and exported with their leading 0; the stored answer is unchanged.
