@@ -1065,7 +1065,7 @@ Older test changed: the navigation test now reads permission keys from every mig
 
 ## Phase 18b — KoboToolbox survey dashboards, management overview and leads
 
-**Date:** 8 Dec 2026 · **Status:** ✅ **PASSED (automated checks and owner test on staging and training) — acceptance pending.**
+**Date:** 8 Dec 2026 · **Status:** ✅ **PASSED — accepted by the owner on 8 Dec 2026 (commit c51de3b, CI green), including the KPI cards (D-53).**
 
 **Agreed with the owner first (D-52):** the five real forms were read (questions only) and the chart plan per survey shown before building. Leads = offer Yes + Thinking (marked); SME = businesses not with SOGASHO + unhappy SOGASHO businesses; Google Maps button per submission + free OpenStreetMap map; leading 0 added back to phone numbers.
 
@@ -1145,4 +1145,4 @@ Denominators: market share = valid provider + mobile data answers; status = SOGA
 - Only the latest form version's questions are exported as columns; older answers to removed questions stay visible on the submission page.
 
 **Next prompt (not executed):**
-> Proceed with Phase 19 only: performance and recognition.
+> Proceed with Phase 18c only: CRM verification columns on the survey submissions page.

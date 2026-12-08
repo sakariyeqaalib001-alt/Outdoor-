@@ -578,7 +578,7 @@ STOP after reporting. Wait for my explicit instruction.
 - Live sync verified on staging against the real form before claiming it works.
 - Survey data never modifies customers or sales.
 
-- Status (D-51, T-35, 8 Dec 2026): split in two by the owner — 18a (connection, sync, Integration page, field lists) accepted by the owner 8 Dec 2026; 18b (five dashboards, management overview, leads list) built 8 Dec 2026, owner test pending; see PHASE_LOG.
+- Status (D-51, T-35, 8 Dec 2026): split in two by the owner — 18a (connection, sync, Integration page, field lists) accepted by the owner 8 Dec 2026; 18b (five dashboards, management overview, leads list, KPI cards — D-52, D-53) accepted by the owner 8 Dec 2026; 18c (CRM verification columns on the submissions page) agreed, not yet started; see PHASE_LOG.
 
 **Next prompt:** "Proceed with Phase 19 only: performance and recognition…"
 
