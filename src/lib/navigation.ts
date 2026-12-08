@@ -89,7 +89,7 @@ export const navigation: NavGroup[] = [
     items: [
       { key: "audit", label: "nav.audit", href: "/audit", icon: ShieldAlert, brd: ["6.6"], phase: 9, permission: ["audit.read","audit.manage"] },
       { key: "reports", label: "nav.reports", href: "/reports", icon: FileBarChart, brd: ["6.14", "9.2"], phase: 15, permission: ["reports.read"] },
-      { key: "surveys", label: "nav.surveys", href: "/surveys", icon: ClipboardList, brd: ["6.15"], phase: 18, permission: ["surveys.read","integrations.manage"] },
+      { key: "surveys", label: "nav.surveys", href: "/surveys", icon: ClipboardList, brd: ["6.15"], phase: 18, permission: ["surveys.read","integrations.manage","surveys.submissions","surveys.verify"] },
     ],
   },
   {

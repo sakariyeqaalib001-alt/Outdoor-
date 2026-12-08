@@ -2369,6 +2369,30 @@
       "na": "N/A",
       "naSurvey": "Not asked in this survey",
       "naAll": "Not asked in any survey"
+    },
+    "verify": {
+      "crmTitle": "CRM Verification Status",
+      "formerTitle": "Former SOGASHO Customer History",
+      "indexTitle": "Follow-up Team Index",
+      "branchTitle": "Assigned Branch",
+      "crm": {
+        "verified_active": "Verified – Active",
+        "verified_expired": "Verified – Expired",
+        "not_found": "Not Found"
+      },
+      "former": {
+        "former": "Former SOGASHO Customer",
+        "never": "Never SOGASHO Customer"
+      },
+      "pending": "Pending Verification",
+      "unassigned": "Unassigned",
+      "indexHint": "8 digits",
+      "save": "Save Index Number",
+      "indexInvalid": "The Index Number must be 8 digits.",
+      "branchInvalid": "Choose a registered branch of this survey's city.",
+      "formerOnlyCompetitor": "Former SOGASHO Customer History is only for customers using Telesom, Bluekom or Soltelco.",
+      "indexUsed": "This Index Number is also on {n} other submission(s).",
+      "indexCustomer": "A customer in this system already has this Index Number."
     }
   }
 }

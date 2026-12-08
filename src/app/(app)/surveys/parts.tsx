@@ -31,17 +31,18 @@ export function SurveysShell({ children, tabs = false }: { children: ReactNode; 
 }
 
 /** Survey switcher and the survey's own tabs (Dashboard, Submissions, Leads, Fields and history). */
-export function SurveyNav({ project, state }: { project: SurveyProjectKey; state?: ReactNode }) {
+export function SurveyNav({ project, state, full = true }: { project: SurveyProjectKey; state?: ReactNode; full?: boolean }) {
   const base = `/surveys/${project}`;
+  // full = false: submissions only (Follow-up Team, D-54) — no Overview, Dashboard, Leads or Fields.
   return (
     <div className="grid gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <nav aria-label={t("surveys.switchSurvey")} className="flex flex-wrap gap-1.5">
-          <Link href="/surveys" className="rounded-full border border-border px-3 py-1 text-sm text-muted-foreground hover:text-foreground">{t("surveys.tabOverview")}</Link>
+          {full ? <Link href="/surveys" className="rounded-full border border-border px-3 py-1 text-sm text-muted-foreground hover:text-foreground">{t("surveys.tabOverview")}</Link> : null}
           {SURVEY_PROJECT_KEYS.map((k) => (
             <Link
               key={k}
-              href={`/surveys/${k}`}
+              href={full ? `/surveys/${k}` : `/surveys/${k}/submissions`}
               aria-current={k === project ? "true" : undefined}
               className={k === project
                 ? "rounded-full border border-primary bg-primary px-3 py-1 text-sm font-semibold text-primary-foreground"
@@ -55,12 +56,12 @@ export function SurveyNav({ project, state }: { project: SurveyProjectKey; state
       </div>
       <PageTabs
         label="surveys.surveyTabs"
-        tabs={[
+        tabs={full ? [
           { href: base, label: "surveys.tabDashboard" },
           { href: `${base}/submissions`, label: "surveys.tabSubmissions" },
           { href: `${base}/leads`, label: "surveys.tabLeads" },
           { href: `${base}/fields`, label: "surveys.tabFields" },
-        ]}
+        ] : [{ href: `${base}/submissions`, label: "surveys.tabSubmissions" }]}
       />
     </div>
   );

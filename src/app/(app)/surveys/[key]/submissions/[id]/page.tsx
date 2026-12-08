@@ -45,7 +45,7 @@ async function Detail({ params }: { params: Params }) {
   const extra = Object.keys(s.data).filter((k) => !shown.has(k) && !k.startsWith("_") && !k.startsWith("meta/") && !k.startsWith("formhub/") && k !== "__version__");
   return (
     <div className="grid gap-4">
-      <SurveyNav project={key} />
+      <SurveyNav project={key} full={can(access, "surveys.read")} />
       <Link href={`/surveys/${key}/submissions`} className="inline-flex items-center gap-1 text-sm underline-offset-4 hover:underline">
         <ArrowLeft aria-hidden="true" className="size-4" />{t("surveys.detail.back")}
       </Link>

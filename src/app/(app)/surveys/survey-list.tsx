@@ -8,6 +8,7 @@ import { FILTER_ROLES, queryString, type ListQuery } from "@/lib/kobo-list";
 import { answerLabel, answerOf, formatPhone, offerTag, type Role, type SurveyModel } from "@/lib/kobo-model";
 import type { SubmissionRow } from "@/server/kobo/dashboard";
 import { when } from "./parts";
+import { VerifyCells, type VerifyRow } from "./verify-cells";
 import type { FilterSelect } from "./survey-filters";
 
 /** Shared table of the submissions and leads lists (Phase 18b). Columns follow the survey's own questions. */
@@ -38,24 +39,43 @@ export function cellValue(model: SurveyModel, data: Record<string, unknown>, rol
   return answerLabel(model.roles[role], v);
 }
 
-export function SubmissionTable({ model, rows, base, leads }: { model: SurveyModel; rows: SubmissionRow[]; base: string; leads?: boolean }) {
+/** The CRM verification columns (Phase 18c, D-54) — on the Submissions page only. */
+export type VerifyColumns = { project: string; rows: Map<string, VerifyRow>; branches: { id: string; name: string }[]; canEdit: boolean };
+
+const VERIFY_HEADS = ["crmTitle", "formerTitle", "indexTitle", "branchTitle"] as const;
+
+const EMPTY_VERIFY: VerifyRow = {
+  values: { crm_status: "", former_history: "", index_number: "", branch: "" },
+  meta: { crm_status: "", former_history: "", index_number: "", branch: "" },
+  competitor: false,
+};
+
+export function SubmissionTable({ model, rows, base, leads, verify }: { model: SurveyModel; rows: SubmissionRow[]; base: string; leads?: boolean; verify?: VerifyColumns }) {
   const cols = listColumns(model);
+  // The four verification columns go after Monthly spend, before Enumerator (owner's layout).
+  const at = cols.includes("enumerator") ? cols.indexOf("enumerator") : cols.length;
+  const extra = verify ? VERIFY_HEADS.length : 0;
   return (
     <div className="-mx-4 -mb-4 overflow-x-auto border-t">
-      <Table className="min-w-[1000px]">
+      <Table className={verify ? "min-w-[1700px]" : "min-w-[1000px]"}>
         <TableHeader>
           <TableRow>
             <TableHead>{t("surveys.list.submitted")}</TableHead>
             {leads && model.roles.offer ? <TableHead>{t("surveys.list.lead")}</TableHead> : null}
-            {cols.map((r) => <TableHead key={r}>{t(`surveys.roles.${r}`)}</TableHead>)}
+            {cols.slice(0, at).map((r) => <TableHead key={r}>{t(`surveys.roles.${r}`)}</TableHead>)}
+            {verify ? VERIFY_HEADS.map((h) => <TableHead key={h}>{t(`surveys.verify.${h}`)}</TableHead>) : null}
+            {cols.slice(at).map((r) => <TableHead key={r}>{t(`surveys.roles.${r}`)}</TableHead>)}
             <TableHead><span className="sr-only">{t("surveys.list.flags")}</span></TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {rows.length === 0 ? (
-            <TableRow><TableCell colSpan={cols.length + 3} className="py-8 text-center text-muted-foreground">{t("surveys.list.none")}</TableCell></TableRow>
+            <TableRow><TableCell colSpan={cols.length + 3 + extra} className="py-8 text-center text-muted-foreground">{t("surveys.list.none")}</TableCell></TableRow>
           ) : rows.map((s) => {
             const tag = leads ? offerTag(model, s.data) : null;
+            const cell = (r: Role) => (
+              <TableCell key={r} className={r === "phone" ? "whitespace-nowrap tabular-nums" : "max-w-48"}>{cellValue(model, s.data, r) || "—"}</TableCell>
+            );
             return (
               <TableRow key={s.id} className={s.deleted_in_kobo || s.is_test ? "text-muted-foreground" : undefined}>
                 <TableCell className="whitespace-nowrap tabular-nums">
@@ -65,9 +85,12 @@ export function SubmissionTable({ model, rows, base, leads }: { model: SurveyMod
                 {leads && model.roles.offer ? (
                   <TableCell>{tag ? <StatusBadge status={tag === "yes" ? "approved" : "pending"} label={t(`surveys.leads.tag.${tag}`)} /> : "—"}</TableCell>
                 ) : null}
-                {cols.map((r) => (
-                  <TableCell key={r} className={r === "phone" ? "whitespace-nowrap tabular-nums" : "max-w-48"}>{cellValue(model, s.data, r) || "—"}</TableCell>
-                ))}
+                {cols.slice(0, at).map((r) => cell(r))}
+                {verify ? (
+                  <VerifyCells project={verify.project} id={s.id} branches={verify.branches} canEdit={verify.canEdit}
+                    row={verify.rows.get(s.id) ?? EMPTY_VERIFY} />
+                ) : null}
+                {cols.slice(at).map((r) => cell(r))}
                 <TableCell className="whitespace-nowrap">
                   <div className="flex flex-wrap gap-1">
                     {s.is_test ? <StatusBadge status="reversed" label={t("surveys.list.test")} /> : null}

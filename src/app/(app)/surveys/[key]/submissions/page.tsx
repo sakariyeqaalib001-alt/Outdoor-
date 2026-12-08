@@ -11,8 +11,10 @@ import { t } from "@/lib/i18n";
 import { isSurveyProject } from "@/lib/kobo";
 import { listParams, parseListQuery, queryString } from "@/lib/kobo-list";
 import { can, getAccess } from "@/server/auth/access";
-import { getSurveyModel, listSubmissions } from "@/server/kobo/dashboard";
-import { SurveyNav, SurveysShell } from "../../parts";
+import { usesCompetitor } from "@/lib/kobo-verify";
+import { getSurveyBranches, getSurveyModel, getVerifications, listSubmissions } from "@/server/kobo/dashboard";
+import { SurveyNav, SurveysShell, when } from "../../parts";
+import type { VerifyRow } from "../../verify-cells";
 import { SurveyFilters } from "../../survey-filters";
 import { ExportButtons, filterSelects, PAGE_SIZE, Pager, SubmissionTable } from "../../survey-list";
 import { n } from "../../survey-parts";
@@ -31,12 +33,25 @@ async function Submissions({ params, searchParams }: { params: Params; searchPar
   const q = parseListQuery(model, await searchParams);
   const today = businessToday();
   const { rows, total } = await listSubmissions(key, listParams(model, q, today, { limit: PAGE_SIZE, offset: (q.page - 1) * PAGE_SIZE }));
+  const [saved, branches] = await Promise.all([getVerifications(key, rows.map((r) => r.id)), getSurveyBranches(key)]);
+  const meta = (by: string | null, at: string | null) => (at ? `${by ?? "—"} · ${when(at)}` : "");
+  const verifyRows = new Map<string, VerifyRow>(rows.map((r) => {
+    const v = saved.get(r.id);
+    return [r.id, {
+      values: { crm_status: v?.crm_status ?? "", former_history: v?.former_history ?? "", index_number: v?.index_number ?? "", branch: v?.branch_id ?? "" },
+      meta: {
+        crm_status: meta(v?.crm_status_by ?? null, v?.crm_status_at ?? null), former_history: meta(v?.former_by ?? null, v?.former_at ?? null),
+        index_number: meta(v?.index_by ?? null, v?.index_at ?? null), branch: meta(v?.branch_by ?? null, v?.branch_at ?? null),
+      },
+      competitor: usesCompetitor(model, r.data),
+    }];
+  }));
   const base = `/surveys/${key}`;
   const path = `${base}/submissions`;
   const filtered = Boolean(q.search || q.quality || q.includeDeleted || q.includeTest || q.period !== "all" || Object.keys(q.roles).length);
   return (
     <div className="grid gap-4">
-      <SurveyNav project={key} />
+      <SurveyNav project={key} full={can(access, "surveys.read")} />
       <SurveyFilters path={path} period={q.period} search={q.search} selects={filterSelects(model, q)} toggles={{ test: q.includeTest, deleted: q.includeDeleted }}
         hidden={q.quality ? { quality: q.quality } : {}} reset={filtered} />
       {q.quality ? (
@@ -52,7 +67,8 @@ async function Submissions({ params, searchParams }: { params: Params; searchPar
         description={t("surveys.list.count", { n: n(total) })}
         action={<ExportButtons project={key} kind="submissions" q={q} canExport={can(access, "surveys.export")} />}
       >
-        <SubmissionTable model={model} rows={rows} base={base} />
+        <SubmissionTable model={model} rows={rows} base={base}
+          verify={{ project: key, rows: verifyRows, branches, canEdit: can(access, "surveys.verify") }} />
         <Pager path={path} q={q} total={total} />
       </Section>
     </div>

@@ -1,6 +1,7 @@
 import "server-only";
 import { kpiPaths, pairsFrom, surveyKpis, type SurveyKpis } from "@/lib/kobo-kpis";
 import { buildModel, type SurveyModel } from "@/lib/kobo-model";
+import type { Verification } from "@/lib/kobo-verify";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 /**
@@ -111,4 +112,16 @@ export async function getKpis(project: string, model: SurveyModel, from: string 
     paths.service.length && paths.provider.length ? pairs(paths.service) : Promise.resolve(new Map()),
   ]);
   return surveyKpis(model, submissions, { alternative, status, service });
+}
+
+/** The four CRM verification values of the listed submissions (Phase 18c, D-54), by submission id. */
+export async function getVerifications(project: string, ids: string[]): Promise<Map<string, Verification>> {
+  if (ids.length === 0) return new Map();
+  const rows = await rpc<Verification>("survey_verification_list", { p_project: project, p_ids: ids });
+  return new Map(rows.map((r) => [r.submission_id, r]));
+}
+
+/** Registered, active branches of the survey's city (Assigned Branch choices). */
+export async function getSurveyBranches(project: string): Promise<{ id: string; name: string }[]> {
+  return rpc<{ id: string; name: string }>("survey_branches", { p_project: project });
 }

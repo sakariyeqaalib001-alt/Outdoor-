@@ -371,6 +371,44 @@ describe("access (Super Admin only, D-51)", () => {
   it("every survey table keeps a before/after history", async () => {
     const triggers = (await db.query<{ t: string }>(
       "select c.relname as t from pg_trigger g join pg_class c on c.oid = g.tgrelid where g.tgname = 'zz_change_log' and c.relname like 'survey_%' order by 1")).rows.map((r) => r.t);
-    expect(triggers).toEqual(["survey_form_versions", "survey_projects", "survey_submissions", "survey_sync_errors", "survey_sync_runs"]);
+    expect(triggers).toEqual(["survey_form_versions", "survey_projects", "survey_submissions", "survey_sync_errors", "survey_sync_runs", "survey_verifications"]);
+  });
+});
+
+describe("Phase 18c — CRM verification never affects the sync (D-54, owner's mandatory rule)", () => {
+  const BERBERA = "amoEcjapncRnusM2H6uh7o";
+  const FU = "e0000000-0000-4000-8000-000000000004"; // Follow-up Team
+
+  it("new, edited and deleted submissions still come in; the four verification values are never touched", async () => {
+    await createUser(db, { id: FU, otpVerified: true });
+    await db.query("insert into public.user_roles (user_id, role_key) values ($1, 'follow_up')", [FU]);
+    const branch = (await one<{ id: string }>(
+      "insert into public.branches (city_id, name) select id, 'Berbera Test Branch' from public.cities where name = 'Berbera' returning id")).id;
+
+    kobo.assets.set(BERBERA, { name: "Berbera test", version: "vCurrent01", versions: new Map([["vCurrent01", form("current")]]), subs: new Map() });
+    kobo.add(BERBERA, 3);
+    expect(await sync("berbera", "manual", SA)).toMatchObject({ status: "ok", inserted: 3 });
+
+    const id = (await one<{ id: string }>("select id from public.survey_submissions where project_key = 'berbera' and kobo_id = 1")).id;
+    for (const [field, value] of [["crm_status", "verified_expired"], ["index_number", "12345678"], ["branch", branch]]) {
+      await call(FU, "select public.survey_verify($1, $2, $3)", [id, field, value]);
+    }
+    const before = await one("select * from public.survey_verifications where submission_id = $1", [id]);
+
+    // Kobo: submission 1 edited, 3 deleted, 4 new.
+    const subs = kobo.assets.get(BERBERA)!.subs;
+    Object.assign(subs.get(1)!, { "meta/instanceID": "uuid:i-1-1", Spend: 999 });
+    subs.delete(3);
+    kobo.add(BERBERA, 1, 4);
+    expect(await sync("berbera", "manual", SA)).toMatchObject({ status: "ok", inserted: 1, updated: 1 });
+
+    expect(await one("select (data ->> 'Spend')::int as spend, edits from public.survey_submissions where id = $1", [id])).toEqual({ spend: 999, edits: 1 });
+    expect(await one("select deleted_in_kobo from public.survey_submissions where project_key = 'berbera' and kobo_id = 3")).toEqual({ deleted_in_kobo: true });
+    expect(await stored("berbera")).toBe(4);
+    expect(await one("select * from public.survey_verifications where submission_id = $1", [id])).toEqual(before);
+
+    // A full reload also leaves them alone.
+    expect(await sync("berbera", "backfill", SA)).toMatchObject({ status: "ok" });
+    expect(await one("select * from public.survey_verifications where submission_id = $1", [id])).toEqual(before);
   });
 });

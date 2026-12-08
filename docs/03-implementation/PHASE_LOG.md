@@ -1146,3 +1146,49 @@ Denominators: market share = valid provider + mobile data answers; status = SOGA
 
 **Next prompt (not executed):**
 > Proceed with Phase 18c only: CRM verification columns on the survey submissions page.
+
+## Phase 18c — CRM verification columns on the survey submissions page
+
+**Date:** 8 Dec 2026 · **Status:** ✅ **PASSED (automated checks) — owner test pending.**
+
+**Agreed with the owner first (D-54), owner's version exactly:** four columns on every survey's Submissions page, after Monthly spend and before Enumerator, edited in the row by the Follow-up Team (and Super Admin). No CRM connection or export (privacy policy): the team checks each number by hand in SOGASHO's CRM and records the result. **Mandatory:** not part of Kobo or the Kobo sync; raw data must keep coming no matter what.
+
+| Column | Values | Empty shows |
+|---|---|---|
+| CRM Verification Status | Verified – Active · Verified – Expired · Not Found | Pending Verification |
+| Former SOGASHO Customer History | Former SOGASHO Customer · Never SOGASHO Customer (customers using Telesom, Bluekom, Soltelco; others "—") | Pending Verification |
+| Follow-up Team Index | 8-digit Index Number, typed by hand (warning if already on another submission or a customer in this system) | empty |
+| Assigned Branch | registered, active branches of the survey's city (Settings) | Unassigned |
+
+Under each value: who changed it last and when; every change also goes to the activity log and the before/after change log.
+
+**Scope delivered (T-37)**
+- Migration `20261217090000_survey_verification.sql`: table `survey_verifications`, functions `survey_verify`, `survey_verification_list`, `survey_branches`; permission `surveys.verify` (Super Admin, Follow-up Team) and `surveys.submissions` for the Follow-up Team.
+- `src/lib/kobo-verify.ts`, `saveVerification` action, `getVerifications` / `getSurveyBranches`, `src/app/(app)/surveys/verify-cells.tsx`; Submissions table columns; Follow-up Team menu goes straight to the submissions (no Overview, Dashboard, Leads, Fields, Integration, exports).
+- **Kobo sync untouched:** no change to `src/server/kobo/sync.ts`, `run.ts`, `scheduler.ts` or any `survey_sync_*` function; `survey_submissions` unchanged.
+
+**Commands run**
+| Command | Result |
+|---|---|
+| `npx vitest run tests/db/survey-verification.test.ts tests/db/kobo.test.ts tests/unit/navigation.test.ts` | 51 passed (incl. the real sync engine: new, edited, deleted and full reload with verification values present — values unchanged) |
+| `npm run db:sql-editor` | `supabase/sql-editor/20261217090000_survey_verification.sql` written |
+| `npm run check` | lint clean, typecheck clean, **43 files / 674 tests passed**, build OK |
+
+**Gate**
+| Criterion | Result |
+|---|---|
+| Four columns, owner's values and position | ✅ |
+| Saved per value with who / when; history kept | ✅ activity log + change log |
+| Index 8 digits; branch of the survey's city only; former history only for competitor customers | ✅ database and server checks |
+| Kobo sync and raw data never affected | ✅ tested with the real sync engine |
+| Access | ✅ Super Admin and Follow-up Team edit; agents, Finance, anon refused (database and UI); nobody writes the table directly |
+| Owner test on staging and training | ⏳ pending |
+
+**Manual steps for the owner:** paste `supabase/sql-editor/20261217090000_survey_verification.sql` into **Outdoor** and **Outdoor Training**; the training site is then rebuilt. To try it as the Follow-up Team, sign in with a user that has the Follow-up Team role.
+
+**Risks / points to confirm**
+- A branch must exist in Settings for the survey's city (Hargeisa, Burco, Borama, Berbera); otherwise only "Unassigned" can be chosen.
+- The four values are not in the Excel / CSV exports or the Leads list (not part of the agreed version).
+
+**Next prompt (not executed):**
+> Proceed with Phase 19 only: performance and recognition.

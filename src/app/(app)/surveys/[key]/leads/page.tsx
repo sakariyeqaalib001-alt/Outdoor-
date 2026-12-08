@@ -30,7 +30,7 @@ async function Leads({ params, searchParams }: { params: Params; searchParams: S
   const { key } = await params;
   if (!isSurveyProject(key)) notFound();
   const access = await getAccess();
-  if (!can(access, "surveys.submissions")) return <AccessDenied />;
+  if (!can(access, "surveys.submissions") || !can(access, "surveys.read")) return <AccessDenied />;
   const model = await getSurveyModel(key);
   const lists = leadLists(model);
   const q = parseListQuery(model, await searchParams);

@@ -70,3 +70,11 @@ Menu **KoboToolbox surveys**:
   - **Fields and history** — the questions of each form version and the survey's sync history.
 
 **Test entries:** open the submission → **Mark as test**: it stays stored but leaves every count; **Not a test** puts it back. **Deleted in Kobo** entries are kept, greyed, never counted. **Phone numbers** are shown and exported with their leading 0; the stored answer is unchanged.
+
+## CRM verification (Phase 18c)
+
+On every survey's **Submissions** page, four columns after Monthly spend (D-54): **CRM Verification Status**, **Former SOGASHO Customer History** (customers using Telesom, Bluekom or Soltelco), **Follow-up Team Index** (8-digit Index Number) and **Assigned Branch** (branches of the survey's city from Settings).
+
+How the Follow-up Team works: copy the phone number, check it by hand in SOGASHO's CRM, then choose the result in the row (it saves at once; the Index Number saves with the ✓ button or Enter). Under each value the page shows who changed it last and when. Empty values show **Pending Verification** / **Unassigned**.
+
+These values are kept apart from the Kobo answers: the Kobo sync never reads or changes them, and the sync keeps bringing new, edited and deleted submissions as before. Access: Super Admin and the Follow-up Team (`surveys.verify`); the Follow-up Team sees only the Submissions pages.

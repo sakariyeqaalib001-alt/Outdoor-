@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CalendarDays, CalendarRange, ClipboardList, Sun } from "lucide-react";
 import { AccessDenied } from "@/components/access-denied";
@@ -74,7 +75,11 @@ async function line(key: SurveyProjectKey, totals: Totals, from: string | null, 
 
 async function Overview({ searchParams }: { searchParams: Search }) {
   const access = await getAccess();
-  if (!can(access, "surveys.read")) return <AccessDenied />;
+  // The Follow-up Team (submissions only, D-54) starts on the first survey's submissions page.
+  if (!can(access, "surveys.read")) {
+    if (can(access, "surveys.submissions")) redirect(`/surveys/${SURVEY_PROJECT_KEYS[0]}/submissions`);
+    return <AccessDenied />;
+  }
   const sp = await searchParams;
   const today = businessToday();
   const period = surveyPeriod(sp.period);
