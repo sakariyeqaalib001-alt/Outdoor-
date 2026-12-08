@@ -1149,7 +1149,7 @@ Denominators: market share = valid provider + mobile data answers; status = SOGA
 
 ## Phase 18c — CRM verification columns on the survey submissions page
 
-**Date:** 8 Dec 2026 · **Status:** ✅ **PASSED (automated checks) — owner test pending.**
+**Date:** 8 Dec 2026 · **Status:** ✅ **PASSED — accepted by the owner on 8 Dec 2026 (commit 12694cf, CI green).**
 
 **Agreed with the owner first (D-54), owner's version exactly:** four columns on every survey's Submissions page, after Monthly spend and before Enumerator, edited in the row by the Follow-up Team (and Super Admin). No CRM connection or export (privacy policy): the team checks each number by hand in SOGASHO's CRM and records the result. **Mandatory:** not part of Kobo or the Kobo sync; raw data must keep coming no matter what.
 
