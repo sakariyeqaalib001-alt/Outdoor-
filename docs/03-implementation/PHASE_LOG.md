@@ -1221,7 +1221,7 @@ Under each value: who changed it last and when; every change also goes to the ac
 
 ## Redesign R2 — Shared building blocks — 9 Dec 2026
 
-**Status:** ✅ **PASSED (automated checks, browser check on the training site) — owner review pending.** User interface only; functions, logic, database and APIs unchanged. See T-39.
+**Status:** ✅ **PASSED — accepted by the owner on 9 Dec 2026 (commit 7c3523f, CI green).** User interface only; functions, logic, database and APIs unchanged. See T-39.
 
 - **Changed (display only):** `src/app/globals.css` (corner radius 8 px), `src/app/(app)/layout.tsx` (grey page background everywhere), `src/app/(app)/page.tsx` (no own background), `src/components/ui/` (card, button, input, native-select, select, dropdown-menu, checkbox, table, dialog, badge), `src/components/status-badge.tsx`, `page-tabs.tsx`, `access-denied.tsx`, new `notice.tsx`, dashboard `Empty` and could-not-load card, `messages/en.json` ("No Access", "Figures Could Not Be Loaded").
 - **Not changed:** `src/server`, `supabase`, queries, actions, permissions, routes, page contents. No SQL to paste. The whole-app error and not-found screens follow in R12.
@@ -1233,3 +1233,6 @@ Under each value: who changed it last and when; every change also goes to the ac
 | `npm run check` | **43 files / 674 tests passed**, build OK |
 | `npm run training:build` + `training:start` | training site rebuilt and running on port 3001 |
 | Browser (training site) | My Sales, Stock, Leave (with the Request leave dialog opened and closed, nothing sent) and the Settings no-access screen checked at 1440 px |
+
+**Next prompt (not executed):**
+> Proceed with Redesign R3 only: the other Dashboard tabs (Branch Performance, Technology, Trends, Reports, Operations) and Sales Behind the Figure, in the Sales Overview style.
