@@ -49,7 +49,7 @@
     "noData": "Nothing to show for these filters yet.",
     "noSalesYet": "No sales yet",
     "unitsCount": "{n} sales",
-    "errorTitle": "figures could not be loaded",
+    "errorTitle": "Figures Could Not Be Loaded",
     "errorBody": "Please try again in a moment. If it keeps happening, tell the Super Admin.",
     "scope": {
       "all": "All cities",
@@ -321,7 +321,7 @@
     "account": "Account"
   },
   "access": {
-    "deniedTitle": "no access",
+    "deniedTitle": "No Access",
     "deniedBody": "Your role does not include this page. Contact your Super Admin if you need it."
   },
   "users": {

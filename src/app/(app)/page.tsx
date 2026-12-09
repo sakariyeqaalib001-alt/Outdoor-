@@ -182,7 +182,7 @@ export default function DashboardPage({ searchParams }: { searchParams: Search }
   return (
     <>
       <AppHeader title={t("dashboard.overview.title")} titleInPageOnMobile />
-      <div className="flex flex-1 flex-col gap-4 bg-muted/50 px-4 pt-4 pb-7 md:px-6 md:pt-[18px] md:pb-8 xl:px-8 xl:pt-5 xl:pb-10">
+      <div className="flex flex-1 flex-col gap-4 px-4 pt-4 pb-7 md:px-6 md:pt-[18px] md:pb-8 xl:px-8 xl:pt-5 xl:pb-10">
         <h1 className="text-xl text-foreground normal-case md:hidden">{t("dashboard.overview.title")}</h1>
         <Suspense fallback={<DashboardSkeleton />}>
           <Overview searchParams={searchParams} />

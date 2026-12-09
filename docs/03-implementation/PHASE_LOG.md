@@ -1216,3 +1216,20 @@ Under each value: who changed it last and when; every change also goes to the ac
 
 **Next prompt (not executed):**
 > Proceed with Redesign R2 only: shared building blocks (tables, forms, buttons, dialogs, tabs, status badges, empty states, grey page background).
+
+---
+
+## Redesign R2 — Shared building blocks — 9 Dec 2026
+
+**Status:** ✅ **PASSED (automated checks, browser check on the training site) — owner review pending.** User interface only; functions, logic, database and APIs unchanged. See T-39.
+
+- **Changed (display only):** `src/app/globals.css` (corner radius 8 px), `src/app/(app)/layout.tsx` (grey page background everywhere), `src/app/(app)/page.tsx` (no own background), `src/components/ui/` (card, button, input, native-select, select, dropdown-menu, checkbox, table, dialog, badge), `src/components/status-badge.tsx`, `page-tabs.tsx`, `access-denied.tsx`, new `notice.tsx`, dashboard `Empty` and could-not-load card, `messages/en.json` ("No Access", "Figures Could Not Be Loaded").
+- **Not changed:** `src/server`, `supabase`, queries, actions, permissions, routes, page contents. No SQL to paste. The whole-app error and not-found screens follow in R12.
+
+**Commands run (9 Dec 2026, local)**
+| Command | Result |
+|---|---|
+| `npm run lint`, `npm run typecheck` | clean |
+| `npm run check` | **43 files / 674 tests passed**, build OK |
+| `npm run training:build` + `training:start` | training site rebuilt and running on port 3001 |
+| Browser (training site) | My Sales, Stock, Leave (with the Request leave dialog opened and closed, nothing sent) and the Settings no-access screen checked at 1440 px |

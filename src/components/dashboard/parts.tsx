@@ -1,5 +1,6 @@
 import Link from "next/link";
-import type { LucideIcon } from "lucide-react";
+import { Inbox, type LucideIcon } from "lucide-react";
+import { Notice } from "@/components/notice";
 import { Card } from "@/components/ui/card";
 import { bandColors } from "@/lib/brand";
 import { BAND_LABEL, VIEWS, type Band } from "@/lib/dashboard";
@@ -146,9 +147,9 @@ export function DashboardTabs({ active, query, salesViews = true }: { active: st
   );
 }
 
-/** Empty state for a section with nothing to show yet. */
+/** Empty state for a section with nothing to show yet: dashed box with an icon (redesign R2). */
 export function Empty({ text }: { text: string }) {
-  return <p className="rounded-lg border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">{text}</p>;
+  return <Notice icon={Inbox} body={text} tone="brand" dashed className="py-8" />;
 }
 
 /** A label + value line used in insight panels. */

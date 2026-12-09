@@ -1,6 +1,6 @@
 import { AlertTriangle, Check } from "lucide-react";
 import { AccessDenied } from "@/components/access-denied";
-import { Card, CardContent } from "@/components/ui/card";
+import { Notice } from "@/components/notice";
 import { formatBusinessDateTime, formatDateOnly, formatMonthLabel } from "@/lib/dates";
 import { filterQuery, monthKey, parseFilters, PERIOD_LABEL, type Context, type Filters } from "@/lib/dashboard";
 import { t } from "@/lib/i18n";
@@ -116,13 +116,5 @@ export function DashboardDenied() {
 
 /** Shown when the figures could not be loaded (the message is safe: database codes only). */
 export function DashboardError() {
-  return (
-    <Card>
-      <CardContent className="flex flex-col items-center gap-3 py-16 text-center">
-        <AlertTriangle className="size-10 text-brand-accent" aria-hidden="true" />
-        <h2 className="text-xl">{t("dashboard.errorTitle")}</h2>
-        <p className="max-w-md text-muted-foreground">{t("dashboard.errorBody")}</p>
-      </CardContent>
-    </Card>
-  );
+  return <Notice icon={AlertTriangle} title={t("dashboard.errorTitle")} body={t("dashboard.errorBody")} tone="accent" />;
 }
