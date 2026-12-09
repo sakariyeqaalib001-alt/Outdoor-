@@ -1,4 +1,4 @@
-import { AlertTriangle, Info } from "lucide-react";
+import { AlertTriangle, Check } from "lucide-react";
 import { AccessDenied } from "@/components/access-denied";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatBusinessDateTime, formatDateOnly, formatMonthLabel } from "@/lib/dates";
@@ -6,6 +6,7 @@ import { filterQuery, monthKey, parseFilters, PERIOD_LABEL, type Context, type F
 import { t } from "@/lib/i18n";
 import { can, getAccess, type Access } from "@/server/auth/access";
 import { cleanFilters, getContext, getFilterOptions, type FilterOptions } from "@/server/dashboard/queries";
+import { Definitions } from "./definitions";
 import { DashboardTabs } from "./parts";
 import { FilterBar } from "./filter-bar";
 
@@ -36,6 +37,19 @@ function periodText(ctx: Context, filters: Filters): string {
   return `${t(PERIOD_LABEL[filters.period])}: ${from === to ? from : `${from} – ${to}`}`;
 }
 
+/** One "Eligible" chip for the whole page (Sales Overview), with the definition on hover. */
+function EligibleChip() {
+  return (
+    <span
+      title={t("dashboard.definition.eligible")}
+      className="inline-flex h-[22px] cursor-help items-center gap-1.5 rounded-md border border-brand-highlight/30 bg-brand-highlight/10 pr-2 pl-1.5 font-semibold text-brand-link"
+    >
+      <Check aria-hidden="true" className="size-[13px] stroke-[2.2]" />
+      {t("dashboard.basis.eligible")}
+    </span>
+  );
+}
+
 /** Tabs, filters and the "what am I looking at" line shared by every dashboard view. */
 export function DashboardFrame({
   view,
@@ -43,19 +57,22 @@ export function DashboardFrame({
   description,
   children,
   hideAgentFilter,
+  eligibleChip,
 }: {
   view: string;
   loaded: Loaded;
   description: string;
   children: React.ReactNode;
   hideAgentFilter?: boolean;
+  /** Show one Eligible chip in the context line instead of a tag on every card (Sales Overview). */
+  eligibleChip?: boolean;
 }) {
   const { filters, ctx, options, query } = loaded;
   const scopeKey = ctx.scope === "all" ? "all" : ctx.scope === "team" ? "team" : ctx.scope === "own" ? "own" : "none";
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 md:gap-[18px] xl:gap-5">
       <DashboardTabs active={view} query={query} salesViews={can(loaded.access, "dashboard.read")} />
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3">
         <p className="text-sm text-muted-foreground">{description}</p>
         <FilterBar
           path={view}
@@ -67,27 +84,26 @@ export function DashboardFrame({
           showAgents={!hideAgentFilter && ctx.scope !== "own" && options.agents.length > 0}
           today={ctx.today}
         />
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-          <span>{t(`dashboard.scope.${scopeKey}`)}</span>
-          <span aria-hidden="true">•</span>
-          <span>{periodText(ctx, filters)}</span>
-          <span aria-hidden="true">•</span>
-          <span>{t("dashboard.updated", { time: formatBusinessDateTime(new Date(ctx.generated_at)) })}</span>
-        </div>
-        <details className="group text-sm">
-          <summary className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-brand-link hover:underline">
-            <Info className="size-3.5" aria-hidden="true" />
-            {t("dashboard.definition.title")}
-          </summary>
-          <ul className="mt-2 list-disc space-y-1 border-l-2 border-border py-1 pl-8 text-muted-foreground">
-            <li>{t("dashboard.definition.eligibleLong", { day: ctx.cutoff_day })}</li>
-            <li>{t("dashboard.definition.submitted")}</li>
-            <li>{t("dashboard.definition.revenue")}</li>
-            <li>{t("dashboard.definition.periods")}</li>
-            <li>{t("dashboard.definition.target", { units: ctx.target_units })}</li>
-            <li>{t("dashboard.definition.branch")}</li>
-          </ul>
-        </details>
+        <Definitions
+          title={t("dashboard.definition.title")}
+          items={[
+            t("dashboard.definition.eligibleLong", { day: ctx.cutoff_day }),
+            t("dashboard.definition.submitted"),
+            t("dashboard.definition.revenue"),
+            t("dashboard.definition.periods"),
+            t("dashboard.definition.target", { units: ctx.target_units }),
+            t("dashboard.definition.branch"),
+          ]}
+        >
+          <span className="flex flex-wrap items-center gap-1.5">
+            <span>{t(`dashboard.scope.${scopeKey}`)}</span>
+            <span aria-hidden="true">·</span>
+            <span>{periodText(ctx, filters)}</span>
+            <span aria-hidden="true">·</span>
+            <span>{t("dashboard.updated", { time: formatBusinessDateTime(new Date(ctx.generated_at)) })}</span>
+          </span>
+          {eligibleChip ? <EligibleChip /> : null}
+        </Definitions>
       </div>
       {children}
     </div>

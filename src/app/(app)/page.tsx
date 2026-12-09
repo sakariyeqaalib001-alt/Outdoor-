@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { BarChart3, DollarSign, Repeat, ShoppingBag, UserPlus, Wallet } from "lucide-react";
+import { ArrowRight, BarChart3, CirclePause, DollarSign, Hourglass, Repeat, Router, Send, ShoppingBag, Store, UserPlus, Wallet } from "lucide-react";
 import { AppHeader } from "@/components/layout/app-header";
-import { DonutChart, TrendChart } from "@/components/dashboard/charts";
 import { DashboardDenied, DashboardError, DashboardFrame, loadDashboard, type Search } from "@/components/dashboard/frame";
-import { formatCount, Insight, KpiCard, Section } from "@/components/dashboard/parts";
+import { Composition, InsightRow, Legend, MonthBars, OverviewKpi, Panel, SplitStats, StatusCard, TargetProgress } from "@/components/dashboard/overview";
+import { formatCount } from "@/components/dashboard/parts";
 import { DashboardSkeleton } from "@/components/dashboard/skeleton";
 import { bandColors, palette, segmentColors } from "@/lib/brand";
 import { formatMonthLabel } from "@/lib/dates";
@@ -57,32 +57,54 @@ async function Overview({ searchParams }: { searchParams: Search }) {
 
   const months = lastMonths(monthKey(ctx.current_month), 12);
   const totalsByMonth = new Map(trend.filter((r) => r.dim === "total").map((r) => [monthKey(r.month), r]));
-  const trendData = months.map((m) => ({ label: formatMonthLabel(m).slice(0, 3), units: totalsByMonth.get(m)?.units ?? 0 }));
+  const trendData = months.map((m, i) => ({
+    short: formatMonthLabel(m).slice(0, 3),
+    full: formatMonthLabel(m),
+    units: totalsByMonth.get(m)?.units ?? 0,
+    current: i === months.length - 1,
+  }));
 
   const lastNote = t("dashboard.kpi.lastMonth", { value: formatCount(last.units) });
   const share = (part: number, whole: Totals) => t("dashboard.kpi.shareOfMonth", { pct: percent(part, whole.units) ?? 0 });
+  const submitted = figures.get("submitted_month").units;
+  const pending = figures.get("pending").units;
 
   return (
-    <DashboardFrame view="/" loaded={loaded} description={t("dashboard.overview.description")}>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard icon={ShoppingBag} label={t("dashboard.kpi.overallSales")} value={formatCount(overall.units)} note={t("dashboard.kpi.sinceStart")} href={link("overall")} />
-        <KpiCard icon={DollarSign} label={t("dashboard.kpi.overallRevenue")} value={formatUSD(overall.revenue)} note={t("dashboard.kpi.sinceStart")} href={link("overall")} />
-        <KpiCard icon={BarChart3} label={t("dashboard.kpi.monthSales")} value={formatCount(month.units)} note={`${monthName} · ${lastNote}`} href={link("month")} />
-        <KpiCard
+    <DashboardFrame view="/" loaded={loaded} description={t("dashboard.overview.description")} eligibleChip>
+      <div className="grid grid-cols-2 gap-3 md:gap-3.5 xl:grid-cols-4 xl:gap-4">
+        <OverviewKpi icon={ShoppingBag} label={t("dashboard.kpi.overallSales")} value={formatCount(overall.units)} zero={!overall.units} note={t("dashboard.kpi.sinceStart")} href={link("overall")} />
+        <OverviewKpi icon={DollarSign} label={t("dashboard.kpi.overallRevenue")} value={formatUSD(overall.revenue)} zero={!overall.revenue} note={t("dashboard.kpi.sinceStart")} href={link("overall")} />
+        <OverviewKpi icon={BarChart3} label={t("dashboard.kpi.monthSales")} value={formatCount(month.units)} zero={!month.units} note={`${monthName} · ${lastNote}`} href={link("month")} />
+        <OverviewKpi
           icon={Wallet}
           label={t("dashboard.kpi.monthRevenue")}
           value={formatUSD(month.revenue)}
+          zero={!month.revenue}
           note={`${monthName} · ${t("dashboard.kpi.lastMonth", { value: formatUSD(last.revenue) })}`}
           href={link("month")}
         />
-        <KpiCard icon={UserPlus} label={t("dashboard.kpi.overallNew")} value={formatCount(overall.newUnits)} note={t("dashboard.kpi.shareOfAll", { pct: percent(overall.newUnits, overall.units) ?? 0 })} href={link("overall")} size="md" />
-        <KpiCard icon={Repeat} label={t("dashboard.kpi.overallRetention")} value={formatCount(overall.retentionUnits)} note={t("dashboard.kpi.shareOfAll", { pct: percent(overall.retentionUnits, overall.units) ?? 0 })} href={link("overall")} size="md" />
-        <KpiCard icon={UserPlus} label={t("dashboard.kpi.monthNew")} value={formatCount(month.newUnits)} note={share(month.newUnits, month)} href={link("month")} size="md" />
-        <KpiCard icon={Repeat} label={t("dashboard.kpi.monthRetention")} value={formatCount(month.retentionUnits)} note={share(month.retentionUnits, month)} href={link("month")} size="md" />
       </div>
 
+      <SplitStats
+        items={[
+          { icon: UserPlus, label: t("dashboard.kpi.overallNew"), value: formatCount(overall.newUnits), zero: !overall.newUnits, pct: percent(overall.newUnits, overall.units), color: segmentColors.new, note: t("dashboard.kpi.shareOfAll", { pct: percent(overall.newUnits, overall.units) ?? 0 }), href: link("overall") },
+          { icon: Repeat, label: t("dashboard.kpi.overallRetention"), value: formatCount(overall.retentionUnits), zero: !overall.retentionUnits, pct: percent(overall.retentionUnits, overall.units), color: segmentColors.retention, note: t("dashboard.kpi.shareOfAll", { pct: percent(overall.retentionUnits, overall.units) ?? 0 }), href: link("overall") },
+          { icon: UserPlus, label: t("dashboard.kpi.monthNew"), value: formatCount(month.newUnits), zero: !month.newUnits, pct: percent(month.newUnits, month.units), color: segmentColors.new, note: share(month.newUnits, month), href: link("month") },
+          { icon: Repeat, label: t("dashboard.kpi.monthRetention"), value: formatCount(month.retentionUnits), zero: !month.retentionUnits, pct: percent(month.retentionUnits, month.units), color: segmentColors.retention, note: share(month.retentionUnits, month), href: link("month") },
+        ]}
+      />
+
       {showPeriod ? (
-        <Section title={t("dashboard.overview.periodTitle")} description={t("dashboard.overview.periodBody")}>
+        <Panel
+          title={t("dashboard.overview.periodTitle")}
+          description={t("dashboard.overview.periodBody")}
+          action={
+            <a href={link("period")} className="flex items-center gap-1 text-[13.5px] font-semibold text-brand-link underline-offset-4 hover:underline">
+              {t("dashboard.viewSales")}
+              <ArrowRight aria-hidden="true" className="size-3.5 stroke-2" />
+            </a>
+          }
+        >
           <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
             {[
               [t("dashboard.kpi.sales"), formatCount(period.units)],
@@ -90,76 +112,78 @@ async function Overview({ searchParams }: { searchParams: Search }) {
               [t("dashboard.kpi.new"), formatCount(period.newUnits)],
               [t("dashboard.kpi.retention"), formatCount(period.retentionUnits)],
             ].map(([k, v]) => (
-              <div key={k}>
-                <dt className="text-sm text-muted-foreground">{k}</dt>
+              <div key={k} className="flex flex-col gap-0.5">
+                <dt className="text-[13px] text-muted-foreground">{k}</dt>
                 <dd className="text-xl font-semibold text-foreground tabular-nums">{v}</dd>
               </div>
             ))}
           </dl>
-          <a href={link("period")} className="text-sm font-semibold text-brand-link underline-offset-4 hover:underline">{t("dashboard.viewSales")}</a>
-        </Section>
+        </Panel>
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1.2fr)]">
-        <Section title={t("dashboard.overview.trendTitle")} description={t("dashboard.overview.trendBody")}>
-          <TrendChart data={trendData} series={[{ key: "units", label: t("dashboard.kpi.sales"), color: palette.green700 }]} label={t("dashboard.overview.trendTitle")} />
-        </Section>
-        <Section title={t("dashboard.overview.compositionTitle")} description={t("dashboard.overview.compositionBody")}>
-          <DonutChart
-            data={[
-              { label: t("dashboard.kpi.new"), value: overall.newUnits, color: segmentColors.new },
-              { label: t("dashboard.kpi.retention"), value: overall.retentionUnits, color: segmentColors.retention },
+      <div className="grid gap-3 md:grid-cols-2 md:gap-3.5 xl:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)_minmax(0,1.05fr)] xl:gap-4">
+        <Panel
+          className="md:col-span-2 xl:col-span-1"
+          title={t("dashboard.overview.trendTitle")}
+          description={t("dashboard.overview.trendBody")}
+          action={<Legend label={t("dashboard.kpi.sales")} />}
+        >
+          <MonthBars data={trendData} label={t("dashboard.overview.trendTitle")} />
+        </Panel>
+        <Panel title={t("dashboard.overview.compositionTitle")} description={t("dashboard.overview.compositionBody")}>
+          <Composition
+            segments={[
+              { label: t("dashboard.kpi.new"), value: overall.newUnits, display: formatCount(overall.newUnits), pct: percent(overall.newUnits, overall.newUnits + overall.retentionUnits), color: segmentColors.new },
+              { label: t("dashboard.kpi.retention"), value: overall.retentionUnits, display: formatCount(overall.retentionUnits), pct: percent(overall.retentionUnits, overall.newUnits + overall.retentionUnits), color: segmentColors.retention },
             ]}
-            center={formatCount(overall.units)}
-            centerLabel={t("dashboard.overview.total")}
+            total={formatCount(overall.units)}
+            totalLabel={t("dashboard.overview.total")}
             label={t("dashboard.overview.compositionTitle")}
           />
-        </Section>
-        <Section title={t("dashboard.overview.insightsTitle")} description={t("dashboard.overview.insightsBody", { month: monthName })}>
-          <div className="grid gap-5">
-            <Insight
+        </Panel>
+        <Panel className="gap-2" title={t("dashboard.overview.insightsTitle")} description={t("dashboard.overview.insightsBody", { month: monthName })}>
+          <div className="flex flex-col">
+            <InsightRow
+              icon={Store}
               label={t("dashboard.overview.topBranch")}
               value={topBranch?.label ?? "—"}
               note={topBranch ? t("dashboard.unitsCount", { n: formatCount(topBranch.units) }) : t("dashboard.noSalesYet")}
-              color={palette.green700}
+              empty={!topBranch}
             />
-            <Insight
+            <InsightRow
+              icon={Router}
               label={t("dashboard.overview.topProduct")}
               value={topProduct?.label ?? "—"}
               note={topProduct ? t("dashboard.unitsCount", { n: formatCount(topProduct.units) }) : t("dashboard.noSalesYet")}
-              color={palette.green500}
+              empty={!topProduct}
             />
-            <Insight
+            <TargetProgress
               label={t("dashboard.overview.targetProgress")}
               value={pct === null ? "—" : `${pct}%`}
-              note={target ? t("dashboard.overview.targetNote", { actual: formatCount(month.units), target: formatCount(target) }) : t("dashboard.target.notApplicable")}
+              pct={pct}
               color={band ? bandColors[band] : palette.gray300}
+              note={target ? t("dashboard.overview.targetNote", { actual: formatCount(month.units), target: formatCount(target) }) : t("dashboard.target.notApplicable")}
             />
           </div>
-        </Section>
+        </Panel>
       </div>
 
-      <SubmittedStrip submitted={figures.get("submitted_month").units} pending={figures.get("pending").units} onHold={month.onHoldUnits} pendingHref={link("pending")} />
+      {/* Submitted vs Eligible, side by side (BRD §9.1 — every figure says which it is). */}
+      <div className="grid gap-3 md:grid-cols-3 md:gap-3.5 xl:gap-4">
+        <StatusCard icon={Send} iconColor={palette.green700} label={t("dashboard.kpi.submittedMonth")} value={formatCount(submitted)} zero={!submitted} note={t("dashboard.definition.submitted")} submitted />
+        <StatusCard icon={Hourglass} iconColor={palette.orange300} iconText={palette.gray900} label={t("dashboard.kpi.pending")} value={formatCount(pending)} zero={!pending} note={t("dashboard.kpi.pendingNote")} submitted href={link("pending")} />
+        <StatusCard icon={CirclePause} iconColor={palette.blue700} label={t("dashboard.kpi.onHold")} value={formatCount(month.onHoldUnits)} zero={!month.onHoldUnits} note={t("dashboard.kpi.onHoldNote")} />
+      </div>
     </DashboardFrame>
-  );
-}
-
-/** Submitted vs Eligible, side by side (BRD §9.1 — every figure says which it is). */
-function SubmittedStrip({ submitted, pending, onHold, pendingHref }: { submitted: number; pending: number; onHold: number; pendingHref: string }) {
-  return (
-    <div className="grid gap-4 sm:grid-cols-3">
-      <KpiCard icon={ShoppingBag} label={t("dashboard.kpi.submittedMonth")} value={formatCount(submitted)} note={t("dashboard.definition.submitted")} basis="submitted" size="md" />
-      <KpiCard icon={ShoppingBag} label={t("dashboard.kpi.pending")} value={formatCount(pending)} note={t("dashboard.kpi.pendingNote")} basis="submitted" href={pendingHref} size="md" />
-      <KpiCard icon={ShoppingBag} label={t("dashboard.kpi.onHold")} value={formatCount(onHold)} note={t("dashboard.kpi.onHoldNote")} size="md" />
-    </div>
   );
 }
 
 export default function DashboardPage({ searchParams }: { searchParams: Search }) {
   return (
     <>
-      <AppHeader title={t("dashboard.overview.title")} />
-      <div className="p-4 md:p-6">
+      <AppHeader title={t("dashboard.overview.title")} titleInPageOnMobile />
+      <div className="flex flex-1 flex-col gap-4 bg-muted/50 px-4 pt-4 pb-7 md:px-6 md:pt-[18px] md:pb-8 xl:px-8 xl:pt-5 xl:pb-10">
+        <h1 className="text-xl text-foreground normal-case md:hidden">{t("dashboard.overview.title")}</h1>
         <Suspense fallback={<DashboardSkeleton />}>
           <Overview searchParams={searchParams} />
         </Suspense>

@@ -113,7 +113,10 @@
   html {
     @apply font-sans;
   }
-  /* Brand rule: titles are Signika Semibold and always lowercase (page and section titles only). */
+  /*
+   * Titles are Signika Semibold. D-55: titles are now written in Title Case in en.json; redesigned parts
+   * (top bar, Sales Overview) opt out of this older lowercase rule with `normal-case`, page by page.
+   */
   h1, h2, h3 {
     font-family: var(--font-heading);
     font-weight: 600;

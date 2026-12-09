@@ -1192,3 +1192,24 @@ Under each value: who changed it last and when; every change also goes to the ac
 
 **Next prompt (not executed):**
 > Proceed with Phase 19 only: performance and recognition.
+
+---
+
+## Redesign R1 — Shell and Sales Overview (redesign round 2) — 9 Dec 2026
+
+**Status:** ✅ **PASSED (automated checks, browser check on the training site) — owner review pending.** Not a roadmap phase. Owner's Claude Design handoff "Sales Overview v2"; **user interface only** — functions, logic, database and APIs unchanged (owner's mandatory rule). See T-38 and D-55 (Title Case titles).
+
+**Plan (owner, 9 Dec 2026):** the same design on every page, phase by phase — R1 shell + Sales Overview · R2 shared building blocks (tables, forms, buttons, dialogs, tabs, badges, empty states, grey page) · R3 other Dashboard tabs · R4 Sales / New Sale / Sale detail / Free-month / Customers · R5 Approvals / Product Switch / Refunds / Notifications · R6 Follow-up / Targets · R7 Stock · R8 Audit / Reports · R9 KoboToolbox Surveys · R10 Payroll / Leave · R11 Administration · R12 sign-in, verify, change password, loading, error, no-access.
+
+- **Changed (display only):** `src/components/layout/*` (sidebar, menu, header, toggle, user card, bell), `src/components/ui/sidebar.tsx` (widths 248 / 64 px), `src/app/(app)/layout.tsx` (main area may shrink beside the folded sidebar), `src/app/(app)/page.tsx` (Sales Overview layout), `src/components/dashboard/overview.tsx` (new), `definitions.tsx` (new), `frame.tsx`, `filter-bar.tsx`, `parts.tsx` (tabs), `src/components/environment-banner.tsx` (the training strip no longer covers the sidebar and top bar), `messages/en.json` (page titles and Sales Overview section titles in Title Case only), `globals.css` comment, `CLAUDE.md` brand line.
+- **Not changed:** `src/server`, `supabase`, queries, actions, permissions, routes, figures, links. No SQL to paste.
+- **Shared by all dashboard views:** the new tabs, pill filters and context line also appear on Branch Performance, Technology, Trends, Reports and Operations (their cards and charts are restyled in R3).
+- **Brand rules kept:** the SO! mark and full logo stay at the 30 px minimum with clear space (the sidebar tile is therefore wider than in the mock and hidden when the sidebar is folded); the unread badge uses orange 700 instead of 500 so the white number passes WCAG AA.
+
+**Commands run (9 Dec 2026, local)**
+| Command | Result |
+|---|---|
+| `npm run lint`, `npm run typecheck` | clean |
+| `npm run check` | lint and typecheck clean, **43 files / 674 tests passed**, build OK |
+| `npm run training:build` + `training:start` | training site rebuilt and running on port 3001 |
+| Browser (training site, signed in by the owner) | desktop 1440, tablet 834 (sidebar folded to icons, no sideways scroll) and phone 375 (title under the bar, menu drawer) checked; definitions open and close |

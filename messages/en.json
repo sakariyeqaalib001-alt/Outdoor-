@@ -134,16 +134,16 @@
       "paceLegend": "The thin line on each bar marks how far through the month we are (day {day} of {days})."
     },
     "overview": {
-      "title": "outdoor sales overview",
+      "title": "Outdoor Sales Overview",
       "description": "Performance snapshot: overall and this month's sales, revenue, new customers and retention.",
-      "periodTitle": "selected period",
+      "periodTitle": "Selected Period",
       "periodBody": "Eligible sales in the period chosen above.",
-      "trendTitle": "monthly sales trend",
+      "trendTitle": "Monthly Sales Trend",
       "trendBody": "Eligible sales per month, last 12 months",
-      "compositionTitle": "sales composition",
+      "compositionTitle": "Sales Composition",
       "compositionBody": "New vs Retention, all eligible sales",
       "total": "Total",
-      "insightsTitle": "quick insights",
+      "insightsTitle": "Quick Insights",
       "insightsBody": "Highlights for {month}",
       "topBranch": "Top branch",
       "topProduct": "Top product",
@@ -151,7 +151,7 @@
       "targetNote": "{actual} of {target} sales"
     },
     "branches": {
-      "title": "branch performance",
+      "title": "Branch Performance",
       "description": "Cities against their monthly targets, all branches, and each agent's month.",
       "cities": "Cities",
       "branches": "Branches",
@@ -169,7 +169,7 @@
       "bandCounts": "Agents per band"
     },
     "technology": {
-      "title": "technology sales",
+      "title": "Technology Sales",
       "description": "Units sold and revenue for each product: FTTA, FTTH, FTTB and LTE.",
       "overallUnits": "Overall units sold",
       "overallRevenue": "Overall revenue",
@@ -195,7 +195,7 @@
       "monthNote": "{n} sales · {pct}% of this month"
     },
     "trends": {
-      "title": "sales trends",
+      "title": "Sales Trends",
       "description": "How eligible sales and revenue move month by month.",
       "monthsBody": "Last {n} months",
       "salesTitle": "monthly sales",
@@ -210,7 +210,7 @@
       "tableBody": "The figures behind the charts"
     },
     "reports": {
-      "title": "performance reports",
+      "title": "Performance Reports",
       "description": "Summary tables for the selected period by city, product, branch and agent.",
       "exportLater": "Excel and PDF export arrive with Reports in Phase 15.",
       "periodBody": "Eligible sales in the selected period",
@@ -220,7 +220,7 @@
       "byAgent": "by agent"
     },
     "operations": {
-      "title": "operations",
+      "title": "Operations",
       "description": "Equipment received and issued, audit alerts, customer follow-up and sales waiting for approval.",
       "stockTitle": "stock",
       "stockBody": "Received into the Central Store and issued to customers in the selected dates. Received is company-wide; issued follows the filters.",
@@ -263,7 +263,7 @@
       "total": "Total"
     },
     "list": {
-      "title": "sales behind the figure",
+      "title": "Sales Behind the Figure",
       "back": "Back to the dashboard",
       "summary": "{n} sales · {amount}",
       "limit": "Showing the latest 500.",
@@ -285,7 +285,7 @@
     }
   },
   "designSystem": {
-    "title": "brand check",
+    "title": "Brand Check",
     "intro": "Every colour, font and component below comes from the Sogasho brand kit. Use this page to review the look before business screens are built.",
     "colors": "brand colours",
     "typography": "typography",
@@ -325,9 +325,9 @@
     "deniedBody": "Your role does not include this page. Contact your Super Admin if you need it."
   },
   "users": {
-    "title": "users",
-    "teamsTitle": "teams",
-    "rolesTitle": "roles & permissions",
+    "title": "Users",
+    "teamsTitle": "Teams",
+    "rolesTitle": "Roles & Permissions",
     "tabUsers": "Users",
     "tabTeams": "Teams",
     "tabRoles": "Roles & permissions",
@@ -464,7 +464,7 @@
     "passwordRejected": "This password was not accepted. Choose a stronger one."
   },
   "settings": {
-    "title": "settings",
+    "title": "Settings",
     "tabGeneral": "General",
     "tabBranches": "Branches",
     "tabDistricts": "Districts",
@@ -573,7 +573,7 @@
     "tabReadiness": "Pilot readiness"
   },
   "products": {
-    "title": "products & plans",
+    "title": "Products & Plans",
     "products": "products",
     "productsIntro": "The services sold by the Outdoor team. Each product has plans. The code never changes once created.",
     "plans": "plans",
@@ -614,7 +614,7 @@
     "readOnly": "You can view products and plans. Only users with \"Manage products and prices\" can change them."
   },
   "stock": {
-    "title": "stock",
+    "title": "Stock",
     "tabOverview": "Overview",
     "tabDeliveries": "Issue & receive",
     "tabReturns": "Returns & adjustments",
@@ -756,10 +756,10 @@
     "trainingNote": "Practice only — nothing here is real or counts for pay."
   },
   "sales": {
-    "title": "my sales",
-    "newTitle": "new sale",
-    "detailTitle": "sale",
-    "freeMonthTitle": "free-month sales",
+    "title": "My Sales",
+    "newTitle": "New Sale",
+    "detailTitle": "Sale",
+    "freeMonthTitle": "Free-Month Sales",
     "newSale": "New sale",
     "month": "Month",
     "agent": "Agent",
@@ -890,7 +890,7 @@
     "decisionRejected": "Rejected by {by}: {reason}"
   },
   "customers": {
-    "title": "customers",
+    "title": "Customers",
     "intro": "Customers you can see (your own, your team's, or all, depending on your role).",
     "search": "Search name, phone or Index",
     "name": "Name",
@@ -911,7 +911,7 @@
     "close": "Close"
   },
   "approvals": {
-    "title": "approvals",
+    "title": "Approvals",
     "intro": "Sales and product switches waiting for your decision — your team's, including your own (D-40). Choose the device you gave the customer — FTTA: WiFi Router; FTTH / FTTB: PDCOM or CALIX; LTE: none — then approve; it is taken from the team's stock. Or reject with a reason.",
     "none": "Nothing is waiting for your decision.",
     "sale": "Sale",
@@ -937,7 +937,7 @@
     "noEquipment": "No equipment for this product (LTE)."
   },
   "switches": {
-    "title": "product switch",
+    "title": "Product Switch",
     "intro": "Switch an existing customer between FTTA and FTTH. Name, phone and Index must match the customer, and \"From\" must be their current product. The switch waits for your Team Leader, who records the new equipment. A switch is never a sale (D-16).",
     "newTitle": "new switch",
     "fullName": "Customer name",
@@ -970,7 +970,7 @@
     }
   },
   "notifications": {
-    "title": "notifications",
+    "title": "Notifications",
     "bell": "Notifications",
     "unread": "{count} unread",
     "none": "No notifications.",
@@ -996,7 +996,7 @@
     }
   },
   "audit": {
-    "title": "audit",
+    "title": "Audit",
     "intro": "Duplicate attempts and other rule hits are grouped into cases. A case is a risk indicator, not proof of fraud: only a reviewer sets Confirmed Issue. Open and Under Review cases put the agent's pay on hold; Confirmed Issue makes the linked sales ineligible; False Positive has no effect.",
     "eventsIntro": "Every rule hit, newest first. Events are kept for good and can never be changed or deleted.",
     "rulesIntro": "Core duplicate rules are always on. Super Admin can switch the other rules on or off and change their limits; every change is recorded.",
@@ -1009,7 +1009,7 @@
     "noEvents": "No audit events yet.",
     "case": "Case",
     "caseNo": "Case #{no}",
-    "caseTitlePage": "audit case",
+    "caseTitlePage": "Audit Case",
     "rule": "Rule",
     "status": "Status",
     "assignedTo": "Assigned to",
@@ -1308,7 +1308,7 @@
     }
   },
   "refunds": {
-    "title": "refunds",
+    "title": "Refunds",
     "intro": "Refunds of approved sales. Agents and Team Leaders ask; only a Super Admin approves or rejects. Approving marks the sale Refunded — it is kept but no longer counts for targets or pay. A rejected refund changes nothing.",
     "waiting": "waiting for decision",
     "history": "decided",
@@ -1385,7 +1385,7 @@
     "goToSales": "Go to Sales"
   },
   "followUp": {
-    "title": "customer follow-up",
+    "title": "Customer Follow-up",
     "tabDue": "Due list",
     "tabOverdue": "Overdue (Not Reviewed)",
     "intro": "Customers whose sale was approved last month are due for a follow-up call this month. Record whether each one is Active, has Expired, or could not be reached. You see only the customer's name, Index Number, phone, branch, city, sale type and the month they were sold in.",
@@ -1450,7 +1450,7 @@
     "soldIn": "Sold in"
   },
   "targets": {
-    "title": "targets and kpis",
+    "title": "Targets and KPIs",
     "intro": "Targets and performance count eligible sales only: approved, not refunded and not a Confirmed issue (pending sales do not count). Super Admin sets the targets; the bands come from the target and baseline in Settings.",
     "month": "Month",
     "myMonth": "My performance — {month}",
@@ -1517,7 +1517,7 @@
     }
   },
   "reports": {
-    "title": "reports",
+    "title": "Reports",
     "intro": "Reports count eligible sales only (approved, not refunded, not a Confirmed issue) — the same numbers as the dashboard. Pick a report; Excel, CSV and PDF downloads carry the time they were made and the filters, and every download is logged. A PDF holds at most 2,000 rows.",
     "names": {
       "sales": "Sales performance",
@@ -1728,7 +1728,7 @@
     "none": "None"
   },
   "payroll": {
-    "title": "payroll",
+    "title": "Payroll",
     "tabSheet": "Payroll",
     "tabProfiles": "Payroll profiles",
     "tabRules": "Pay rules",
@@ -1896,7 +1896,7 @@
     }
   },
   "leave": {
-    "title": "leave",
+    "title": "Leave",
     "tabRequests": "Requests",
     "tabEntitlements": "Entitlements",
     "myIntro": "Ask for leave here. Leave days are counted for you: Fridays and public holidays are not counted. The Super Admin approves or rejects your request and attaches the signed leave form.",
@@ -2027,7 +2027,7 @@
     "proofMissing": "Medical certificate needed before approval"
   },
   "surveys": {
-    "title": "kobotoolbox surveys",
+    "title": "KoboToolbox Surveys",
     "intro": "The five KoboToolbox surveys, each with its own connection, sync and data. New and edited submissions are checked every 5 minutes while the system runs; Sync now checks at once. Data only comes in from Kobo — nothing is ever sent back.",
     "notConfigured": "The KoboToolbox connection is not set up on this server (KOBO_API_TOKEN is missing). Nothing can be synced until it is added.",
     "koboNameUnknown": "Name in Kobo not read yet",

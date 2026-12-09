@@ -38,7 +38,7 @@ The BRD and SDD mention the roadmap file by its original name (`..._Claude_Code_
 ## Brand and UI rules (SDD §22)
 
 - **Only** brand-kit colours, defined once in `src/lib/brand.ts` and mirrored in `src/app/globals.css`. `tests/unit/brand.test.ts` fails on any other colour or a contrast failure.
-- **Signika** only (self-hosted from `src/app/fonts`). Page and section titles are semibold and **lowercase** (`h1`–`h3` or `.brand-title`); never lowercase data, names, buttons or labels.
+- **Signika** only (self-hosted from `src/app/fonts`). Page and section titles are semibold and written in **Title Case** in `en.json` (D-55, replaces the lowercase rule); sidebar group names in capitals. Pages not yet redesigned still lowercase their section titles through `globals.css` until each is restyled (add `normal-case`).
 - Logo only on **white or black**, via `BrandLogo` (keeps clear space and 30 px minimum). Never stretch or recolour.
 - **Light theme only.** No dark mode.
 - UI built with **shadcn/ui** (Radix, `components.json`), themed through CSS variables. Inspiration images guide layout only.

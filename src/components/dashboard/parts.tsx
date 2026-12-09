@@ -125,7 +125,7 @@ export function TargetBar({ pct, band, pace, label }: { pct: number | null; band
 /** Tabs between the dashboard views; links keep the current filters. */
 export function DashboardTabs({ active, query, salesViews = true }: { active: string; query: string; salesViews?: boolean }) {
   return (
-    <nav aria-label={t("dashboard.views")} className="-mx-4 flex gap-1 overflow-x-auto border-b border-border px-4 md:mx-0 md:px-0">
+    <nav aria-label={t("dashboard.views")} className="-mx-4 flex gap-1 overflow-x-auto border-b border-border px-4 [scrollbar-width:none] md:mx-0 md:px-0">
       {VIEWS.filter((v) => salesViews || v.href === "/dashboard/operations").map((v) => {
         const on = v.href === active;
         return (
@@ -134,7 +134,7 @@ export function DashboardTabs({ active, query, salesViews = true }: { active: st
             href={`${v.href}${query}`}
             aria-current={on ? "page" : undefined}
             className={cn(
-              "-mb-px shrink-0 border-b-2 px-3 py-2 text-sm font-semibold",
+              "-mb-px shrink-0 border-b-2 px-3 pt-2.5 pb-[11px] text-sm font-semibold whitespace-nowrap transition-colors",
               on ? "border-brand-highlight text-brand-link" : "border-transparent text-muted-foreground hover:text-foreground"
             )}
           >

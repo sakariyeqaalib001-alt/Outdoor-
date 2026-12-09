@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { after } from "next/server";
 import { Bell } from "lucide-react";
+import { palette } from "@/lib/brand";
 import { t } from "@/lib/i18n";
 import { unreadCount } from "@/server/approvals/queries";
 import { deliverPendingEmails } from "@/server/email/deliver";
@@ -17,10 +18,18 @@ export async function NotificationBell() {
   after(() => deliverPendingEmails().catch(() => undefined));
   const label = count > 0 ? `${t("notifications.bell")} — ${t("notifications.unread", { count })}` : t("notifications.bell");
   return (
-    <Link href="/notifications" aria-label={label} className="relative inline-flex size-9 items-center justify-center rounded-md hover:bg-muted">
-      <Bell aria-hidden="true" className="size-5" />
+    <Link
+      href="/notifications"
+      aria-label={label}
+      className="relative inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+    >
+      <Bell aria-hidden="true" className="size-[19px] stroke-[1.8]" />
       {count > 0 ? (
-        <span className="absolute -top-0.5 -right-0.5 min-w-5 rounded-full bg-primary px-1 text-center text-xs font-semibold leading-5 text-primary-foreground tabular-nums">
+        // Orange-700 (not orange-500) so the white number passes WCAG AA at this small size.
+        <span
+          className="absolute top-[3px] right-0.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full border-2 border-white px-1 text-[10.5px] leading-none font-bold text-white tabular-nums"
+          style={{ backgroundColor: palette.orange700 }}
+        >
           {count > 99 ? "99+" : count}
         </span>
       ) : null}
