@@ -1,13 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
-import { AppHeader } from "@/components/layout/app-header";
-import { DashboardDenied, DashboardError, loadDashboard, type Search } from "@/components/dashboard/frame";
+import { DashboardDenied, DashboardError, DashboardShell, loadDashboard, type Search } from "@/components/dashboard/frame";
+import { Panel } from "@/components/dashboard/overview";
 import { BasisTag, Empty, formatCount } from "@/components/dashboard/parts";
-import { DashboardSkeleton } from "@/components/dashboard/skeleton";
 import { StatusBadge } from "@/components/status-badge";
-import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatBusinessDate, formatMonthLabel } from "@/lib/dates";
 import { BUCKETS, filterQuery, monthKey, type Bucket } from "@/lib/dashboard";
@@ -34,25 +31,19 @@ async function SalesBehind({ searchParams }: { searchParams: Search }) {
   const total = sales.reduce((s, r) => s + Number(r.amount), 0);
 
   return (
-    <div className="flex flex-col gap-4">
-      <Link href={`/${filterQuery(filters)}`} className="inline-flex w-fit items-center gap-1 text-sm font-semibold text-brand-link hover:underline">
-        <ArrowLeft className="size-4" aria-hidden="true" />
+    <div className="flex flex-col gap-4 md:gap-[18px] xl:gap-5">
+      <Link href={`/${filterQuery(filters)}`} className="inline-flex w-fit items-center gap-1.5 text-[13.5px] font-semibold text-brand-link underline-offset-4 hover:underline">
+        <ArrowLeft className="size-4 stroke-2" aria-hidden="true" />
         {t("dashboard.list.back")}
       </Link>
-      <Card className="gap-3 p-5 ring-border">
-        <div className="flex flex-wrap items-center gap-3">
-          <h2 className="text-base text-foreground">{t(`dashboard.list.bucket.${bucket}`)}</h2>
-          <BasisTag basis={eligible ? "eligible" : "submitted"} />
-        </div>
-        <p className="text-sm text-muted-foreground">
-          {t("dashboard.list.summary", { n: formatCount(sales.length), amount: formatUSD(total) })}
-          {sales.length >= 500 ? ` ${t("dashboard.list.limit")}` : ""}
-        </p>
-      </Card>
-      {sales.length === 0 ? (
-        <Empty text={t("dashboard.noSalesYet")} />
-      ) : (
-        <Card className="p-0 ring-border">
+      <Panel
+        title={t(`dashboard.list.bucket.${bucket}`)}
+        description={`${t("dashboard.list.summary", { n: formatCount(sales.length), amount: formatUSD(total) })}${sales.length >= 500 ? ` ${t("dashboard.list.limit")}` : ""}`}
+        action={<BasisTag basis={eligible ? "eligible" : "submitted"} />}
+      >
+        {sales.length === 0 ? (
+          <Empty text={t("dashboard.noSalesYet")} />
+        ) : (
           <Table>
             <TableHeader>
               <TableRow>
@@ -72,7 +63,7 @@ async function SalesBehind({ searchParams }: { searchParams: Search }) {
               {sales.map((s) => (
                 <TableRow key={s.sale_id}>
                   <TableCell className="whitespace-nowrap">
-                    <Link href={`/sales/${s.sale_id}`} className="font-semibold text-brand-link hover:underline">{formatBusinessDate(new Date(s.submitted_at))}</Link>
+                    <Link href={`/sales/${s.sale_id}`} className="font-semibold text-brand-link underline-offset-4 hover:underline">{formatBusinessDate(new Date(s.submitted_at))}</Link>
                   </TableCell>
                   <TableCell className="whitespace-nowrap">{s.counting_month ? formatMonthLabel(monthKey(s.counting_month)) : "—"}</TableCell>
                   <TableCell>{s.agent_name}</TableCell>
@@ -92,21 +83,16 @@ async function SalesBehind({ searchParams }: { searchParams: Search }) {
               ))}
             </TableBody>
           </Table>
-        </Card>
-      )}
+        )}
+      </Panel>
     </div>
   );
 }
 
 export default function DashboardSalesPage({ searchParams }: { searchParams: Search }) {
   return (
-    <>
-      <AppHeader title={t("dashboard.list.title")} />
-      <div className="p-4 md:p-6">
-        <Suspense fallback={<DashboardSkeleton />}>
-          <SalesBehind searchParams={searchParams} />
-        </Suspense>
-      </div>
-    </>
+    <DashboardShell title={t("dashboard.list.title")}>
+      <SalesBehind searchParams={searchParams} />
+    </DashboardShell>
   );
 }

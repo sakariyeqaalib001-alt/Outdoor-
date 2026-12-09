@@ -103,17 +103,17 @@ export function BandBadge({ band }: { band: Band }) {
 }
 
 /** Target progress bar with the band colour and a marker for how far through the month we are. */
-export function TargetBar({ pct, band, pace, label }: { pct: number | null; band: Band | null; pace?: number; label: string }) {
+export function TargetBar({ pct, band, pace, label, className }: { pct: number | null; band: Band | null; pace?: number; label: string; className?: string }) {
   const width = Math.min(pct ?? 0, 100);
   return (
-    <div className="relative h-1.5 w-full rounded-full bg-muted" role="img" aria-label={label}>
+    <div className={cn("relative h-1.5 w-full rounded-full bg-muted", className)} role="img" aria-label={label}>
       <div
         className="h-full rounded-full"
         style={{ width: `${width}%`, backgroundColor: band ? bandColors[band] : undefined }}
       />
       {pace !== undefined ? (
         <span
-          className="absolute -top-1 h-3.5 w-0.5 rounded bg-foreground/70"
+          className="absolute top-1/2 h-3.5 w-0.5 -translate-y-1/2 rounded bg-foreground/70"
           style={{ left: `calc(${Math.min(pace, 100)}% - 1px)` }}
           title={t("dashboard.target.paceHint", { pct: pace })}
           aria-hidden="true"
@@ -150,20 +150,4 @@ export function DashboardTabs({ active, query, salesViews = true }: { active: st
 /** Empty state for a section with nothing to show yet: dashed box with an icon (redesign R2). */
 export function Empty({ text }: { text: string }) {
   return <Notice icon={Inbox} body={text} tone="brand" dashed className="py-8" />;
-}
-
-/** A label + value line used in insight panels. */
-export function Insight({ label, value, note, color }: { label: string; value: string; note?: string; color: string }) {
-  return (
-    <div className="flex gap-3">
-      <span className="w-1 shrink-0 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
-      <div className="flex min-w-0 flex-1 items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-sm text-muted-foreground">{label}</p>
-          {note ? <p className="text-xs text-muted-foreground">{note}</p> : null}
-        </div>
-        <p className="shrink-0 text-right font-semibold text-foreground tabular-nums">{value}</p>
-      </div>
-    </div>
-  );
 }

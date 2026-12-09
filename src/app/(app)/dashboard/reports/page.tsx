@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import { AppHeader } from "@/components/layout/app-header";
-import { DashboardDenied, DashboardError, DashboardFrame, loadDashboard, type Search } from "@/components/dashboard/frame";
-import { Empty, formatCount, Section } from "@/components/dashboard/parts";
-import { DashboardSkeleton } from "@/components/dashboard/skeleton";
+import { Info } from "lucide-react";
+import { DashboardDenied, DashboardError, DashboardFrame, DashboardShell, loadDashboard, type Search } from "@/components/dashboard/frame";
+import { Panel } from "@/components/dashboard/overview";
+import { Empty, formatCount } from "@/components/dashboard/parts";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { percent, PRODUCT_ORDER, type Totals } from "@/lib/dashboard";
 import { t, type MessageKey } from "@/lib/i18n";
@@ -33,9 +32,14 @@ async function Reports({ searchParams }: { searchParams: Search }) {
   const productOrder = (a: Row, b: Row) => (PRODUCT_ORDER as readonly string[]).indexOf(a.label) - (PRODUCT_ORDER as readonly string[]).indexOf(b.label);
 
   return (
-    <DashboardFrame view="/dashboard/reports" loaded={loaded} description={t("dashboard.reports.description")}>
-      <p className="rounded-lg border border-border bg-white p-3 text-sm text-muted-foreground">{t("dashboard.reports.exportLater")}</p>
-      <div className="grid gap-4 xl:grid-cols-2">
+    <DashboardFrame view="/dashboard/reports" loaded={loaded} description={t("dashboard.reports.description")} eligibleChip>
+      <p className="flex items-center gap-2.5 rounded-[12px] border border-border bg-card px-4 py-3 text-[13.5px] text-muted-foreground">
+        <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <Info className="size-4 stroke-[1.9]" />
+        </span>
+        {t("dashboard.reports.exportLater")}
+      </p>
+      <div className="grid gap-3 md:gap-3.5 xl:grid-cols-2 xl:gap-4">
         <Summary title="dashboard.reports.byCity" first="dashboard.table.city" rows={figures.list("period", "city").sort(byUnits)} total={total} />
         <Summary title="dashboard.reports.byProduct" first="dashboard.table.product" rows={figures.list("period", "product").sort(productOrder)} total={total} />
         <Summary title="dashboard.reports.byBranch" first="dashboard.table.branch" rows={figures.list("period", "branch").sort(byUnits)} total={total} />
@@ -47,7 +51,7 @@ async function Reports({ searchParams }: { searchParams: Search }) {
 
 function Summary({ title, first, rows, total }: { title: MessageKey; first: MessageKey; rows: Row[]; total: Totals }) {
   return (
-    <Section title={t(title)} description={t("dashboard.reports.periodBody")}>
+    <Panel title={t(title)} description={t("dashboard.reports.periodBody")}>
       {rows.length === 0 ? (
         <Empty text={t("dashboard.noSalesYet")} />
       ) : (
@@ -86,19 +90,14 @@ function Summary({ title, first, rows, total }: { title: MessageKey; first: Mess
           </TableFooter>
         </Table>
       )}
-    </Section>
+    </Panel>
   );
 }
 
 export default function ReportsPage({ searchParams }: { searchParams: Search }) {
   return (
-    <>
-      <AppHeader title={t("dashboard.reports.title")} />
-      <div className="p-4 md:p-6">
-        <Suspense fallback={<DashboardSkeleton />}>
-          <Reports searchParams={searchParams} />
-        </Suspense>
-      </div>
-    </>
+    <DashboardShell title={t("dashboard.reports.title")}>
+      <Reports searchParams={searchParams} />
+    </DashboardShell>
   );
 }

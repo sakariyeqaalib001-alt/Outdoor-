@@ -1,12 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { Suspense } from "react";
-import { AppHeader } from "@/components/layout/app-header";
-import { CategoryBars, DonutChart } from "@/components/dashboard/charts";
-import { DashboardDenied, DashboardError, DashboardFrame, loadDashboard, type Search } from "@/components/dashboard/frame";
-import { formatCount, Insight, Section } from "@/components/dashboard/parts";
-import { DashboardSkeleton } from "@/components/dashboard/skeleton";
-import { Card } from "@/components/ui/card";
+import { CalendarDays, DollarSign, Router } from "lucide-react";
+import { CategoryBars } from "@/components/dashboard/charts";
+import { DashboardDenied, DashboardError, DashboardFrame, DashboardShell, loadDashboard, type Search } from "@/components/dashboard/frame";
+import { Composition, FigureList, InsightRow, Panel, PanelLink } from "@/components/dashboard/overview";
+import { formatCount } from "@/components/dashboard/parts";
 import { palette, productColors } from "@/lib/brand";
 import { formatMonthLabel } from "@/lib/dates";
 import { filterQuery, monthKey, percent, PRODUCT_ORDER, type Totals } from "@/lib/dashboard";
@@ -54,9 +51,12 @@ async function Technology({ searchParams }: { searchParams: Search }) {
   const topMonth = top((p) => p.month.units);
   const chart = (pick: (p: ProductRow) => number) => products.map((p) => ({ label: p.code, value: pick(p), color: p.color }));
 
+  const noSales = t("dashboard.noSalesYet");
+  const mixTotal = products.reduce((s, p) => s + p.overall.units, 0);
+
   return (
-    <DashboardFrame view="/dashboard/technology" loaded={loaded} description={t("dashboard.technology.description")}>
-      <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-4">
+    <DashboardFrame view="/dashboard/technology" loaded={loaded} description={t("dashboard.technology.description")} eligibleChip>
+      <div className="grid gap-3 md:grid-cols-2 md:gap-3.5 xl:gap-4 2xl:grid-cols-4">
         {products.map((p) => (
           <ProductCard
             key={p.id}
@@ -68,47 +68,69 @@ async function Technology({ searchParams }: { searchParams: Search }) {
         ))}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Section title={t("dashboard.technology.unitsTitle")} description={t("dashboard.technology.overallBody")}>
-          <CategoryBars data={chart((p) => p.overall.units)} label={t("dashboard.technology.unitsTitle")} />
-        </Section>
-        <Section title={t("dashboard.technology.revenueTitle")} description={t("dashboard.technology.overallBody")}>
-          <CategoryBars data={chart((p) => p.overall.revenue)} kind="usd" label={t("dashboard.technology.revenueTitle")} />
-        </Section>
-        <Section title={t("dashboard.technology.monthUnitsTitle")} description={monthName}>
-          <CategoryBars data={chart((p) => p.month.units)} label={t("dashboard.technology.monthUnitsTitle")} />
-        </Section>
-        <Section title={t("dashboard.technology.monthRevenueTitle")} description={monthName}>
-          <CategoryBars data={chart((p) => p.month.revenue)} kind="usd" label={t("dashboard.technology.monthRevenueTitle")} />
-        </Section>
+      <div className="grid gap-3 md:gap-3.5 lg:grid-cols-2 xl:gap-4">
+        <Panel title={t("dashboard.technology.unitsTitle")} description={t("dashboard.technology.overallBody")}>
+          <CategoryBars data={chart((p) => p.overall.units)} valueLabel={t("dashboard.kpi.sales")} label={t("dashboard.technology.unitsTitle")} emptyText={noSales} />
+        </Panel>
+        <Panel title={t("dashboard.technology.revenueTitle")} description={t("dashboard.technology.overallBody")}>
+          <CategoryBars data={chart((p) => p.overall.revenue)} kind="usd" valueLabel={t("dashboard.kpi.revenue")} label={t("dashboard.technology.revenueTitle")} emptyText={noSales} />
+        </Panel>
+        <Panel title={t("dashboard.technology.monthUnitsTitle")} description={monthName}>
+          <CategoryBars data={chart((p) => p.month.units)} valueLabel={t("dashboard.kpi.sales")} label={t("dashboard.technology.monthUnitsTitle")} emptyText={noSales} />
+        </Panel>
+        <Panel title={t("dashboard.technology.monthRevenueTitle")} description={monthName}>
+          <CategoryBars data={chart((p) => p.month.revenue)} kind="usd" valueLabel={t("dashboard.kpi.revenue")} label={t("dashboard.technology.monthRevenueTitle")} emptyText={noSales} />
+        </Panel>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-        <Section title={t("dashboard.technology.mixTitle")} description={t("dashboard.technology.mixBody")}>
-          <DonutChart data={chart((p) => p.overall.units)} center={formatCount(overall.units)} centerLabel={t("dashboard.technology.units")} label={t("dashboard.technology.mixTitle")} />
-        </Section>
-        <Section title={t("dashboard.technology.insightsTitle")} description={t("dashboard.technology.insightsBody")}>
-          <div className="grid gap-5">
-            <Insight
+      <div className="grid gap-3 md:gap-3.5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] xl:gap-4">
+        <Panel title={t("dashboard.technology.mixTitle")} description={t("dashboard.technology.mixBody")}>
+          <Composition
+            layout="row"
+            segments={products.map((p) => ({
+              label: p.code,
+              value: p.overall.units,
+              display: formatCount(p.overall.units),
+              pct: percent(p.overall.units, mixTotal),
+              color: p.color,
+            }))}
+            total={formatCount(overall.units)}
+            totalLabel={t("dashboard.technology.units")}
+            label={t("dashboard.technology.mixTitle")}
+          />
+        </Panel>
+        <Panel className="gap-2" title={t("dashboard.technology.insightsTitle")} description={t("dashboard.technology.insightsBody")}>
+          <div className="flex flex-col [&>*:last-child]:border-b-0">
+            <InsightRow
+              icon={Router}
               label={t("dashboard.technology.highestUnits")}
               value={topUnits && topUnits.overall.units ? topUnits.code : "—"}
-              note={topUnits && topUnits.overall.units ? t("dashboard.technology.shareNote", { pct: percent(topUnits.overall.units, overall.units) ?? 0 }) : t("dashboard.noSalesYet")}
-              color={topUnits?.color ?? palette.gray300}
+              note={topUnits && topUnits.overall.units ? t("dashboard.technology.shareNote", { pct: percent(topUnits.overall.units, overall.units) ?? 0 }) : noSales}
+              empty={!(topUnits && topUnits.overall.units)}
+              swatch={topUnits?.color}
             />
-            <Insight
+            <InsightRow
+              icon={DollarSign}
               label={t("dashboard.technology.highestRevenue")}
               value={topRevenue && topRevenue.overall.revenue ? topRevenue.code : "—"}
-              note={topRevenue && topRevenue.overall.revenue ? formatUSD(topRevenue.overall.revenue) : t("dashboard.noSalesYet")}
-              color={topRevenue?.color ?? palette.gray300}
+              note={topRevenue && topRevenue.overall.revenue ? formatUSD(topRevenue.overall.revenue) : noSales}
+              empty={!(topRevenue && topRevenue.overall.revenue)}
+              swatch={topRevenue?.color}
             />
-            <Insight
+            <InsightRow
+              icon={CalendarDays}
               label={t("dashboard.technology.topMonth", { month: monthName })}
               value={topMonth && topMonth.month.units ? topMonth.code : "—"}
-              note={topMonth && topMonth.month.units ? t("dashboard.technology.monthNote", { n: formatCount(topMonth.month.units), pct: percent(topMonth.month.units, month.units) ?? 0 }) : t("dashboard.noSalesYet")}
-              color={topMonth?.color ?? palette.gray300}
+              note={
+                topMonth && topMonth.month.units
+                  ? t("dashboard.technology.monthNote", { n: formatCount(topMonth.month.units), pct: percent(topMonth.month.units, month.units) ?? 0 })
+                  : noSales
+              }
+              empty={!(topMonth && topMonth.month.units)}
+              swatch={topMonth?.color}
             />
           </div>
-        </Section>
+        </Panel>
       </div>
     </DashboardFrame>
   );
@@ -116,49 +138,47 @@ async function Technology({ searchParams }: { searchParams: Search }) {
 
 /** One product: overall units and revenue on top, this month below (owner's Part Two A–D). */
 function ProductCard({ product: p, share, showPeriod, href }: { product: ProductRow; share: number | null; showPeriod: boolean; href: string }) {
-  const cell = (label: string, value: string, big = false) => (
-    <div>
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className={big ? "text-2xl font-semibold text-foreground tabular-nums" : "text-base font-semibold tabular-nums"}>{value}</p>
-    </div>
-  );
   return (
-    <Card className="gap-3 p-4 ring-border">
-      <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-2 text-base font-semibold text-foreground">
-          <span className="size-2.5 rounded-full" style={{ backgroundColor: p.color }} aria-hidden="true" />
-          {p.code}
-        </span>
-        <span className="text-xs font-semibold text-muted-foreground">{t("dashboard.technology.shareOfUnits", { pct: share ?? 0 })}</span>
-      </div>
-      <div className="grid grid-cols-2 gap-4">
-        {cell(t("dashboard.technology.overallUnits"), formatCount(p.overall.units), true)}
-        {cell(t("dashboard.technology.overallRevenue"), formatUSD(p.overall.revenue), true)}
-      </div>
-      <div className="grid grid-cols-2 gap-4 border-t border-border pt-3">
-        {cell(t("dashboard.technology.monthUnits"), formatCount(p.month.units))}
-        {cell(t("dashboard.technology.monthRevenue"), formatUSD(p.month.revenue))}
-      </div>
+    <Panel
+      className="gap-4"
+      marker={p.color}
+      title={p.code}
+      description={t("dashboard.technology.shareOfUnits", { pct: share ?? 0 })}
+      action={<PanelLink href={href}>{t("dashboard.viewSales")}</PanelLink>}
+    >
+      <FigureList
+        className="grid-cols-2"
+        items={[
+          [t("dashboard.technology.overallUnits"), formatCount(p.overall.units)],
+          [t("dashboard.technology.overallRevenue"), formatUSD(p.overall.revenue)],
+        ]}
+      />
+      <FigureList
+        size="md"
+        className="grid-cols-2 border-t border-border/60 pt-3.5"
+        items={[
+          [t("dashboard.technology.monthUnits"), formatCount(p.month.units)],
+          [t("dashboard.technology.monthRevenue"), formatUSD(p.month.revenue)],
+        ]}
+      />
       {showPeriod ? (
-        <div className="grid grid-cols-2 gap-4 border-t border-border pt-3">
-          {cell(t("dashboard.technology.periodUnits"), formatCount(p.period.units))}
-          {cell(t("dashboard.technology.periodRevenue"), formatUSD(p.period.revenue))}
-        </div>
+        <FigureList
+          size="md"
+          className="grid-cols-2 border-t border-border/60 pt-3.5"
+          items={[
+            [t("dashboard.technology.periodUnits"), formatCount(p.period.units)],
+            [t("dashboard.technology.periodRevenue"), formatUSD(p.period.revenue)],
+          ]}
+        />
       ) : null}
-      <Link href={href} className="text-sm font-semibold text-brand-link hover:underline">{t("dashboard.viewSales")}</Link>
-    </Card>
+    </Panel>
   );
 }
 
 export default function TechnologyPage({ searchParams }: { searchParams: Search }) {
   return (
-    <>
-      <AppHeader title={t("dashboard.technology.title")} />
-      <div className="p-4 md:p-6">
-        <Suspense fallback={<DashboardSkeleton />}>
-          <Technology searchParams={searchParams} />
-        </Suspense>
-      </div>
-    </>
+    <DashboardShell title={t("dashboard.technology.title")}>
+      <Technology searchParams={searchParams} />
+    </DashboardShell>
   );
 }

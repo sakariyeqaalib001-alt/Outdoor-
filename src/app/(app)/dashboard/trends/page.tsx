@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import { AppHeader } from "@/components/layout/app-header";
 import { BarsChart, TrendChart, type Point } from "@/components/dashboard/charts";
-import { DashboardDenied, DashboardError, DashboardFrame, loadDashboard, type Search } from "@/components/dashboard/frame";
-import { formatCount, Section } from "@/components/dashboard/parts";
-import { DashboardSkeleton } from "@/components/dashboard/skeleton";
+import { DashboardDenied, DashboardError, DashboardFrame, DashboardShell, loadDashboard, type Search } from "@/components/dashboard/frame";
+import { Legend, Legends, Panel } from "@/components/dashboard/overview";
+import { formatCount } from "@/components/dashboard/parts";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cityColors, palette, productColors, segmentColors } from "@/lib/brand";
 import { formatMonthLabel } from "@/lib/dates";
@@ -48,41 +46,45 @@ async function Trends({ searchParams }: { searchParams: Search }) {
   const cities = options.cities.filter((c) => (ctx.scope === "all" && !filters.city_id) || cityIds.has(c.id) || c.id === filters.city_id);
   const byCity: Point[] = months.map((m) => ({ label: short(m), ...Object.fromEntries(cities.map((c) => [c.id, at("city", c.id, m)?.units ?? 0])) }));
 
+  const noSales = t("dashboard.noSalesYet");
+  const mixSeries = [
+    { key: "new", label: t("dashboard.kpi.new"), color: segmentColors.new },
+    { key: "retention", label: t("dashboard.kpi.retention"), color: segmentColors.retention },
+  ];
+  const productSeries = products.map((p) => ({ key: p.name, label: p.name, color: productColors[p.name] ?? palette.gray500 }));
+  const citySeries = cities.map((c, i) => ({ key: c.id, label: c.name, color: cityColors[i % cityColors.length] }));
+
   return (
-    <DashboardFrame view="/dashboard/trends" loaded={loaded} description={t("dashboard.trends.description")}>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Section title={t("dashboard.trends.salesTitle")} description={t("dashboard.trends.monthsBody", { n: MONTHS })}>
-          <TrendChart data={totals} series={[{ key: "units", label: t("dashboard.kpi.sales"), color: palette.green700 }]} label={t("dashboard.trends.salesTitle")} />
-        </Section>
-        <Section title={t("dashboard.trends.revenueTitle")} description={t("dashboard.trends.monthsBody", { n: MONTHS })}>
-          <TrendChart data={totals} kind="usd" series={[{ key: "revenue", label: t("dashboard.kpi.revenue"), color: palette.green500 }]} label={t("dashboard.trends.revenueTitle")} />
-        </Section>
-        <Section title={t("dashboard.trends.mixTitle")} description={t("dashboard.trends.mixBody")}>
-          <BarsChart
-            data={totals}
-            stacked
-            series={[
-              { key: "new", label: t("dashboard.kpi.new"), color: segmentColors.new },
-              { key: "retention", label: t("dashboard.kpi.retention"), color: segmentColors.retention },
-            ]}
-            label={t("dashboard.trends.mixTitle")}
-          />
-        </Section>
-        <Section title={t("dashboard.trends.productTitle")} description={t("dashboard.trends.productBody")}>
-          <TrendChart
-            data={byProduct}
-            series={products.map((p) => ({ key: p.name, label: p.name, color: productColors[p.name] ?? palette.gray500 }))}
-            label={t("dashboard.trends.productTitle")}
-          />
-        </Section>
+    <DashboardFrame view="/dashboard/trends" loaded={loaded} description={t("dashboard.trends.description")} eligibleChip>
+      <div className="grid gap-3 md:gap-3.5 lg:grid-cols-2 xl:gap-4">
+        <Panel
+          title={t("dashboard.trends.salesTitle")}
+          description={t("dashboard.trends.monthsBody", { n: MONTHS })}
+          action={<Legend label={t("dashboard.kpi.sales")} color={palette.green700} />}
+        >
+          <TrendChart data={totals} series={[{ key: "units", label: t("dashboard.kpi.sales"), color: palette.green700 }]} label={t("dashboard.trends.salesTitle")} emptyText={noSales} />
+        </Panel>
+        <Panel
+          title={t("dashboard.trends.revenueTitle")}
+          description={t("dashboard.trends.monthsBody", { n: MONTHS })}
+          action={<Legend label={t("dashboard.kpi.revenue")} color={palette.green500} />}
+        >
+          <TrendChart data={totals} kind="usd" series={[{ key: "revenue", label: t("dashboard.kpi.revenue"), color: palette.green500 }]} label={t("dashboard.trends.revenueTitle")} emptyText={noSales} />
+        </Panel>
+        <Panel title={t("dashboard.trends.mixTitle")} description={t("dashboard.trends.mixBody")} action={<Legends items={mixSeries} />}>
+          <BarsChart data={totals} stacked series={mixSeries} label={t("dashboard.trends.mixTitle")} legend={false} emptyText={noSales} />
+        </Panel>
+        <Panel title={t("dashboard.trends.productTitle")} description={t("dashboard.trends.productBody")} action={<Legends items={productSeries} />}>
+          <TrendChart data={byProduct} series={productSeries} label={t("dashboard.trends.productTitle")} legend={false} emptyText={noSales} />
+        </Panel>
         {cities.length > 1 ? (
-          <Section title={t("dashboard.trends.cityTitle")} description={t("dashboard.trends.cityBody")} className="lg:col-span-2">
-            <TrendChart data={byCity} series={cities.map((c, i) => ({ key: c.id, label: c.name, color: cityColors[i % cityColors.length] }))} label={t("dashboard.trends.cityTitle")} />
-          </Section>
+          <Panel title={t("dashboard.trends.cityTitle")} description={t("dashboard.trends.cityBody")} action={<Legends items={citySeries} />} className="lg:col-span-2">
+            <TrendChart data={byCity} series={citySeries} label={t("dashboard.trends.cityTitle")} legend={false} emptyText={noSales} />
+          </Panel>
         ) : null}
       </div>
 
-      <Section title={t("dashboard.trends.tableTitle")} description={t("dashboard.trends.tableBody")}>
+      <Panel title={t("dashboard.trends.tableTitle")} description={t("dashboard.trends.tableBody")}>
         <Table>
           <TableHeader>
             <TableRow>
@@ -114,20 +116,15 @@ async function Trends({ searchParams }: { searchParams: Search }) {
             })}
           </TableBody>
         </Table>
-      </Section>
+      </Panel>
     </DashboardFrame>
   );
 }
 
 export default function TrendsPage({ searchParams }: { searchParams: Search }) {
   return (
-    <>
-      <AppHeader title={t("dashboard.trends.title")} />
-      <div className="p-4 md:p-6">
-        <Suspense fallback={<DashboardSkeleton />}>
-          <Trends searchParams={searchParams} />
-        </Suspense>
-      </div>
-    </>
+    <DashboardShell title={t("dashboard.trends.title")}>
+      <Trends searchParams={searchParams} />
+    </DashboardShell>
   );
 }

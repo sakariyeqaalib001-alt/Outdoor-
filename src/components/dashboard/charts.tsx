@@ -15,6 +15,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { BarChart3 } from "lucide-react";
 import { chartAxis, chartGrid, palette } from "@/lib/brand";
 
 /**
@@ -30,25 +31,74 @@ const units = new Intl.NumberFormat("en-US");
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const format = (kind: ValueKind) => (v: number) => (kind === "usd" ? usd.format(v) : units.format(v));
 
+/** Dark hover box, as on the Sales Overview month bars (redesign R3). */
 const tooltipStyle = {
-  contentStyle: { borderRadius: 10, border: `1px solid ${palette.gray200}`, fontSize: 12, boxShadow: "0 4px 12px rgb(41 48 51 / 0.08)" },
-  labelStyle: { color: palette.gray900, fontWeight: 600 },
+  contentStyle: {
+    backgroundColor: palette.gray900,
+    border: "none",
+    borderRadius: 8,
+    padding: "7px 10px",
+    fontSize: 12.5,
+    boxShadow: "0 6px 16px rgb(41 48 51 / 0.25)",
+  },
+  labelStyle: { color: palette.gray200, fontSize: 11.5, marginBottom: 2 },
+  itemStyle: { color: "#FFFFFF", fontWeight: 600, paddingTop: 1, paddingBottom: 1 },
 };
-const axis = { stroke: chartAxis, fontSize: 12, tickLine: false, axisLine: false } as const;
+const axis = { stroke: chartAxis, fontSize: 11.5, tickLine: false, axisLine: false } as const;
+const barCursor = { fill: palette.green700, fillOpacity: 0.06 };
+const legendProps = {
+  iconType: "square" as const,
+  iconSize: 10,
+  wrapperStyle: { fontSize: 12.5, paddingTop: 6 },
+  formatter: (value: string) => <span style={{ color: palette.gray700 }}>{value}</span>,
+};
+
+/** Shown over a chart whose figures are all zero, when the page passes a message. */
+function EmptyOverlay({ text }: { text: string }) {
+  return (
+    <div className="pointer-events-none absolute inset-0 z-[4] flex items-center justify-center">
+      <span className="flex items-center gap-2 rounded-[10px] border border-dashed border-border bg-card px-3.5 py-2.5 text-[13px] text-muted-foreground">
+        <BarChart3 aria-hidden="true" className="size-4 stroke-[1.9] text-primary" />
+        {text}
+      </span>
+    </div>
+  );
+}
+
+const allZero = (data: Point[], keys: string[]) => data.every((d) => keys.every((k) => !Number(d[k] ?? 0)));
 
 /** Line chart over months (one or more series). */
-export function TrendChart({ data, series, kind = "units", height = 260, label }: { data: Point[]; series: Series[]; kind?: ValueKind; height?: number; label: string }) {
+export function TrendChart({
+  data,
+  series,
+  kind = "units",
+  height = 260,
+  label,
+  legend = true,
+  emptyText,
+}: {
+  data: Point[];
+  series: Series[];
+  kind?: ValueKind;
+  height?: number;
+  label: string;
+  /** false when the page shows the legend in the panel header. */
+  legend?: boolean;
+  emptyText?: string;
+}) {
+  const empty = emptyText !== undefined && allZero(data, series.map((s) => s.key));
   return (
-    <div role="img" aria-label={label} style={{ height }} className="w-full">
+    <div role="img" aria-label={label} style={{ height }} className="relative w-full">
+      {empty ? <EmptyOverlay text={emptyText} /> : null}
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
           <CartesianGrid stroke={chartGrid} vertical={false} />
           <XAxis dataKey="label" {...axis} />
           <YAxis {...axis} width={kind === "usd" ? 64 : 40} allowDecimals={false} tickFormatter={format(kind)} />
-          <Tooltip {...tooltipStyle} formatter={(v) => format(kind)(Number(v))} />
-          {series.length > 1 ? <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} /> : null}
+          <Tooltip {...tooltipStyle} cursor={{ stroke: palette.gray300, strokeDasharray: "3 3" }} formatter={(v) => format(kind)(Number(v))} />
+          {legend && series.length > 1 ? <Legend {...legendProps} /> : null}
           {series.map((s) => (
-            <Line key={s.key} type="monotone" dataKey={s.key} name={s.label} stroke={s.color} strokeWidth={2.5} dot={{ r: 3, fill: s.color }} activeDot={{ r: 5 }} />
+            <Line key={s.key} type="monotone" dataKey={s.key} name={s.label} stroke={s.color} strokeWidth={2.5} dot={{ r: 3, fill: s.color, strokeWidth: 0 }} activeDot={{ r: 5, strokeWidth: 2, stroke: "#FFFFFF" }} />
           ))}
         </LineChart>
       </ResponsiveContainer>
@@ -64,6 +114,8 @@ export function BarsChart({
   stacked = false,
   height = 260,
   label,
+  legend = true,
+  emptyText,
 }: {
   data: Point[];
   series: Series[];
@@ -71,16 +123,21 @@ export function BarsChart({
   stacked?: boolean;
   height?: number;
   label: string;
+  /** false when the page shows the legend in the panel header. */
+  legend?: boolean;
+  emptyText?: string;
 }) {
+  const empty = emptyText !== undefined && allZero(data, series.map((s) => s.key));
   return (
-    <div role="img" aria-label={label} style={{ height }} className="w-full">
+    <div role="img" aria-label={label} style={{ height }} className="relative w-full">
+      {empty ? <EmptyOverlay text={emptyText} /> : null}
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
           <CartesianGrid stroke={chartGrid} vertical={false} />
           <XAxis dataKey="label" {...axis} />
           <YAxis {...axis} width={kind === "usd" ? 64 : 40} allowDecimals={false} tickFormatter={format(kind)} />
-          <Tooltip {...tooltipStyle} cursor={{ fill: palette.gray100 }} formatter={(v) => format(kind)(Number(v))} />
-          {series.length > 1 ? <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} /> : null}
+          <Tooltip {...tooltipStyle} cursor={barCursor} formatter={(v) => format(kind)(Number(v))} />
+          {legend && series.length > 1 ? <Legend {...legendProps} /> : null}
           {series.map((s, i) => (
             <Bar
               key={s.key}
@@ -89,7 +146,7 @@ export function BarsChart({
               fill={s.color}
               stackId={stacked ? "a" : undefined}
               radius={stacked ? (i === series.length - 1 ? [4, 4, 0, 0] : 0) : [4, 4, 0, 0]}
-              maxBarSize={48}
+              maxBarSize={36}
             />
           ))}
         </BarChart>
@@ -99,16 +156,33 @@ export function BarsChart({
 }
 
 /** One bar per category, each in its own colour (e.g. units by product). */
-export function CategoryBars({ data, kind = "units", height = 240, label }: { data: { label: string; value: number; color: string }[]; kind?: ValueKind; height?: number; label: string }) {
+export function CategoryBars({
+  data,
+  kind = "units",
+  height = 240,
+  label,
+  valueLabel,
+  emptyText,
+}: {
+  data: { label: string; value: number; color: string }[];
+  kind?: ValueKind;
+  height?: number;
+  label: string;
+  /** Name shown in the hover box (e.g. "Sales"). */
+  valueLabel?: string;
+  emptyText?: string;
+}) {
+  const empty = emptyText !== undefined && data.every((d) => !d.value);
   return (
-    <div role="img" aria-label={label} style={{ height }} className="w-full">
+    <div role="img" aria-label={label} style={{ height }} className="relative w-full">
+      {empty ? <EmptyOverlay text={emptyText} /> : null}
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
           <CartesianGrid stroke={chartGrid} vertical={false} />
           <XAxis dataKey="label" {...axis} />
           <YAxis {...axis} width={kind === "usd" ? 64 : 40} allowDecimals={false} tickFormatter={format(kind)} />
-          <Tooltip {...tooltipStyle} cursor={{ fill: palette.gray100 }} formatter={(v) => format(kind)(Number(v))} />
-          <Bar dataKey="value" radius={[4, 4, 0, 0]} maxBarSize={56}>
+          <Tooltip {...tooltipStyle} cursor={barCursor} formatter={(v) => format(kind)(Number(v))} />
+          <Bar dataKey="value" name={valueLabel} radius={[4, 4, 0, 0]} maxBarSize={44}>
             {data.map((d) => (
               <Cell key={d.label} fill={d.color} />
             ))}

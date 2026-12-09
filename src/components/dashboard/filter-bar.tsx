@@ -15,7 +15,8 @@ const PILL =
 
 /**
  * One filter as a compact "Label  Value ⌄" button. The real <select> sits invisibly on top, so it keeps the
- * same name, value and change handling as before (and the phone's own picker opens).
+ * same name, value and change handling as before (and the phone's own picker opens). On computers its list is
+ * styled like the app's menus through `.pill-select` in globals.css.
  */
 function PillSelect({
   id,
@@ -41,7 +42,7 @@ function PillSelect({
           setChanged(e.target.value !== blank);
           onChange?.(e);
         }}
-        className="absolute inset-0 size-full cursor-pointer appearance-none text-base opacity-0"
+        className="pill-select absolute inset-0 size-full cursor-pointer appearance-none text-base opacity-0"
       >
         {children}
       </select>

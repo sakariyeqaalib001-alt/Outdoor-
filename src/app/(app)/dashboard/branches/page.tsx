@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { Building2, MapPin, ShoppingBag, Target } from "lucide-react";
-import { AppHeader } from "@/components/layout/app-header";
 import { BarsChart } from "@/components/dashboard/charts";
-import { DashboardDenied, DashboardError, DashboardFrame, loadDashboard, type Search } from "@/components/dashboard/frame";
-import { BandBadge, Empty, formatCount, KpiCard, Section, TargetBar } from "@/components/dashboard/parts";
-import { DashboardSkeleton } from "@/components/dashboard/skeleton";
+import { DashboardDenied, DashboardError, DashboardFrame, DashboardShell, loadDashboard, type Search } from "@/components/dashboard/frame";
+import { FigureList, Legends, OverviewKpi, Panel, PanelLink } from "@/components/dashboard/overview";
+import { BandBadge, Empty, formatCount, TargetBar } from "@/components/dashboard/parts";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { palette } from "@/lib/brand";
 import { formatMonthLabel } from "@/lib/dates";
@@ -88,15 +86,29 @@ async function Branches({ searchParams }: { searchParams: Search }) {
   const withCity = (f: Filters, cityId: string) => `/dashboard/sales${filterQuery({ ...f, city_id: cityId }, { bucket: "month" })}`;
 
   return (
-    <DashboardFrame view="/dashboard/branches" loaded={loaded} description={t("dashboard.branches.description")}>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard icon={MapPin} label={t("dashboard.branches.cities")} value={formatCount(cities.length)} note={cities.map((c) => c.name).join(" · ")} basis={null} />
-        <KpiCard icon={Building2} label={t("dashboard.branches.branches")} value={formatCount(branches.length)} note={t("dashboard.branches.branchesNote", { n: branches.filter((b) => b.month.units > 0).length })} basis={null} />
-        <KpiCard icon={ShoppingBag} label={t("dashboard.kpi.monthSales")} value={formatCount(month.units)} note={`${monthName} · ${formatUSD(month.revenue)}`} href={`/dashboard/sales${filterQuery(filters, { bucket: "month" })}`} />
-        <KpiCard
+    <DashboardFrame view="/dashboard/branches" loaded={loaded} description={t("dashboard.branches.description")} eligibleChip>
+      <div className="grid grid-cols-2 gap-3 md:gap-3.5 xl:grid-cols-4 xl:gap-4">
+        <OverviewKpi icon={MapPin} label={t("dashboard.branches.cities")} value={formatCount(cities.length)} zero={!cities.length} note={cities.map((c) => c.name).join(" · ")} />
+        <OverviewKpi
+          icon={Building2}
+          label={t("dashboard.branches.branches")}
+          value={formatCount(branches.length)}
+          zero={!branches.length}
+          note={t("dashboard.branches.branchesNote", { n: branches.filter((b) => b.month.units > 0).length })}
+        />
+        <OverviewKpi
+          icon={ShoppingBag}
+          label={t("dashboard.kpi.monthSales")}
+          value={formatCount(month.units)}
+          zero={!month.units}
+          note={`${monthName} · ${formatUSD(month.revenue)}`}
+          href={`/dashboard/sales${filterQuery(filters, { bucket: "month" })}`}
+        />
+        <OverviewKpi
           icon={Target}
           label={t("dashboard.branches.targetAchieved")}
           value={totalPct === null ? "—" : `${totalPct}%`}
+          zero={!totalPct}
           note={targetApplies ? t("dashboard.overview.targetNote", { actual: formatCount(totalActual), target: formatCount(totalTarget) }) : t("dashboard.target.notApplicable")}
         />
       </div>
@@ -104,7 +116,7 @@ async function Branches({ searchParams }: { searchParams: Search }) {
       {cities.length === 0 ? (
         <Empty text={t("dashboard.noData")} />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-3 md:gap-3.5 lg:grid-cols-2 xl:gap-4">
           {cities.map((c) => (
             <CityCard key={c.id} city={c} monthName={monthName} pace={pace.pct} targetApplies={targetApplies} href={withCity(filters, c.id)} targetUnits={ctx.target_units} />
           ))}
@@ -112,8 +124,19 @@ async function Branches({ searchParams }: { searchParams: Search }) {
       )}
 
       {cities.length > 1 ? (
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Section title={t("dashboard.branches.comparisonTitle")} description={t("dashboard.branches.comparisonBody", { month: monthName })}>
+        <div className="grid gap-3 md:gap-3.5 lg:grid-cols-2 xl:gap-4">
+          <Panel
+            title={t("dashboard.branches.comparisonTitle")}
+            description={t("dashboard.branches.comparisonBody", { month: monthName })}
+            action={
+              <Legends
+                items={[
+                  { label: t("dashboard.target.actual"), color: palette.green700 },
+                  ...(targetApplies ? [{ label: t("dashboard.target.target"), color: palette.gray300 }] : []),
+                ]}
+              />
+            }
+          >
             <BarsChart
               data={cities.map((c) => ({ label: c.name, actual: c.month.units, target: c.target }))}
               series={[
@@ -121,29 +144,31 @@ async function Branches({ searchParams }: { searchParams: Search }) {
                 ...(targetApplies ? [{ key: "target", label: t("dashboard.target.target"), color: palette.gray300 }] : []),
               ]}
               label={t("dashboard.branches.comparisonTitle")}
+              legend={false}
+              emptyText={t("dashboard.noSalesYet")}
             />
-          </Section>
-          <Section title={t("dashboard.branches.rankingTitle")} description={t("dashboard.branches.rankingBody")}>
+          </Panel>
+          <Panel title={t("dashboard.branches.rankingTitle")} description={t("dashboard.branches.rankingBody")}>
             {targetApplies ? (
-              <ol className="grid gap-4">
+              <ol className="flex flex-col">
                 {[...cities].sort((a, b) => (b.pct ?? -1) - (a.pct ?? -1)).map((c, i) => (
-                  <li key={c.id} className="grid grid-cols-[1.5rem_6rem_1fr_3.5rem] items-center gap-3 text-sm">
-                    <span className="font-semibold text-muted-foreground tabular-nums">{i + 1}</span>
+                  <li key={c.id} className="grid grid-cols-[1.75rem_6rem_1fr_3.5rem] items-center gap-3 border-b border-border/60 py-3 text-[13.5px] first:pt-0">
+                    <span className="flex size-6 items-center justify-center rounded-md bg-muted text-xs font-semibold text-muted-foreground tabular-nums">{i + 1}</span>
                     <span className="truncate font-semibold">{c.name}</span>
-                    <TargetBar pct={c.pct} band={c.band} pace={pace.pct} label={`${c.name}: ${c.pct ?? 0}%`} />
-                    <span className="text-right font-semibold text-foreground tabular-nums">{c.pct === null ? "—" : `${c.pct}%`}</span>
+                    <TargetBar pct={c.pct} band={c.band} pace={pace.pct} label={`${c.name}: ${c.pct ?? 0}%`} className="h-2 rounded" />
+                    <span className="text-right text-[15px] font-semibold text-foreground tabular-nums">{c.pct === null ? "—" : `${c.pct}%`}</span>
                   </li>
                 ))}
               </ol>
             ) : (
               <Empty text={t("dashboard.target.notApplicable")} />
             )}
-            <p className="text-xs text-muted-foreground">{t("dashboard.target.paceLegend", { day: pace.day, days: pace.days })}</p>
-          </Section>
+            <p className="mt-auto text-[12.5px] text-muted-foreground">{t("dashboard.target.paceLegend", { day: pace.day, days: pace.days })}</p>
+          </Panel>
         </div>
       ) : null}
 
-      <Section title={t("dashboard.branches.branchTitle")} description={t("dashboard.branches.branchBody")}>
+      <Panel title={t("dashboard.branches.branchTitle")} description={t("dashboard.branches.branchBody")}>
         {branches.length === 0 ? (
           <Empty text={t("dashboard.noData")} />
         ) : (
@@ -167,7 +192,7 @@ async function Branches({ searchParams }: { searchParams: Search }) {
                 <TableRow key={b.id}>
                   <TableCell className="text-muted-foreground tabular-nums">{i + 1}</TableCell>
                   <TableCell className="font-semibold">
-                    <Link href={`/dashboard/branches${filterQuery({ ...filters, branch_id: b.id })}`} className="text-brand-link hover:underline">{b.name}</Link>
+                    <Link href={`/dashboard/branches${filterQuery({ ...filters, branch_id: b.id })}`} className="text-brand-link underline-offset-4 hover:underline">{b.name}</Link>
                   </TableCell>
                   <TableCell>{b.city}</TableCell>
                   <TableCell className="text-right tabular-nums">{formatCount(b.overall.units)}</TableCell>
@@ -182,9 +207,9 @@ async function Branches({ searchParams }: { searchParams: Search }) {
             </TableBody>
           </Table>
         )}
-      </Section>
+      </Panel>
 
-      <Section
+      <Panel
         title={t("dashboard.branches.agentsTitle")}
         description={t("dashboard.branches.agentsBody", { month: agentMonth, target: ctx.target_units, baseline: ctx.baseline_units })}
       >
@@ -192,54 +217,54 @@ async function Branches({ searchParams }: { searchParams: Search }) {
           <Empty text={t("dashboard.noData")} />
         ) : (
           <>
-          <ul className="flex flex-wrap gap-x-6 gap-y-2" aria-label={t("dashboard.branches.bandCounts")}>
-            {(["met", "baseline", "under"] as const).map((band) => (
-              <li key={band} className="flex items-center gap-2 text-sm">
-                <BandBadge band={band} />
-                <span className="font-semibold text-foreground tabular-nums">{agents.filter((a) => a.band === band).length}</span>
-              </li>
-            ))}
-          </ul>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-10">#</TableHead>
-                <TableHead>{t("dashboard.table.agent")}</TableHead>
-                <TableHead>{t("dashboard.table.team")}</TableHead>
-                <TableHead>{t("dashboard.table.city")}</TableHead>
-                <TableHead className="text-right">{t("dashboard.table.units")}</TableHead>
-                <TableHead className="text-right">{t("dashboard.target.target")}</TableHead>
-                <TableHead className="w-40">{t("dashboard.table.progress")}</TableHead>
-                <TableHead>{t("dashboard.table.band")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {agents.map((a, i) => (
-                <TableRow key={a.id}>
-                  <TableCell className="text-muted-foreground tabular-nums">{i + 1}</TableCell>
-                  <TableCell className="font-semibold">{a.name}</TableCell>
-                  <TableCell>{a.team ?? "—"}</TableCell>
-                  <TableCell>{cityName(a.cityId)}</TableCell>
-                  <TableCell className="text-right font-semibold tabular-nums">{formatCount(a.units)}</TableCell>
-                  <TableCell className="text-right tabular-nums">{a.target ?? "—"}</TableCell>
-                  <TableCell>
-                    {a.target ? (
-                      <div className="flex items-center gap-2">
-                        <TargetBar pct={a.pct} band={a.band} label={`${a.name}: ${a.pct ?? 0}%`} />
-                        <span className="w-10 text-right text-xs font-semibold tabular-nums">{a.pct ?? 0}%</span>
-                      </div>
-                    ) : (
-                      "—"
-                    )}
-                  </TableCell>
-                  <TableCell>{a.band ? <BandBadge band={a.band} /> : t("dashboard.target.noTarget")}</TableCell>
-                </TableRow>
+            <ul className="flex flex-wrap gap-2" aria-label={t("dashboard.branches.bandCounts")}>
+              {(["met", "baseline", "under"] as const).map((band) => (
+                <li key={band} className="flex h-8 items-center gap-2.5 rounded-lg border border-border bg-card px-3 text-sm">
+                  <BandBadge band={band} />
+                  <span className="font-semibold text-foreground tabular-nums">{agents.filter((a) => a.band === band).length}</span>
+                </li>
               ))}
-            </TableBody>
-          </Table>
+            </ul>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-10">#</TableHead>
+                  <TableHead>{t("dashboard.table.agent")}</TableHead>
+                  <TableHead>{t("dashboard.table.team")}</TableHead>
+                  <TableHead>{t("dashboard.table.city")}</TableHead>
+                  <TableHead className="text-right">{t("dashboard.table.units")}</TableHead>
+                  <TableHead className="text-right">{t("dashboard.target.target")}</TableHead>
+                  <TableHead className="w-44">{t("dashboard.table.progress")}</TableHead>
+                  <TableHead>{t("dashboard.table.band")}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {agents.map((a, i) => (
+                  <TableRow key={a.id}>
+                    <TableCell className="text-muted-foreground tabular-nums">{i + 1}</TableCell>
+                    <TableCell className="font-semibold">{a.name}</TableCell>
+                    <TableCell>{a.team ?? "—"}</TableCell>
+                    <TableCell>{cityName(a.cityId)}</TableCell>
+                    <TableCell className="text-right font-semibold tabular-nums">{formatCount(a.units)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{a.target ?? "—"}</TableCell>
+                    <TableCell>
+                      {a.target ? (
+                        <div className="flex items-center gap-2.5">
+                          <TargetBar pct={a.pct} band={a.band} label={`${a.name}: ${a.pct ?? 0}%`} className="h-2 rounded" />
+                          <span className="w-10 text-right text-xs font-semibold tabular-nums">{a.pct ?? 0}%</span>
+                        </div>
+                      ) : (
+                        "—"
+                      )}
+                    </TableCell>
+                    <TableCell>{a.band ? <BandBadge band={a.band} /> : t("dashboard.target.noTarget")}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           </>
         )}
-      </Section>
+      </Panel>
     </DashboardFrame>
   );
 }
@@ -256,50 +281,38 @@ function CityCard({ city, monthName, pace, targetApplies, href, targetUnits }: {
   ];
   const band = city.band;
   return (
-    <Section
+    <Panel
       title={city.name}
       description={t("dashboard.branches.cityBody", { month: monthName })}
-      action={<Link href={href} className="text-sm font-semibold text-brand-link hover:underline">{t("dashboard.viewSales")}</Link>}
+      action={<PanelLink href={href}>{t("dashboard.viewSales")}</PanelLink>}
     >
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
-        {cells.map(([k, v]) => (
-          <div key={k}>
-            <dt className="text-xs text-muted-foreground">{k}</dt>
-            <dd className="text-base font-semibold text-foreground tabular-nums">{v}</dd>
-          </div>
-        ))}
-      </dl>
-      <div className="grid gap-2 border-t border-border pt-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+      <FigureList items={cells} className="grid-cols-2 sm:grid-cols-3" />
+      <div className="flex flex-col gap-2 border-t border-border/60 pt-3.5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 text-[12.5px]">
           <span>
             <span className="text-muted-foreground">{t("dashboard.target.monthlyTarget")}: </span>
-            <span className="font-semibold tabular-nums">{targetApplies ? formatCount(city.target) : "—"}</span>
+            <span className="text-[13.5px] font-semibold tabular-nums">{targetApplies ? formatCount(city.target) : "—"}</span>
           </span>
           <span>
             <span className="text-muted-foreground">{t("dashboard.target.actual")}: </span>
-            <span className="font-semibold tabular-nums">{formatCount(city.month.units)}</span>
-            <span className="ml-2 font-semibold text-foreground tabular-nums">{city.pct === null ? "—" : `${city.pct}%`}</span>
+            <span className="text-[13.5px] font-semibold tabular-nums">{formatCount(city.month.units)}</span>
+            <span className="ml-2 text-[15px] font-semibold text-foreground tabular-nums">{city.pct === null ? "—" : `${city.pct}%`}</span>
           </span>
         </div>
-        <TargetBar pct={city.pct} band={band} pace={pace} label={`${city.name}: ${city.pct ?? 0}%`} />
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+        <TargetBar pct={city.pct} band={band} pace={pace} label={`${city.name}: ${city.pct ?? 0}%`} className="h-2 rounded" />
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[12.5px] text-muted-foreground">
           <span>{targetApplies ? t("dashboard.target.people", { n: city.people, units: targetUnits }) : t("dashboard.target.notApplicable")}</span>
           {band && targetApplies ? <BandBadge band={band} /> : null}
         </div>
       </div>
-    </Section>
+    </Panel>
   );
 }
 
 export default function BranchesPage({ searchParams }: { searchParams: Search }) {
   return (
-    <>
-      <AppHeader title={t("dashboard.branches.title")} />
-      <div className="p-4 md:p-6">
-        <Suspense fallback={<DashboardSkeleton />}>
-          <Branches searchParams={searchParams} />
-        </Suspense>
-      </div>
-    </>
+    <DashboardShell title={t("dashboard.branches.title")}>
+      <Branches searchParams={searchParams} />
+    </DashboardShell>
   );
 }

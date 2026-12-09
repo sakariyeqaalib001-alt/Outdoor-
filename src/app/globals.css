@@ -132,3 +132,50 @@
     text-transform: lowercase;
   }
 }
+
+/*
+ * Dashboard filter pills (redesign R3): the real <select> stays invisible on the pill, so its name, value and
+ * change handling are unchanged. Where the browser allows it, its list is drawn like the app's menus (white card,
+ * spacing, tick on the right) instead of the plain system list. Touch screens keep the phone's own picker.
+ */
+@supports (appearance: base-select) {
+  @media (hover: hover) and (pointer: fine) {
+    .pill-select,
+    .pill-select::picker(select) {
+      appearance: base-select;
+    }
+    .pill-select::picker(select) {
+      margin-block: 6px;
+      max-block-size: 320px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--popover);
+      padding: 4px;
+      box-shadow: 0 12px 32px rgb(41 48 51 / 0.16);
+    }
+    .pill-select option {
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 13.5px;
+      color: var(--popover-foreground);
+      cursor: pointer;
+    }
+    .pill-select option:hover,
+    .pill-select option:focus-visible {
+      background: var(--accent);
+      color: var(--accent-foreground);
+      outline: none;
+    }
+    .pill-select option:checked {
+      font-weight: 600;
+      color: var(--brand-link);
+    }
+    .pill-select option::checkmark {
+      order: 1;
+      margin-inline-start: auto;
+      padding-inline-start: 16px;
+      color: var(--primary);
+    }
+  }
+}

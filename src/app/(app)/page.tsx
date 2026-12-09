@@ -1,12 +1,9 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
-import { ArrowRight, BarChart3, CirclePause, DollarSign, Hourglass, Repeat, Router, Send, ShoppingBag, Store, UserPlus, Wallet } from "lucide-react";
-import { AppHeader } from "@/components/layout/app-header";
-import { DashboardDenied, DashboardError, DashboardFrame, loadDashboard, type Search } from "@/components/dashboard/frame";
-import { Composition, InsightRow, Legend, MonthBars, OverviewKpi, Panel, SplitStats, StatusCard, TargetProgress } from "@/components/dashboard/overview";
+import { BarChart3, CirclePause, DollarSign, Hourglass, Repeat, Router, Send, ShoppingBag, Store, UserPlus, Wallet } from "lucide-react";
+import { DashboardDenied, DashboardError, DashboardFrame, DashboardShell, loadDashboard, type Search } from "@/components/dashboard/frame";
+import { Composition, FigureList, InsightRow, Legend, MonthBars, OverviewKpi, Panel, PanelLink, SplitStats, StatusCard, TargetProgress } from "@/components/dashboard/overview";
 import { formatCount } from "@/components/dashboard/parts";
-import { DashboardSkeleton } from "@/components/dashboard/skeleton";
 import { bandColors, palette, segmentColors } from "@/lib/brand";
 import { formatMonthLabel } from "@/lib/dates";
 import { achievement, bandOfPercent, filterQuery, lastMonths, monthKey, percent, type Bucket, type Totals } from "@/lib/dashboard";
@@ -98,26 +95,17 @@ async function Overview({ searchParams }: { searchParams: Search }) {
         <Panel
           title={t("dashboard.overview.periodTitle")}
           description={t("dashboard.overview.periodBody")}
-          action={
-            <a href={link("period")} className="flex items-center gap-1 text-[13.5px] font-semibold text-brand-link underline-offset-4 hover:underline">
-              {t("dashboard.viewSales")}
-              <ArrowRight aria-hidden="true" className="size-3.5 stroke-2" />
-            </a>
-          }
+          action={<PanelLink href={link("period")}>{t("dashboard.viewSales")}</PanelLink>}
         >
-          <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
-            {[
+          <FigureList
+            className="grid-cols-2 gap-4 md:grid-cols-4"
+            items={[
               [t("dashboard.kpi.sales"), formatCount(period.units)],
               [t("dashboard.kpi.revenue"), formatUSD(period.revenue)],
               [t("dashboard.kpi.new"), formatCount(period.newUnits)],
               [t("dashboard.kpi.retention"), formatCount(period.retentionUnits)],
-            ].map(([k, v]) => (
-              <div key={k} className="flex flex-col gap-0.5">
-                <dt className="text-[13px] text-muted-foreground">{k}</dt>
-                <dd className="text-xl font-semibold text-foreground tabular-nums">{v}</dd>
-              </div>
-            ))}
-          </dl>
+            ]}
+          />
         </Panel>
       ) : null}
 
@@ -180,14 +168,8 @@ async function Overview({ searchParams }: { searchParams: Search }) {
 
 export default function DashboardPage({ searchParams }: { searchParams: Search }) {
   return (
-    <>
-      <AppHeader title={t("dashboard.overview.title")} titleInPageOnMobile />
-      <div className="flex flex-1 flex-col gap-4 px-4 pt-4 pb-7 md:px-6 md:pt-[18px] md:pb-8 xl:px-8 xl:pt-5 xl:pb-10">
-        <h1 className="text-xl text-foreground normal-case md:hidden">{t("dashboard.overview.title")}</h1>
-        <Suspense fallback={<DashboardSkeleton />}>
-          <Overview searchParams={searchParams} />
-        </Suspense>
-      </div>
-    </>
+    <DashboardShell title={t("dashboard.overview.title")}>
+      <Overview searchParams={searchParams} />
+    </DashboardShell>
   );
 }

@@ -1236,3 +1236,26 @@ Under each value: who changed it last and when; every change also goes to the ac
 
 **Next prompt (not executed):**
 > Proceed with Redesign R3 only: the other Dashboard tabs (Branch Performance, Technology, Trends, Reports, Operations) and Sales Behind the Figure, in the Sales Overview style.
+
+---
+
+## Redesign R3 — Other Dashboard tabs and Sales Behind the Figure — 9 Dec 2026
+
+**Status:** ✅ **PASSED (automated checks, browser check on the training site) — owner review pending.** User interface only; functions, logic, database and APIs unchanged. See T-40.
+
+- **Pages:** Branch Performance, Technology Sales, Sales Trends, Performance Reports, Operations, Sales Behind the Figure. They now use the same cards, number cards, charts, legends, "View sales →" links and spacing as the Sales Overview. On phones the title sits under the top bar.
+- **Changed (display only):** the six pages under `src/app/(app)/dashboard/`, `src/app/(app)/page.tsx` (now uses the shared page shell; looks the same), `src/components/dashboard/overview.tsx` (panel colour marker, panel link, smaller number tile, figure list, multi-colour legends, ring beside its legend on wide panels, insight colour swatch), `charts.tsx` (dark hover box, square legend, optional "No sales yet"), `frame.tsx` (`DashboardShell`), `parts.tsx` (target bar size option, unused `Insight` removed), `skeleton.tsx` (loading placeholder in the new layout), `messages/en.json` (31 section titles in Title Case), `DECISIONS.md` (T-40).
+- **Not changed:** `src/server`, `supabase`, queries, actions, permissions, routes, figures, filters, links. No SQL to paste.
+- **Shared with later pages:** the survey charts use the same chart file, so they already show the new hover box and legend; the survey pages themselves are restyled in R9.
+- **Small display fixes found in the browser check:** the Technology bar charts' hover box now names the figure ("Sales" / "Revenue") instead of "value"; city cards on Branch Performance take the full width below large screens so their figures do not wrap on tablets. **Owner review:** the filter lists (Period, City, Branch, Product, Agent) showed the plain system list with the text against the edge; on computers they now open as a white menu with spacing, rounded corners and a tick on the chosen item (`.pill-select` in `globals.css`, Chrome and Edge; phones keep their own picker; other browsers keep the plain list). Same <select>, values and reload as before.
+
+**Commands run (9 Dec 2026, local)**
+| Command | Result |
+|---|---|
+| `npm run lint`, `npm run typecheck` | clean |
+| `npm run check` (run three times: after the build, after the browser fixes, after the filter-list fix) | **43 files / 674 tests passed**, build OK |
+| `npm run training:build` + `training:start` | training site rebuilt and running on port 3001 |
+| Browser (training site, signed in by the owner) | all six pages at 1440 px; Branch Performance at tablet 834 (no sideways scroll, tables scroll inside their cards); Technology Sales on a phone 375 (title under the bar, ring above its legend); chart hover boxes, "No sales yet" on empty charts, Sales Overview unchanged; Period list opened (spacing, tick, hover) and "Previous month" chosen — page reloaded for November 2026 as before, then Clear filters |
+
+**Next prompt (not executed):**
+> Proceed with Redesign R4 only: Sales, New Sale, Sale detail, Free-month and Customers in the Sales Overview style.

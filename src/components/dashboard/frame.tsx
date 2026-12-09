@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import { AlertTriangle, Check } from "lucide-react";
 import { AccessDenied } from "@/components/access-denied";
+import { AppHeader } from "@/components/layout/app-header";
 import { Notice } from "@/components/notice";
 import { formatBusinessDateTime, formatDateOnly, formatMonthLabel } from "@/lib/dates";
 import { filterQuery, monthKey, parseFilters, PERIOD_LABEL, type Context, type Filters } from "@/lib/dashboard";
@@ -9,6 +11,7 @@ import { cleanFilters, getContext, getFilterOptions, type FilterOptions } from "
 import { Definitions } from "./definitions";
 import { DashboardTabs } from "./parts";
 import { FilterBar } from "./filter-bar";
+import { DashboardSkeleton } from "./skeleton";
 
 export type Search = Promise<Record<string, string | string[] | undefined>>;
 export type Loaded = { access: Access; filters: Filters; ctx: Context; options: FilterOptions; query: string };
@@ -47,6 +50,22 @@ function EligibleChip() {
       <Check aria-hidden="true" className="size-[13px] stroke-[2.2]" />
       {t("dashboard.basis.eligible")}
     </span>
+  );
+}
+
+/**
+ * Page shell of every dashboard view (Sales Overview spacing, redesign R3): top bar, the title under it on phones,
+ * and the loading state while the figures load.
+ */
+export function DashboardShell({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <>
+      <AppHeader title={title} titleInPageOnMobile />
+      <div className="flex flex-1 flex-col gap-4 px-4 pt-4 pb-7 md:px-6 md:pt-[18px] md:pb-8 xl:px-8 xl:pt-5 xl:pb-10">
+        <h1 className="text-xl text-foreground normal-case md:hidden">{title}</h1>
+        <Suspense fallback={<DashboardSkeleton />}>{children}</Suspense>
+      </div>
+    </>
   );
 }
 
