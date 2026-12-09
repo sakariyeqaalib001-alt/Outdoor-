@@ -1241,7 +1241,7 @@ Under each value: who changed it last and when; every change also goes to the ac
 
 ## Redesign R3 — Other Dashboard tabs and Sales Behind the Figure — 9 Dec 2026
 
-**Status:** ✅ **PASSED (automated checks, browser check on the training site) — owner review pending.** User interface only; functions, logic, database and APIs unchanged. See T-40.
+**Status:** ✅ **PASSED — accepted by the owner on 9 Dec 2026 (commit e9ef333, CI green).** User interface only; functions, logic, database and APIs unchanged. See T-40.
 
 - **Pages:** Branch Performance, Technology Sales, Sales Trends, Performance Reports, Operations, Sales Behind the Figure. They now use the same cards, number cards, charts, legends, "View sales →" links and spacing as the Sales Overview. On phones the title sits under the top bar.
 - **Changed (display only):** the six pages under `src/app/(app)/dashboard/`, `src/app/(app)/page.tsx` (now uses the shared page shell; looks the same), `src/components/dashboard/overview.tsx` (panel colour marker, panel link, smaller number tile, figure list, multi-colour legends, ring beside its legend on wide panels, insight colour swatch), `charts.tsx` (dark hover box, square legend, optional "No sales yet"), `frame.tsx` (`DashboardShell`), `parts.tsx` (target bar size option, unused `Insight` removed), `skeleton.tsx` (loading placeholder in the new layout), `messages/en.json` (31 section titles in Title Case), `DECISIONS.md` (T-40).
