@@ -1197,7 +1197,7 @@ Under each value: who changed it last and when; every change also goes to the ac
 
 ## Redesign R1 — Shell and Sales Overview (redesign round 2) — 9 Dec 2026
 
-**Status:** ✅ **PASSED (automated checks, browser check on the training site) — owner review pending.** Not a roadmap phase. Owner's Claude Design handoff "Sales Overview v2"; **user interface only** — functions, logic, database and APIs unchanged (owner's mandatory rule). See T-38 and D-55 (Title Case titles).
+**Status:** ✅ **PASSED — accepted by the owner on 9 Dec 2026 (commit c74ee30, CI green).** Not a roadmap phase. Owner's Claude Design handoff "Sales Overview v2"; **user interface only** — functions, logic, database and APIs unchanged (owner's mandatory rule). See T-38 and D-55 (Title Case titles).
 
 **Plan (owner, 9 Dec 2026):** the same design on every page, phase by phase — R1 shell + Sales Overview · R2 shared building blocks (tables, forms, buttons, dialogs, tabs, badges, empty states, grey page) · R3 other Dashboard tabs · R4 Sales / New Sale / Sale detail / Free-month / Customers · R5 Approvals / Product Switch / Refunds / Notifications · R6 Follow-up / Targets · R7 Stock · R8 Audit / Reports · R9 KoboToolbox Surveys · R10 Payroll / Leave · R11 Administration · R12 sign-in, verify, change password, loading, error, no-access.
 
@@ -1213,3 +1213,6 @@ Under each value: who changed it last and when; every change also goes to the ac
 | `npm run check` | lint and typecheck clean, **43 files / 674 tests passed**, build OK |
 | `npm run training:build` + `training:start` | training site rebuilt and running on port 3001 |
 | Browser (training site, signed in by the owner) | desktop 1440, tablet 834 (sidebar folded to icons, no sideways scroll) and phone 375 (title under the bar, menu drawer) checked; definitions open and close |
+
+**Next prompt (not executed):**
+> Proceed with Redesign R2 only: shared building blocks (tables, forms, buttons, dialogs, tabs, status badges, empty states, grey page background).
