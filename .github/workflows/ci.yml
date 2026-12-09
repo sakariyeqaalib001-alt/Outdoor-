@@ -1,8 +1,9 @@
 name: CI
+run-name: Phase 1 re-check (accepted code, tag phase-1)
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'phase-check/**']
   pull_request:
 
 permissions:
