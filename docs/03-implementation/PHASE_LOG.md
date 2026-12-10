@@ -1517,7 +1517,7 @@ Under each value: who changed it last and when; every change also goes to the ac
 
 ## Redesign R9 — KoboToolbox Surveys — 10 Dec 2026
 
-**Status:** ⏳ **Awaiting owner acceptance.** User interface only; functions, logic, database, APIs and the KoboToolbox sync unchanged. See T-47.
+**Status:** ✅ **PASSED — accepted by the owner on 10 Dec 2026 (commit 80db43d, CI green).** User interface only; functions, logic, database, APIs and the KoboToolbox sync unchanged. See T-47.
 
 - **Overview and Integration:**
   - The page frame matches the other restyled pages; the Overview / Integration tabs show at once.
