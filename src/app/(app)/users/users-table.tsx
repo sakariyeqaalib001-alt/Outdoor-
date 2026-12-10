@@ -3,16 +3,18 @@
 import { useMemo, useState, useTransition } from "react";
 import { MoreHorizontal, Plus, Search } from "lucide-react";
 import { FormMessage } from "@/components/auth/form-message";
+import { Empty, formatCount } from "@/components/dashboard/parts";
+import { Panel } from "@/components/panel";
+import { PILL, PillSelect } from "@/components/pill-select";
 import { StatusBadge } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
-import { NativeSelect } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatBusinessDate } from "@/lib/dates";
 import { t } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 import type { Lookups, UserRow } from "@/server/users/queries";
 import { resetPassword, setUserActive, type AdminResult } from "@/server/users/actions";
 import { PasswordReveal } from "./password-reveal";
@@ -64,24 +66,22 @@ export function UsersTable({
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t("users.search")}
-            aria-label={t("users.search")}
-            className="h-11 bg-white pl-9 md:h-9"
-          />
-        </div>
-        <div className="w-full sm:w-40">
-          <NativeSelect value={status} onChange={(e) => setStatus(e.target.value as typeof status)} aria-label={t("users.status")}>
+    <div className="flex flex-col gap-4 md:gap-[18px] xl:gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:flex-1">
+          <label className={cn(PILL, "w-full cursor-text sm:w-72", query ? "border-brand-highlight/55 bg-brand-highlight/6" : "border-border bg-card")}>
+            <Search className="size-4 shrink-0 stroke-2 text-muted-foreground" aria-hidden="true" />
+            <span className="sr-only">{t("users.search")}</span>
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("users.search")}
+              className="h-full min-w-0 flex-1 bg-transparent text-base font-semibold text-foreground outline-none placeholder:font-normal placeholder:text-muted-foreground md:text-[13.5px]" />
+          </label>
+          <PillSelect id="users-status" label={t("users.status")} blank="all" value={status}
+            display={t(status === "active" ? "users.statusActive" : status === "inactive" ? "users.statusInactive" : "users.statusAll")}
+            onChange={(e) => setStatus(e.target.value as typeof status)}>
             <option value="all">{t("users.statusAll")}</option>
             <option value="active">{t("users.statusActive")}</option>
             <option value="inactive">{t("users.statusInactive")}</option>
-          </NativeSelect>
+          </PillSelect>
         </div>
         {canManage ? (
           <Button onClick={() => setDialog({ key: Date.now() })} className="h-11 md:h-9">
@@ -98,8 +98,9 @@ export function UsersTable({
         </div>
       ) : null}
 
-      <div className="overflow-x-auto rounded-lg border bg-white">
-        <Table>
+      <Panel title={t("users.listTitle")} description={t(shown.length === 1 ? "users.countOne" : "users.countMany", { n: formatCount(shown.length) })}>
+        {shown.length === 0 ? <Empty text={t("users.noUsers")} /> : (
+        <Table className="min-w-[860px]">
           <TableHeader>
             <TableRow>
               <TableHead>{t("users.name")}</TableHead>
@@ -112,15 +113,11 @@ export function UsersTable({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {shown.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={7} className="py-10 text-center text-muted-foreground">{t("users.noUsers")}</TableCell>
-              </TableRow>
-            ) : (
+            {(
               shown.map((u) => (
                 <TableRow key={u.id}>
                   <TableCell>
-                    <div className="font-semibold">{u.full_name}</div>
+                    <div className="font-semibold text-foreground">{u.full_name}</div>
                     <div className="text-xs text-muted-foreground">
                       {t(u.employment_type === "temporary" ? "user.temporary" : "user.permanent")} · {formatBusinessDate(new Date(`${u.start_date}T12:00:00Z`))}
                     </div>
@@ -183,7 +180,8 @@ export function UsersTable({
             )}
           </TableBody>
         </Table>
-      </div>
+        )}
+      </Panel>
 
       {dialog ? (
         <UserDialog
@@ -198,8 +196,8 @@ export function UsersTable({
       <Dialog open={confirm !== null} onOpenChange={(open) => !open && setConfirm(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle className="brand-title text-lg">
-              {confirm ? t(confirm.kind === "reset" ? "users.resetPassword" : confirm.kind === "deactivate" ? "users.deactivate" : "users.reactivate") : ""}
+            <DialogTitle className="normal-case">
+              {confirm ? t(confirm.kind === "reset" ? "users.resetTitle" : confirm.kind === "deactivate" ? "users.deactivateTitle" : "users.reactivateTitle") : ""}
             </DialogTitle>
             <DialogDescription>
               {confirm

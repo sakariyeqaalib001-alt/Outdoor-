@@ -1641,3 +1641,43 @@ Under each value: who changed it last and when; every change also goes to the ac
 | Browser (training site, after the owner's paste, staff account) | Checked at 1440 px:<ul><li>Reports shows 11 cards, with "KoboToolbox surveys".</li><li>December 2026, all surveys: By Survey with the five surveys and a Total (6 submissions, 50 % have internet, 33 % SOGASHO share, 1 lead, 1 Not Found, 5 Pending, 1 with Index Number, 1 with branch), and the 6 submissions below with their verification values.</li><li>Survey = Hargeisa SME reloaded with `?survey=hargeisa_sme`: one line, no total, 1 submission.</li><li>Its CSV (read in the page, not saved): status 200, file `sogasho-surveys-….csv`, the filters line "Survey: Hargeisa SME", the 13 columns and the row (Not Found, Former SOGASHO Customer, Index, branch). This added one line to the training export log.</li><li>Phone 375: the page never scrolls sideways.</li></ul>After the first look: the rows box title ("The Submissions Behind the Totals"), the Kobo id shown without commas, and the By Survey headings on two lines so the table fits — then `npm run check` again (45 files / 692 tests, build OK) and training rebuilt. Not checked in the browser: the Outdoor site (needs the owner's sign-in). |
 
 **Owner steps:** paste `supabase/sql-editor/20261218090000_survey_report.sql` into the SQL Editor of **Outdoor** and of **Outdoor Training**. Then the card appears for Super Admin and the report can be checked in the browser.
+
+> Proceed with Redesign R11 only: Administration (Users, Teams, Roles, Products, Settings, Brand check) in the Sales Overview style.
+
+## Redesign R11 — Administration — 10 Dec 2026
+
+**Status:** ⏳ **Awaiting owner acceptance.** User interface only; functions, logic, database and APIs unchanged. See T-51.
+
+- **Users, Teams, Roles & permissions:**
+  - The page frame matches the other restyled pages; the three tabs show at once.
+  - Users: search and Status pills (their own row on phones) and Add user; the list in a "People" box with a count. The Add / Edit user pop-up has Title Case titles and choice boxes for the type and the roles. The temporary-password box is restyled.
+  - Teams: a "Teams" box with Add team and a count; Edit team has a choice box for Active.
+  - Roles: a "Permissions by Role" box. The Permission column stays pinned; the table still scrolls sideways (nine roles).
+- **Products & prices:** "Products", "Plans" and "Price History" boxes with their Add buttons; the Product filter is a pill; the read-only note is a white strip. The Product / Plan / Price pop-ups have Title Case titles.
+- **Settings:**
+  - General: one titled box per group (Payroll, Sales, Performance Bands, Calendar, Leave, Sign-in); week days as chips; on/off as a choice box.
+  - Branches and Districts: a City pill, Add, and a box with a count.
+  - Lists: "Customer Types" and "Stock Items" boxes.
+  - Public Holidays: a box with Add and a count.
+  - Pilot Readiness: a City pill (same `?city=` address, reloads on change), a header card with the Ready / Not ready badge, then "Setup in the System", "Opening Stock" and "Server Settings".
+- **Brand check:** titled boxes; its text now comes from `messages/en.json`, and the typography note says Title Case (D-55). A figure tile and an empty-state card are shown as samples.
+- **Changed (display only):**
+  - `src/app/(app)/users/`: `page.tsx`, `users-table.tsx`, `user-dialog.tsx`, `password-reveal.tsx`, `teams/page.tsx`, `teams/teams-view.tsx`, `roles/page.tsx`, `roles/role-matrix.tsx`, new `users-shell.tsx`.
+  - `src/app/(app)/products/`: `page.tsx`, `products-view.tsx`.
+  - `src/app/(app)/settings/`: `settings-shell.tsx`, `general-settings.tsx`, `places-view.tsx`, `lists/lists-view.tsx`, `holidays/holidays-view.tsx`, `readiness/page.tsx`, new `readiness/readiness-city.tsx`.
+  - `src/app/(app)/design-system/page.tsx`, `messages/en.json`, `DECISIONS.md` (T-51).
+- **Not changed:**
+  - `src/server`, `src/app/api`, `src/lib`, `supabase`, `tests`.
+  - Users, passwords, permissions, teams, products, prices, settings values and readiness checks.
+  - No SQL to paste.
+
+**Commands run (10 Dec 2026, local)**
+| Command | Result |
+|---|---|
+| `npm run lint`, `npm run typecheck` | clean |
+| `npm run check` | **45 files / 692 tests passed**, build OK (again after the phone fix: same) |
+| `npm run training:build` + `training:start` | training site rebuilt and running on port 3001 |
+| Browser (training site, staff account) | Checked at 1440 px:<ul><li>Users: 3 people, pills and Add user; the Add a User pop-up (9 choice boxes) opened and was cancelled.</li><li>Teams: 1 team; Edit Team opened and was closed.</li><li>Roles: 47 permissions; scroll with the pinned column.</li><li>Products: Products, Plans, Price History; Product = FTTH showed only FTTH plans; Edit Plan opened and was closed.</li><li>Settings General: 6 boxes, 15 settings; Branches (16), Districts (1), Lists, Public Holidays (none; Add a Public Holiday opened and was closed).</li><li>Pilot Readiness: choosing Berbera reloaded with `?city=…` and "Go-live Checks — Berbera".</li><li>Brand check: 6 boxes, 14 colours.</li><li>Phone 375: all 11 pages; the page never scrolls sideways. The Users search was squeezed next to Add user, so the filters now take their own row on phones.</li></ul>Nothing was saved, created, disabled or reset. |
+
+**Next prompt (not executed):**
+> Proceed with Redesign R12 only: sign-in, verify, change password, loading, error, not-found and no-access pages in the Sales Overview style.

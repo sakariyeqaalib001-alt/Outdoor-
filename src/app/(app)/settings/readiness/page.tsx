@@ -1,15 +1,13 @@
 import type { Metadata } from "next";
 import { CheckCircle2, CircleAlert, XCircle } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
+import { CARD, PAD, Panel } from "@/components/panel";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatBusinessDateTime } from "@/lib/dates";
 import { t, type MessageKey } from "@/lib/i18n";
 import { listCities } from "@/server/settings/queries";
 import { environmentChecks, getOpeningStock, getReadiness } from "@/server/readiness/queries";
 import { SettingsShell } from "../settings-shell";
+import { ReadinessCity } from "./readiness-city";
 
 export const metadata: Metadata = { title: t("readiness.title") };
 
@@ -27,7 +25,7 @@ async function Content({ searchParams }: { searchParams: Search }) {
   const cities = await listCities();
   const pilot = cities.find((c) => c.name === "Hargeisa") ?? cities[0];
   const city = cities.find((c) => c.id === params.city) ?? pilot;
-  if (!city) return <p className="text-muted-foreground">{t("readiness.noCities")}</p>;
+  if (!city) return <p className="text-[13.5px] text-muted-foreground">{t("readiness.noCities")}</p>;
   const [checks, stock] = await Promise.all([getReadiness(city.id), getOpeningStock()]);
   const env = environmentChecks();
   const required = [...checks.filter((c) => c.required), ...env.filter((e) => e.required)];
@@ -35,39 +33,31 @@ async function Content({ searchParams }: { searchParams: Search }) {
   const allPass = passed === required.length && stock.every((s) => s.difference === 0);
 
   return (
-    <div className="grid gap-4">
-      <Card className="gap-3 p-5 ring-border">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="text-base text-foreground">{t("readiness.summaryTitle", { city: city.name })}</h2>
-            <p className="text-sm text-muted-foreground">{t("readiness.summary", { passed, total: required.length })}</p>
+    <div className="flex flex-col gap-4 md:gap-[18px] xl:gap-5">
+      <ReadinessCity cities={cities} value={city.id} pilot={pilot?.id ?? city.id} />
+      <section className={`${CARD} ${PAD} flex flex-col gap-2`}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <h2 className="text-lg leading-snug text-foreground normal-case">{t("readiness.summaryTitle", { city: city.name })}</h2>
+            <p className="text-[13px] text-muted-foreground">{t("readiness.summary", { passed, total: required.length })}</p>
           </div>
-          <form className="flex items-end gap-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="city">{t("readiness.city")}</Label>
-              <NativeSelect id="city" name="city" defaultValue={city.id} className="w-44">
-                {cities.map((c) => (
-                  <option key={c.id} value={c.id}>{c.name}</option>
-                ))}
-              </NativeSelect>
-            </div>
-            <Button type="submit" variant="outline" className="h-11 md:h-9">{t("readiness.check")}</Button>
-          </form>
+          <span className={allPass
+            ? "inline-flex items-center gap-1.5 rounded-lg bg-primary/10 px-3 py-1.5 text-[13.5px] font-semibold text-brand-link"
+            : "inline-flex items-center gap-1.5 rounded-lg bg-destructive/10 px-3 py-1.5 text-[13.5px] font-semibold text-destructive"}>
+            {allPass ? <CheckCircle2 aria-hidden="true" className="size-4 stroke-2" /> : <XCircle aria-hidden="true" className="size-4 stroke-2" />}
+            {t(allPass ? "readiness.ready" : "readiness.notReady")}
+          </span>
         </div>
-        <p className={allPass ? "font-semibold text-brand-link" : "font-semibold text-destructive"}>
-          {t(allPass ? "readiness.ready" : "readiness.notReady")}
-        </p>
         <p className="text-xs text-muted-foreground">{t("readiness.checkedAt", { time: formatBusinessDateTime(new Date()) })}</p>
-      </Card>
+      </section>
 
-      <Card className="gap-3 p-5 ring-border">
-        <h2 className="text-base text-foreground">{t("readiness.dataTitle")}</h2>
+      <Panel title={t("readiness.dataTitle")}>
         <ul className="grid gap-3">
           {checks.map((c) => (
             <li key={c.check_key} className="flex gap-3 border-b border-border pb-3 last:border-0 last:pb-0">
               <Status ok={c.ok} required={c.required} />
               <div className="min-w-0 flex-1">
-                <p className="font-semibold">
+                <p className="font-semibold text-foreground">
                   {t(`readiness.checks.${c.check_key}.label` as MessageKey)}
                   {!c.required ? <span className="ml-2 text-xs font-normal text-muted-foreground">{t("readiness.adviceTag")}</span> : null}
                 </p>
@@ -77,12 +67,10 @@ async function Content({ searchParams }: { searchParams: Search }) {
             </li>
           ))}
         </ul>
-      </Card>
+      </Panel>
 
-      <Card className="gap-3 p-5 ring-border">
-        <h2 className="text-base text-foreground">{t("readiness.stockTitle")}</h2>
-        <p className="text-sm text-muted-foreground">{t("readiness.stockBody")}</p>
-        <Table>
+      <Panel title={t("readiness.stockTitle")} description={t("readiness.stockBody")}>
+        <Table className="min-w-[860px]">
           <TableHeader>
             <TableRow>
               <TableHead>{t("readiness.stock.item")}</TableHead>
@@ -100,7 +88,7 @@ async function Content({ searchParams }: { searchParams: Search }) {
           <TableBody>
             {stock.map((s) => (
               <TableRow key={s.item_id}>
-                <TableCell className="font-semibold">{s.name}</TableCell>
+                <TableCell className="font-semibold text-foreground">{s.name}</TableCell>
                 <TableCell className="text-right font-semibold tabular-nums">{s.received}</TableCell>
                 <TableCell className="text-right tabular-nums">{s.adjusted}</TableCell>
                 <TableCell className="text-right tabular-nums">{s.central}</TableCell>
@@ -116,23 +104,21 @@ async function Content({ searchParams }: { searchParams: Search }) {
             ))}
           </TableBody>
         </Table>
-      </Card>
+      </Panel>
 
-      <Card className="gap-3 p-5 ring-border">
-        <h2 className="text-base text-foreground">{t("readiness.envTitle")}</h2>
-        <p className="text-sm text-muted-foreground">{t("readiness.envBody")}</p>
+      <Panel title={t("readiness.envTitle")} description={t("readiness.envBody")}>
         <ul className="grid gap-3">
           {env.map((e) => (
             <li key={e.key} className="flex gap-3">
               <Status ok={e.ok} required={e.required} />
               <div>
-                <p className="font-semibold">{t(`readiness.env.${e.key}.label` as MessageKey)}</p>
+                <p className="font-semibold text-foreground">{t(`readiness.env.${e.key}.label` as MessageKey)}</p>
                 <p className="text-sm text-muted-foreground">{t(`readiness.env.${e.key}.hint` as MessageKey)}</p>
               </div>
             </li>
           ))}
         </ul>
-      </Card>
+      </Panel>
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { Lock } from "lucide-react";
 import { FormMessage } from "@/components/auth/form-message";
+import { Panel } from "@/components/panel";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { t, type MessageKey } from "@/lib/i18n";
 import type { MatrixData } from "@/server/users/queries";
@@ -42,14 +43,14 @@ export function RoleMatrix({ data, canEdit }: { data: MatrixData; canEdit: boole
   }
 
   return (
-    <div className="space-y-3">
-      <p className="max-w-3xl text-sm text-muted-foreground">{t("users.matrixIntro")}</p>
+    <div className="flex flex-col gap-4 md:gap-[18px] xl:gap-5">
       <FormMessage error={error} />
-      <div className="overflow-x-auto rounded-lg border bg-white" aria-busy={pending}>
+      <Panel title={t("users.matrixTitle")} description={t("users.matrixIntro")}>
+      <div aria-busy={pending}>
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="sticky left-0 z-10 min-w-56 bg-white">{t("users.permission")}</TableHead>
+              <TableHead className="sticky left-0 z-10 min-w-56 bg-[color-mix(in_srgb,var(--muted)_40%,var(--card))]">{t("users.permission")}</TableHead>
               {data.roles.map((r) => (
                 <TableHead key={r.key} className="min-w-28 text-center">{r.name}</TableHead>
               ))}
@@ -58,8 +59,8 @@ export function RoleMatrix({ data, canEdit }: { data: MatrixData; canEdit: boole
           <TableBody>
             {data.permissions.map((p) => (
               <TableRow key={p.key}>
-                <TableCell className="sticky left-0 z-10 bg-white">
-                  <div className="font-semibold">{p.description}</div>
+                <TableCell className="sticky left-0 z-10 bg-card">
+                  <div className="font-semibold text-foreground">{p.description}</div>
                   <div className="font-mono text-xs text-muted-foreground">{p.key}</div>
                 </TableCell>
                 {data.roles.map((r) => {
@@ -77,7 +78,7 @@ export function RoleMatrix({ data, canEdit }: { data: MatrixData; canEdit: boole
                           value={value}
                           onChange={(e) => change(r.key, p.key, e.target.value)}
                           aria-label={`${r.name}: ${p.description}`}
-                          className="h-8 rounded-md border border-input bg-white px-2 text-sm focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                          className="h-8 rounded-lg border border-border bg-card px-2 text-[13.5px] transition-colors hover:border-input focus-visible:border-brand-highlight focus-visible:ring-3 focus-visible:ring-brand-highlight/18 focus-visible:outline-none"
                         >
                           {SCOPES.map((s) => (
                             <option key={s.value} value={s.value}>{t(s.label)}</option>
@@ -92,6 +93,7 @@ export function RoleMatrix({ data, canEdit }: { data: MatrixData; canEdit: boole
           </TableBody>
         </Table>
       </div>
+      </Panel>
     </div>
   );
 }

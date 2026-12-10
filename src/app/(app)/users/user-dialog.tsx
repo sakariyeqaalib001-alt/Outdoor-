@@ -13,6 +13,10 @@ import type { Lookups, UserRow } from "@/server/users/queries";
 import { createUser, updateUser } from "@/server/users/actions";
 import { PasswordReveal } from "./password-reveal";
 
+/** A radio or tick box shown as a choice box (same look as the other restyled forms, R11). */
+const CHOICE =
+  "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[10px] border border-border bg-card px-3 py-2.5 text-sm transition-colors hover:border-input has-checked:border-brand-highlight/55 has-checked:bg-brand-highlight/6 has-[[data-state=checked]]:border-brand-highlight/55 has-[[data-state=checked]]:bg-brand-highlight/6";
+
 type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -35,7 +39,7 @@ export function UserDialog({ open, onOpenChange, lookups, user }: Props) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="brand-title text-lg">{t(editing ? "users.editUser" : "users.addUser")}</DialogTitle>
+          <DialogTitle className="normal-case">{t(editing ? "users.editUserTitle" : "users.addUserTitle")}</DialogTitle>
           {editing ? <DialogDescription>{user?.email ?? user?.login_phone_e164}</DialogDescription> : null}
         </DialogHeader>
 
@@ -52,10 +56,10 @@ export function UserDialog({ open, onOpenChange, lookups, user }: Props) {
             {user ? <input type="hidden" name="userId" value={user.id} /> : null}
 
             {!editing ? (
-              <fieldset className="space-y-2">
-                <legend className="text-xs font-semibold text-muted-foreground">{t("users.employmentType")}</legend>
+              <fieldset className="grid gap-2 sm:grid-cols-2">
+                <legend className="mb-2 text-xs font-semibold text-muted-foreground">{t("users.employmentType")}</legend>
                 {(["temporary", "permanent"] as const).map((value) => (
-                  <label key={value} className="flex items-center gap-2 text-sm">
+                  <label key={value} className={CHOICE}>
                     <input
                       type="radio"
                       name="employmentType"
@@ -128,8 +132,8 @@ export function UserDialog({ open, onOpenChange, lookups, user }: Props) {
               <p className="text-xs text-muted-foreground">{t("users.rolesHint")}</p>
               <div className="grid gap-2 sm:grid-cols-2">
                 {lookups.roles.map((role) => (
-                  <label key={role.key} className="flex items-start gap-2 text-sm">
-                    <Checkbox name="roles" value={role.key} defaultChecked={defaultRoles.includes(role.key)} className="mt-0.5" />
+                  <label key={role.key} className={CHOICE}>
+                    <Checkbox name="roles" value={role.key} defaultChecked={defaultRoles.includes(role.key)} />
                     <span>{role.name}</span>
                   </label>
                 ))}

@@ -1,11 +1,14 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { Pencil, Plus } from "lucide-react";
+import { Eye, Pencil, Plus } from "lucide-react";
 import { FormMessage } from "@/components/auth/form-message";
+import { Empty } from "@/components/dashboard/parts";
+import { InfoStrip } from "@/components/info-strip";
+import { Panel } from "@/components/panel";
+import { PillSelect } from "@/components/pill-select";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -39,7 +42,7 @@ function DialogButtons({ pending, onClose }: { pending: boolean; onClose: () => 
 
 function ActiveBox({ checked }: { checked: boolean }) {
   return (
-    <label className="flex items-center gap-2 text-sm">
+    <label className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[10px] border border-border bg-card px-3 py-2.5 text-sm transition-colors hover:border-input has-checked:border-brand-highlight/55 has-checked:bg-brand-highlight/6">
       <input type="checkbox" name="active" value="true" defaultChecked={checked} className="size-4 accent-[#047B95]" />
       {t("settings.isActive")}
     </label>
@@ -52,7 +55,7 @@ function ProductDialog({ product, onClose }: { product?: ProductRow; onClose: ()
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="brand-title text-lg">{t(product ? "products.editProduct" : "products.addProduct")}</DialogTitle>
+          <DialogTitle className="normal-case">{t(product ? "products.editProductTitle" : "products.addProductTitle")}</DialogTitle>
         </DialogHeader>
         <form action={action} className="space-y-4">
           {product ? <input type="hidden" name="id" value={product.id} /> : null}
@@ -87,7 +90,7 @@ function PlanDialog({ plan, products, productId, onClose }: { plan?: PlanRow; pr
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="brand-title text-lg">{t(plan ? "products.editPlan" : "products.addPlan")}</DialogTitle>
+          <DialogTitle className="normal-case">{t(plan ? "products.editPlanTitle" : "products.addPlanTitle")}</DialogTitle>
         </DialogHeader>
         <form action={action} className="space-y-4">
           {plan ? <input type="hidden" name="id" value={plan.id} /> : null}
@@ -149,7 +152,7 @@ function PriceDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="brand-title text-lg">{t(price ? "products.editPrice" : "products.addPrice")}</DialogTitle>
+          <DialogTitle className="normal-case">{t(price ? "products.editPriceTitle" : "products.addPriceTitle")}</DialogTitle>
         </DialogHeader>
         <form action={action} className="space-y-4">
           {price ? <input type="hidden" name="id" value={price.id} /> : null}
@@ -239,24 +242,20 @@ export function ProductsView({
   const defaultPlan = shownPlans.find((p) => p.is_active)?.id ?? planOptions[0]?.id ?? "";
 
   return (
-    <div className="grid gap-4">
-      {!canManage ? <p className="text-sm text-muted-foreground">{t("products.readOnly")}</p> : null}
+    <div className="flex flex-col gap-4 md:gap-[18px] xl:gap-5">
+      {!canManage ? <InfoStrip icon={Eye}>{t("products.readOnly")}</InfoStrip> : null}
 
-      <Card>
-        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1.5">
-            <CardTitle className="brand-title text-base">{t("products.products")}</CardTitle>
-            <CardDescription>{t("products.productsIntro")}</CardDescription>
-          </div>
-          {canManage ? (
-            <Button onClick={() => setProductDialog({ key: Date.now() })} className="h-11 md:h-9">
-              <Plus aria-hidden="true" />
-              {t("products.addProduct")}
-            </Button>
-          ) : null}
-        </CardHeader>
-        <CardContent className="-mb-4 overflow-x-auto border-t px-0">
-          <Table>
+      <Panel
+        title={t("products.products")}
+        description={t("products.productsIntro")}
+        action={canManage ? (
+          <Button onClick={() => setProductDialog({ key: Date.now() })} className="h-11 md:h-9">
+            <Plus aria-hidden="true" />
+            {t("products.addProduct")}
+          </Button>
+        ) : undefined}
+      >
+          <Table className="min-w-[520px]">
             <TableHeader>
               <TableRow>
                 <TableHead>{t("products.code")}</TableHead>
@@ -269,7 +268,7 @@ export function ProductsView({
             <TableBody>
               {products.map((p) => (
                 <TableRow key={p.id}>
-                  <TableCell className="font-mono font-semibold">{p.code}</TableCell>
+                  <TableCell className="font-mono font-semibold text-foreground">{p.code}</TableCell>
                   <TableCell>{p.name}</TableCell>
                   <TableCell className="text-right tabular-nums">{plans.filter((pl) => pl.product_id === p.id && pl.is_active).length}</TableCell>
                   <TableCell><ActiveBadge active={p.is_active} /></TableCell>
@@ -282,34 +281,31 @@ export function ProductsView({
               ))}
             </TableBody>
           </Table>
-        </CardContent>
-      </Card>
+      </Panel>
 
-      <div className="w-full space-y-1.5 sm:w-56">
-        <Label htmlFor="product-filter">{t("products.product")}</Label>
-        <NativeSelect id="product-filter" value={productFilter} onChange={(e) => setProductFilter(e.target.value)}>
+      <div className="relative z-20 flex flex-wrap items-center gap-2">
+        <PillSelect id="product-filter" label={t("products.product")} blank="all" value={productFilter}
+          display={productFilter === "all" ? t("products.allProducts") : productById[productFilter]?.code ?? ""}
+          onChange={(e) => setProductFilter(e.target.value)}>
           <option value="all">{t("products.allProducts")}</option>
           {products.map((p) => (
             <option key={p.id} value={p.id}>{p.code}</option>
           ))}
-        </NativeSelect>
+        </PillSelect>
       </div>
 
-      <Card>
-        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1.5">
-            <CardTitle className="brand-title text-base">{t("products.plans")}</CardTitle>
-            <CardDescription>{t("products.plansIntro")}</CardDescription>
-          </div>
-          {canManage ? (
-            <Button onClick={() => setPlanDialog({ key: Date.now() })} className="h-11 md:h-9">
-              <Plus aria-hidden="true" />
-              {t("products.addPlan")}
-            </Button>
-          ) : null}
-        </CardHeader>
-        <CardContent className="-mb-4 overflow-x-auto border-t px-0">
-          <Table>
+      <Panel
+        title={t("products.plans")}
+        description={t("products.plansIntro")}
+        action={canManage ? (
+          <Button onClick={() => setPlanDialog({ key: Date.now() })} className="h-11 md:h-9">
+            <Plus aria-hidden="true" />
+            {t("products.addPlan")}
+          </Button>
+        ) : undefined}
+      >
+        {shownPlans.length === 0 ? <Empty text={t("products.noPlans")} /> : (
+          <Table className="min-w-[760px]">
             <TableHeader>
               <TableRow>
                 <TableHead>{t("products.product")}</TableHead>
@@ -323,17 +319,13 @@ export function ProductsView({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {shownPlans.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={canManage ? 8 : 7} className="py-10 text-center text-muted-foreground">{t("products.noPlans")}</TableCell>
-                </TableRow>
-              ) : (
+              {(
                 shownPlans.map((plan) => {
                   const price = currentPrice(plan.id);
                   return (
                     <TableRow key={plan.id}>
                       <TableCell className="font-mono">{productById[plan.product_id]?.code}</TableCell>
-                      <TableCell className="font-semibold">{plan.name}</TableCell>
+                      <TableCell className="font-semibold text-foreground">{plan.name}</TableCell>
                       <TableCell className="text-right tabular-nums">
                         {price ? formatUSD(Number(price.recharge_amount)) : plan.is_active ? <StatusBadge status="pending" label={t("products.missingPrice")} /> : "—"}
                       </TableCell>
@@ -352,24 +344,21 @@ export function ProductsView({
               )}
             </TableBody>
           </Table>
-        </CardContent>
-      </Card>
+        )}
+      </Panel>
 
-      <Card>
-        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1.5">
-            <CardTitle className="brand-title text-base">{t("products.priceHistory")}</CardTitle>
-            <CardDescription>{t("products.priceHistoryIntro")}</CardDescription>
-          </div>
-          {canManage && planOptions.length > 0 ? (
-            <Button onClick={() => setPriceDialog({ key: Date.now() })} className="h-11 md:h-9">
-              <Plus aria-hidden="true" />
-              {t("products.addPrice")}
-            </Button>
-          ) : null}
-        </CardHeader>
-        <CardContent className="-mb-4 overflow-x-auto border-t px-0">
-          <Table>
+      <Panel
+        title={t("products.priceHistory")}
+        description={t("products.priceHistoryIntro")}
+        action={canManage && planOptions.length > 0 ? (
+          <Button onClick={() => setPriceDialog({ key: Date.now() })} className="h-11 md:h-9">
+            <Plus aria-hidden="true" />
+            {t("products.addPrice")}
+          </Button>
+        ) : undefined}
+      >
+        {shownPrices.length === 0 ? <Empty text={t("products.noPrices")} /> : (
+          <Table className="min-w-[720px]">
             <TableHeader>
               <TableRow>
                 <TableHead>{t("products.plan")}</TableHead>
@@ -382,17 +371,13 @@ export function ProductsView({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {shownPrices.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={canManage ? 7 : 6} className="py-10 text-center text-muted-foreground">{t("products.noPrices")}</TableCell>
-                </TableRow>
-              ) : (
+              {(
                 shownPrices.map((p) => {
                   const state = priceState(p, today);
                   const plan = planById[p.plan_id];
                   return (
                     <TableRow key={p.id}>
-                      <TableCell className="font-semibold">{plan ? planLabel(plan) : "—"}</TableCell>
+                      <TableCell className="font-semibold text-foreground">{plan ? planLabel(plan) : "—"}</TableCell>
                       <TableCell className="text-right tabular-nums">{formatUSD(Number(p.recharge_amount))}</TableCell>
                       <TableCell className="text-right tabular-nums">{formatUSD(Number(p.installation_fee))}</TableCell>
                       <TableCell className="tabular-nums">{formatDateOnly(p.effective_from)}</TableCell>
@@ -411,8 +396,8 @@ export function ProductsView({
               )}
             </TableBody>
           </Table>
-        </CardContent>
-      </Card>
+        )}
+      </Panel>
 
       {productDialog ? <ProductDialog key={productDialog.key} product={productDialog.product} onClose={() => setProductDialog(null)} /> : null}
       {planDialog ? (

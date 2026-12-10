@@ -3,6 +3,8 @@
 import { useActionState, useState, useTransition } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { FormMessage } from "@/components/auth/form-message";
+import { Empty, formatCount } from "@/components/dashboard/parts";
+import { Panel } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -19,7 +21,7 @@ function HolidayDialog({ holiday, onClose }: { holiday?: HolidayRow; onClose: ()
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="brand-title text-lg">{t(holiday ? "settings.editHoliday" : "settings.addHoliday")}</DialogTitle>
+          <DialogTitle className="normal-case">{t(holiday ? "settings.editHolidayTitle" : "settings.addHolidayTitle")}</DialogTitle>
         </DialogHeader>
         <form action={action} className="space-y-4">
           {holiday ? <input type="hidden" name="id" value={holiday.id} /> : null}
@@ -54,17 +56,20 @@ export function HolidaysView({ holidays }: { holidays: HolidayRow[] }) {
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">{t("settings.holidaysIntro")}</p>
-        <Button onClick={() => setEditing({ key: Date.now() })} className="h-11 md:h-9">
-          <Plus aria-hidden="true" />
-          {t("settings.addHoliday")}
-        </Button>
-      </div>
+    <div className="flex flex-col gap-4 md:gap-[18px] xl:gap-5">
       <FormMessage error={result?.error} />
-      <div className="overflow-x-auto rounded-lg border bg-white">
-        <Table>
+      <Panel
+        title={t("settings.holidaysTitle")}
+        description={`${t("settings.holidaysIntro")} ${t(holidays.length === 1 ? "settings.holidaysOne" : "settings.holidaysMany", { n: formatCount(holidays.length) })}`}
+        action={
+          <Button onClick={() => setEditing({ key: Date.now() })} className="h-11 md:h-9">
+            <Plus aria-hidden="true" />
+            {t("settings.addHoliday")}
+          </Button>
+        }
+      >
+        {holidays.length === 0 ? <Empty text={t("settings.noHolidays")} /> : (
+        <Table className="min-w-[420px]">
           <TableHeader>
             <TableRow>
               <TableHead>{t("settings.date")}</TableHead>
@@ -73,15 +78,11 @@ export function HolidaysView({ holidays }: { holidays: HolidayRow[] }) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {holidays.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={3} className="py-10 text-center text-muted-foreground">{t("settings.noHolidays")}</TableCell>
-              </TableRow>
-            ) : (
+            {(
               holidays.map((h) => (
                 <TableRow key={h.id}>
                   <TableCell className="tabular-nums">{formatDateOnly(h.holiday_date)}</TableCell>
-                  <TableCell className="font-semibold">{h.name}</TableCell>
+                  <TableCell className="font-semibold text-foreground">{h.name}</TableCell>
                   <TableCell>
                     <div className="flex justify-end gap-1">
                       <Button variant="ghost" size="icon" aria-label={`${t("settings.editHoliday")}: ${h.name}`} onClick={() => setEditing({ holiday: h, key: Date.now() })}>
@@ -97,7 +98,8 @@ export function HolidaysView({ holidays }: { holidays: HolidayRow[] }) {
             )}
           </TableBody>
         </Table>
-      </div>
+        )}
+      </Panel>
       {editing ? <HolidayDialog key={editing.key} holiday={editing.holiday} onClose={() => setEditing(null)} /> : null}
     </div>
   );

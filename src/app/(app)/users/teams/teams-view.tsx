@@ -3,6 +3,8 @@
 import { useActionState, useState } from "react";
 import { Pencil, Plus } from "lucide-react";
 import { FormMessage } from "@/components/auth/form-message";
+import { Empty, formatCount } from "@/components/dashboard/parts";
+import { Panel } from "@/components/panel";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -30,7 +32,7 @@ function TeamDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="brand-title text-lg">{t(team ? "users.editTeam" : "users.addTeam")}</DialogTitle>
+          <DialogTitle className="normal-case">{t(team ? "users.editTeamTitle" : "users.addTeamTitle")}</DialogTitle>
         </DialogHeader>
         <form action={action} className="space-y-4">
           {team ? <input type="hidden" name="teamId" value={team.id} /> : null}
@@ -56,7 +58,7 @@ function TeamDialog({
             </NativeSelect>
             <p id="leaderHint" className="text-sm text-muted-foreground">{t("users.leaderHint")}</p>
           </div>
-          <label className="flex items-center gap-2 text-sm">
+          <label className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[10px] border border-border bg-card px-3 py-2.5 text-sm transition-colors hover:border-input has-checked:border-brand-highlight/55 has-checked:bg-brand-highlight/6">
             <input type="checkbox" name="active" value="true" defaultChecked={team?.is_active ?? true} className="size-4 accent-[#047B95]" />
             {t("users.teamActive")}
           </label>
@@ -80,17 +82,19 @@ export function TeamsView({ lookups, users, canManage }: { lookups: Lookups; use
   const memberCount = (teamId: string) => users.filter((u) => u.team_id === teamId).length;
 
   return (
-    <div className="space-y-4">
-      {canManage ? (
-        <div className="flex justify-end">
+    <div className="flex flex-col gap-4 md:gap-[18px] xl:gap-5">
+      <Panel
+        title={t("users.teamsListTitle")}
+        description={lookups.teams.length ? t(lookups.teams.length === 1 ? "users.teamsCountOne" : "users.teamsCountMany", { n: formatCount(lookups.teams.length) }) : undefined}
+        action={canManage ? (
           <Button onClick={() => setEditing({ key: Date.now() })} className="h-11 md:h-9">
             <Plus aria-hidden="true" />
             {t("users.addTeam")}
           </Button>
-        </div>
-      ) : null}
-      <div className="overflow-x-auto rounded-lg border bg-white">
-        <Table>
+        ) : undefined}
+      >
+        {lookups.teams.length === 0 ? <Empty text={t("users.noTeams")} /> : (
+        <Table className="min-w-[640px]">
           <TableHeader>
             <TableRow>
               <TableHead>{t("users.teamName")}</TableHead>
@@ -102,14 +106,10 @@ export function TeamsView({ lookups, users, canManage }: { lookups: Lookups; use
             </TableRow>
           </TableHeader>
           <TableBody>
-            {lookups.teams.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">{t("users.noTeams")}</TableCell>
-              </TableRow>
-            ) : (
+            {(
               lookups.teams.map((team) => (
                 <TableRow key={team.id}>
-                  <TableCell className="font-semibold">{team.name}</TableCell>
+                  <TableCell className="font-semibold text-foreground">{team.name}</TableCell>
                   <TableCell>{city[team.city_id]}</TableCell>
                   <TableCell>{team.team_leader_id ? byId[team.team_leader_id]?.full_name ?? "—" : <span className="text-muted-foreground">{t("users.noLeader")}</span>}</TableCell>
                   <TableCell className="tabular-nums">{memberCount(team.id)}</TableCell>
@@ -128,7 +128,8 @@ export function TeamsView({ lookups, users, canManage }: { lookups: Lookups; use
             )}
           </TableBody>
         </Table>
-      </div>
+        )}
+      </Panel>
       {editing ? (
         <TeamDialog key={editing.key} team={editing.team} lookups={lookups} leaders={leaders} onClose={() => setEditing(null)} />
       ) : null}

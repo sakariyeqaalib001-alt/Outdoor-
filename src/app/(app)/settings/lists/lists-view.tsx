@@ -2,8 +2,8 @@
 
 import { useActionState } from "react";
 import { FormMessage } from "@/components/auth/form-message";
+import { Panel } from "@/components/panel";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { t } from "@/lib/i18n";
@@ -14,7 +14,7 @@ function CustomerTypeForm({ row }: { row: CustomerTypeRow }) {
   const [state, action, pending] = useActionState(renameCustomerType, undefined);
   const id = `type-${row.code}`;
   return (
-    <form action={action} className="grid gap-2 border-b py-3 last:border-b-0 sm:grid-cols-[8rem_minmax(0,1fr)_auto] sm:items-end sm:gap-4">
+    <form action={action} className="grid gap-2 border-b border-border/60 py-3 first:pt-0 last:border-b-0 last:pb-0 sm:grid-cols-[8rem_minmax(0,1fr)_auto] sm:items-end sm:gap-4">
       <input type="hidden" name="code" value={row.code} />
       <div>
         <span className="text-xs text-muted-foreground">{t("settings.code")}</span>
@@ -36,7 +36,7 @@ function StockItemForm({ row }: { row: StockItemRow }) {
   const [state, action, pending] = useActionState(saveStockItem, undefined);
   const id = `item-${row.code}`;
   return (
-    <form action={action} className="grid gap-2 border-b py-3 last:border-b-0 sm:grid-cols-[8rem_minmax(0,1fr)_auto_auto] sm:items-end sm:gap-4">
+    <form action={action} className="grid gap-2 border-b border-border/60 py-3 first:pt-0 last:border-b-0 last:pb-0 sm:grid-cols-[8rem_minmax(0,1fr)_auto_auto] sm:items-end sm:gap-4">
       <input type="hidden" name="id" value={row.id} />
       <div>
         <span className="text-xs text-muted-foreground">{t("settings.code")}</span>
@@ -47,7 +47,7 @@ function StockItemForm({ row }: { row: StockItemRow }) {
         <Input id={id} name="name" required minLength={2} maxLength={60} defaultValue={row.display_name} className="h-11 md:h-9" />
         <FormMessage error={state?.error} notice={state?.ok ? state.message : undefined} />
       </div>
-      <label className="flex h-11 items-center gap-2 text-sm md:h-9">
+      <label className="flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm transition-colors hover:border-input has-checked:border-brand-highlight/55 has-checked:bg-brand-highlight/6 md:h-9">
         <input type="checkbox" name="active" value="true" defaultChecked={row.is_active} className="size-4 accent-[#047B95]" />
         {t("settings.active")}
       </label>
@@ -61,29 +61,21 @@ function StockItemForm({ row }: { row: StockItemRow }) {
 /** Settings → Lists: customer types (FR-USER-04) and stock items (SDD §9). Codes are fixed. */
 export function ListsView({ customerTypes, stockItems }: { customerTypes: CustomerTypeRow[]; stockItems: StockItemRow[] }) {
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <Card>
-        <CardHeader>
-          <CardTitle className="brand-title text-base">{t("settings.customerTypes")}</CardTitle>
-          <CardDescription>{t("settings.customerTypesIntro")}</CardDescription>
-        </CardHeader>
-        <CardContent>
+    <div className="grid items-start gap-4 md:gap-[18px] xl:grid-cols-2 xl:gap-5">
+      <Panel title={t("settings.customerTypes")} description={t("settings.customerTypesIntro")}>
+        <div>
           {customerTypes.map((row) => (
             <CustomerTypeForm key={row.code} row={row} />
           ))}
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle className="brand-title text-base">{t("settings.stockItems")}</CardTitle>
-          <CardDescription>{t("settings.stockItemsIntro")}</CardDescription>
-        </CardHeader>
-        <CardContent>
+        </div>
+      </Panel>
+      <Panel title={t("settings.stockItems")} description={t("settings.stockItemsIntro")}>
+        <div>
           {stockItems.map((row) => (
             <StockItemForm key={row.id} row={row} />
           ))}
-        </CardContent>
-      </Card>
+        </div>
+      </Panel>
     </div>
   );
 }

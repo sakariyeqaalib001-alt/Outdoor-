@@ -1,8 +1,8 @@
-import { Suspense, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { AccessDenied } from "@/components/access-denied";
-import { AppHeader } from "@/components/layout/app-header";
+import { PageShell } from "@/components/layout/page-shell";
+import { PanelsSkeleton } from "@/components/page-skeleton";
 import { PageTabs } from "@/components/page-tabs";
-import { Skeleton } from "@/components/ui/skeleton";
 import { t } from "@/lib/i18n";
 import { can, getAccess } from "@/server/auth/access";
 
@@ -13,12 +13,16 @@ async function Guarded({ children }: { children: ReactNode }) {
   return children;
 }
 
-/** Header, tabs and permission check shared by every Settings page (SDD §9). */
-export function SettingsShell({ children }: { children: ReactNode }) {
+/**
+ * Header, tabs and permission check shared by every Settings page (SDD §9), in the shared page frame (redesign R11):
+ * the tabs show above the loading placeholder.
+ */
+export function SettingsShell({ children, fallback }: { children: ReactNode; fallback?: ReactNode }) {
   return (
-    <>
-      <AppHeader title={t("settings.title")} />
-      <div className="flex flex-col gap-4 p-4 md:p-6">
+    <PageShell
+      title={t("settings.title")}
+      fallback={fallback ?? <PanelsSkeleton count={2} />}
+      before={
         <PageTabs
           label="nav.settings"
           tabs={[
@@ -30,10 +34,9 @@ export function SettingsShell({ children }: { children: ReactNode }) {
             { href: "/settings/readiness", label: "settings.tabReadiness" },
           ]}
         />
-        <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-          <Guarded>{children}</Guarded>
-        </Suspense>
-      </div>
-    </>
+      }
+    >
+      <Guarded>{children}</Guarded>
+    </PageShell>
   );
 }

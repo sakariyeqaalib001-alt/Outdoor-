@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { AccessDenied } from "@/components/access-denied";
-import { AppHeader } from "@/components/layout/app-header";
-import { Skeleton } from "@/components/ui/skeleton";
+import { PageShell } from "@/components/layout/page-shell";
+import { PanelsSkeleton } from "@/components/page-skeleton";
 import { businessToday } from "@/lib/dates";
 import { t } from "@/lib/i18n";
 import { can, getAccess } from "@/server/auth/access";
@@ -28,13 +27,8 @@ async function ProductsContent() {
 
 export default function ProductsPage() {
   return (
-    <>
-      <AppHeader title={t("products.title")} />
-      <div className="flex flex-col gap-4 p-4 md:p-6">
-        <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-          <ProductsContent />
-        </Suspense>
-      </div>
-    </>
+    <PageShell title={t("products.title")} fallback={<PanelsSkeleton count={3} intro={false} />}>
+      <ProductsContent />
+    </PageShell>
   );
 }

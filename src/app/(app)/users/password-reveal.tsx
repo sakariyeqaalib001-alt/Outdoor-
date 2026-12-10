@@ -9,10 +9,12 @@ import { t } from "@/lib/i18n";
 export function PasswordReveal({ password, name }: { password: string; name: string }) {
   const [copied, setCopied] = useState(false);
   return (
-    <div className="space-y-3 rounded-lg border border-brand-highlight/40 bg-white p-4">
-      <div className="flex items-center gap-2">
-        <KeyRound className="size-5 text-brand-highlight" aria-hidden="true" />
-        <h3 className="text-lg">{t("users.passwordTitle")}</h3>
+    <div className="space-y-3 rounded-[12px] border border-brand-highlight/55 bg-card p-4">
+      <div className="flex items-center gap-2.5">
+        <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <KeyRound className="size-4 stroke-[1.9]" />
+        </span>
+        <h3 className="text-base text-foreground normal-case">{t("users.passwordTitle")}</h3>
       </div>
       <p className="text-sm text-muted-foreground">{t("users.passwordBody", { name })}</p>
       <div className="flex items-center gap-2">
