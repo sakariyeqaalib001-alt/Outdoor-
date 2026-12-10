@@ -49,20 +49,23 @@ export function RecordButton({ id, name, outcome, note }: { id: string; name: st
         <Dialog open onOpenChange={(o) => !o && setOpen(false)}>
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
-              <DialogTitle className="brand-title text-lg">{t("followUp.recordTitle")}</DialogTitle>
+              <DialogTitle className="normal-case">{t("followUp.recordTitle")}</DialogTitle>
               <DialogDescription>{name}</DialogDescription>
             </DialogHeader>
             <fieldset className="grid gap-2">
-              <legend className="mb-1 text-xs font-semibold text-muted-foreground">{t("followUp.outcome")}</legend>
+              <legend className="mb-2 text-sm leading-none font-semibold">{t("followUp.outcome")}</legend>
               {FOLLOW_UP_OUTCOMES.map((o) => (
-                <label key={o} className="flex min-h-11 cursor-pointer items-start gap-3 rounded-md border border-border px-3 py-2 text-sm has-checked:border-primary has-checked:bg-muted/40">
+                <label
+                  key={o}
+                  className="flex min-h-11 cursor-pointer items-start gap-2.5 rounded-[10px] border border-border bg-card p-3 text-sm transition-colors hover:border-input has-checked:border-brand-highlight/55 has-checked:bg-brand-highlight/6 has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+                >
                   <input
                     type="radio"
                     name={`outcome-${id}`}
                     value={o}
                     checked={choice === o}
                     onChange={() => setChoice(o)}
-                    className="mt-0.5 size-4 accent-[#047B95]"
+                    className="mt-0.5 size-5 shrink-0 accent-[#047B95]"
                   />
                   <span>
                     <span className="font-semibold">{t(`followUp.outcomes.${o}`)}</span>

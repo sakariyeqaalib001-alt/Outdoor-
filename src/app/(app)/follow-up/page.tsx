@@ -1,4 +1,8 @@
 import type { Metadata } from "next";
+import { CalendarDays } from "lucide-react";
+import { formatCount } from "@/components/dashboard/parts";
+import { InfoStrip } from "@/components/info-strip";
+import { Panel } from "@/components/panel";
 import { businessMonth, formatMonthLabel } from "@/lib/dates";
 import { t } from "@/lib/i18n";
 import { monthStart, recentMonths } from "@/lib/sales";
@@ -37,17 +41,22 @@ async function DueList({ searchParams }: { searchParams: Search }) {
   }
 
   return (
-    <div className="grid gap-4">
-      <p className="text-sm text-muted-foreground">{t("followUp.intro")}</p>
+    <div className="flex flex-col gap-4 md:gap-[18px] xl:gap-5">
+      <p className="max-w-4xl text-sm text-muted-foreground">{t("followUp.intro")}</p>
       <FollowUpFilter months={months} month={month} shows={SHOW} show={show} />
-      <p className="text-xs text-muted-foreground">{line}</p>
+      <InfoStrip icon={CalendarDays}>{line}</InfoStrip>
       <FollowUpTotals counts={countRows(rows)} />
-      <FollowUpTable
-        rows={shown}
-        canUpdate={can(access, "followup.update")}
-        showMonth={month === "all"}
-        empty={t(rows.length ? "followUp.noneShown" : "followUp.none")}
-      />
+      <Panel
+        title={t("followUp.listTitle")}
+        description={t(shown.length === 1 ? "followUp.listCountOne" : "followUp.listCount", { n: formatCount(shown.length) })}
+      >
+        <FollowUpTable
+          rows={shown}
+          canUpdate={can(access, "followup.update")}
+          showMonth={month === "all"}
+          empty={t(rows.length ? "followUp.noneShown" : "followUp.none")}
+        />
+      </Panel>
     </div>
   );
 }

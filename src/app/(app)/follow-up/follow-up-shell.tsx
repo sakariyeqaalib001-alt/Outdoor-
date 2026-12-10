@@ -1,8 +1,8 @@
-import { Suspense, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { AccessDenied } from "@/components/access-denied";
-import { AppHeader } from "@/components/layout/app-header";
+import { PageShell } from "@/components/layout/page-shell";
+import { PanelsSkeleton } from "@/components/page-skeleton";
 import { PageTabs } from "@/components/page-tabs";
-import { Skeleton } from "@/components/ui/skeleton";
 import { t } from "@/lib/i18n";
 import { can, getAccess } from "@/server/auth/access";
 
@@ -15,9 +15,10 @@ async function Guarded({ children }: { children: ReactNode }) {
 /** Header, tabs and the followup.read check shared by the follow-up pages; the database checks every call again. */
 export function FollowUpShell({ children }: { children: ReactNode }) {
   return (
-    <>
-      <AppHeader title={t("followUp.title")} />
-      <div className="flex flex-col gap-4 p-4 md:p-6">
+    <PageShell
+      title={t("followUp.title")}
+      fallback={<PanelsSkeleton count={1} />}
+      before={
         <PageTabs
           label="nav.followUp"
           tabs={[
@@ -25,10 +26,9 @@ export function FollowUpShell({ children }: { children: ReactNode }) {
             { href: "/follow-up/overdue", label: "followUp.tabOverdue" },
           ]}
         />
-        <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-          <Guarded>{children}</Guarded>
-        </Suspense>
-      </div>
-    </>
+      }
+    >
+      <Guarded>{children}</Guarded>
+    </PageShell>
   );
 }

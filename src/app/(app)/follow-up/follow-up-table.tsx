@@ -1,4 +1,6 @@
-import { Card, CardContent } from "@/components/ui/card";
+import { AlertTriangle, CircleCheck, CircleSlash, ClipboardList, Hourglass, Percent, PhoneOff } from "lucide-react";
+import { OverviewKpi } from "@/components/dashboard/overview";
+import { Empty, formatCount } from "@/components/dashboard/parts";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatBusinessDateTime, formatMonthLabel } from "@/lib/dates";
 import { completionRate, type FollowUpCounts } from "@/lib/follow-up";
@@ -19,89 +21,73 @@ export function countRows(rows: FollowUpRow[]): FollowUpCounts {
   };
 }
 
+/** The month's figures as Sales Overview tiles (redesign R6); counted exactly as before. */
 export function FollowUpTotals({ counts }: { counts: FollowUpCounts }) {
   const rate = completionRate(counts);
-  const cards = [
-    { label: t("followUp.due"), value: counts.due },
-    { label: t("followUp.outcomes.active"), value: counts.active },
-    { label: t("followUp.outcomes.expire"), value: counts.expire },
-    { label: t("followUp.outcomes.not_reached"), value: counts.not_reached },
-    counts.not_reviewed > 0
-      ? { label: t("followUp.states.not_reviewed"), value: counts.not_reviewed }
-      : { label: t("followUp.open"), value: counts.open },
-    { label: t("followUp.completion"), value: rate === null ? "—" : `${rate}%` },
-  ];
+  const open = counts.not_reviewed > 0
+    ? { icon: AlertTriangle, label: t("followUp.states.not_reviewed"), value: counts.not_reviewed }
+    : { icon: Hourglass, label: t("followUp.open"), value: counts.open };
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-      {cards.map((c) => (
-        <Card key={c.label}>
-          <CardContent className="grid gap-1">
-            <div className="text-xs text-muted-foreground">{c.label}</div>
-            <div className="text-xl font-semibold tabular-nums">{c.value}</div>
-          </CardContent>
-        </Card>
-      ))}
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-3.5 xl:grid-cols-6 xl:gap-4">
+      <OverviewKpi icon={ClipboardList} label={t("followUp.due")} value={formatCount(counts.due)} zero={!counts.due} wrapLabel />
+      <OverviewKpi icon={CircleCheck} label={t("followUp.outcomes.active")} value={formatCount(counts.active)} zero={!counts.active} wrapLabel />
+      <OverviewKpi icon={CircleSlash} label={t("followUp.outcomes.expire")} value={formatCount(counts.expire)} zero={!counts.expire} wrapLabel />
+      <OverviewKpi icon={PhoneOff} label={t("followUp.outcomes.not_reached")} value={formatCount(counts.not_reached)} zero={!counts.not_reached} wrapLabel />
+      <OverviewKpi icon={open.icon} label={open.label} value={formatCount(open.value)} zero={!open.value} wrapLabel />
+      <OverviewKpi icon={Percent} label={t("followUp.completion")} value={rate === null ? "—" : `${rate}%`} zero={!rate} wrapLabel />
     </div>
   );
 }
 
 /** The due list: only the fields the Follow-up Team may see (FR-FUP-02). */
 export function FollowUpTable({ rows, canUpdate, showMonth = false, empty }: { rows: FollowUpRow[]; canUpdate: boolean; showMonth?: boolean; empty: string }) {
-  const columns = 9 + (showMonth ? 1 : 0) + (canUpdate ? 1 : 0);
+  if (rows.length === 0) return <Empty text={empty} />;
   return (
-    <div className="overflow-x-auto rounded-lg border bg-white">
-      <Table className="min-w-[1080px]">
-        <TableHeader>
-          <TableRow>
-            {showMonth ? <TableHead>{t("followUp.dueMonth")}</TableHead> : null}
-            <TableHead>{t("followUp.customer")}</TableHead>
-            <TableHead>{t("followUp.index")}</TableHead>
-            <TableHead>{t("followUp.phone")}</TableHead>
-            <TableHead>{t("followUp.branch")}</TableHead>
-            <TableHead>{t("followUp.city")}</TableHead>
-            <TableHead>{t("followUp.type")}</TableHead>
-            <TableHead>{t("followUp.soldIn")}</TableHead>
-            <TableHead>{t("followUp.outcome")}</TableHead>
-            <TableHead>{t("followUp.recorded")}</TableHead>
-            {canUpdate ? <TableHead className="w-24"><span className="sr-only">{t("followUp.record")}</span></TableHead> : null}
+    <Table className="min-w-[1040px]">
+      <TableHeader>
+        <TableRow>
+          {showMonth ? <TableHead>{t("followUp.dueMonth")}</TableHead> : null}
+          <TableHead>{t("followUp.customer")}</TableHead>
+          <TableHead>{t("followUp.index")}</TableHead>
+          <TableHead>{t("followUp.phone")}</TableHead>
+          <TableHead>{t("followUp.branch")}</TableHead>
+          <TableHead>{t("followUp.city")}</TableHead>
+          <TableHead>{t("followUp.type")}</TableHead>
+          <TableHead>{t("followUp.soldIn")}</TableHead>
+          <TableHead>{t("followUp.outcome")}</TableHead>
+          <TableHead>{t("followUp.recorded")}</TableHead>
+          {canUpdate ? <TableHead className="w-24"><span className="sr-only">{t("followUp.record")}</span></TableHead> : null}
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rows.map((r) => (
+          <TableRow key={r.id}>
+            {showMonth ? <TableCell>{formatMonthLabel(monthKeyOf(r.due_month))}</TableCell> : null}
+            <TableCell className="font-semibold">{r.customer_name}</TableCell>
+            <TableCell className="font-mono text-sm tabular-nums">{r.index_number ?? "—"}</TableCell>
+            <TableCell className="font-mono text-sm tabular-nums">{r.phone ?? "—"}</TableCell>
+            <TableCell>{r.branch}</TableCell>
+            <TableCell>{r.city}</TableCell>
+            <TableCell>{t(`sales.types.${r.customer_type}`)}</TableCell>
+            <TableCell className="whitespace-nowrap">{formatMonthLabel(monthKeyOf(r.sale_month))}</TableCell>
+            <TableCell><FollowUpBadge outcome={r.outcome} state={r.state} /></TableCell>
+            <TableCell className="text-xs text-muted-foreground">
+              {r.completed_at ? (
+                <>
+                  <span className="block text-sm text-foreground">{r.completed_by ?? "—"}</span>
+                  <span className="tabular-nums">{formatBusinessDateTime(new Date(r.completed_at))}</span>
+                  {r.note ? <span className="block max-w-56 truncate whitespace-normal" title={r.note}>{r.note}</span> : null}
+                </>
+              ) : "—"}
+            </TableCell>
+            {canUpdate ? (
+              <TableCell className="text-right">
+                <RecordButton id={r.id} name={r.customer_name} outcome={r.outcome} note={r.note} />
+              </TableCell>
+            ) : null}
           </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={columns} className="py-10 text-center text-muted-foreground">{empty}</TableCell>
-            </TableRow>
-          ) : (
-            rows.map((r) => (
-              <TableRow key={r.id}>
-                {showMonth ? <TableCell>{formatMonthLabel(monthKeyOf(r.due_month))}</TableCell> : null}
-                <TableCell className="font-semibold">{r.customer_name}</TableCell>
-                <TableCell className="font-mono text-sm tabular-nums">{r.index_number ?? "—"}</TableCell>
-                <TableCell className="font-mono text-sm tabular-nums">{r.phone ?? "—"}</TableCell>
-                <TableCell>{r.branch}</TableCell>
-                <TableCell>{r.city}</TableCell>
-                <TableCell>{t(`sales.types.${r.customer_type}`)}</TableCell>
-                <TableCell className="whitespace-nowrap">{formatMonthLabel(monthKeyOf(r.sale_month))}</TableCell>
-                <TableCell><FollowUpBadge outcome={r.outcome} state={r.state} /></TableCell>
-                <TableCell className="text-xs text-muted-foreground">
-                  {r.completed_at ? (
-                    <>
-                      <span className="block text-sm text-foreground">{r.completed_by ?? "—"}</span>
-                      <span className="tabular-nums">{formatBusinessDateTime(new Date(r.completed_at))}</span>
-                      {r.note ? <span className="block max-w-56 truncate whitespace-normal" title={r.note}>{r.note}</span> : null}
-                    </>
-                  ) : "—"}
-                </TableCell>
-                {canUpdate ? (
-                  <TableCell className="text-right">
-                    <RecordButton id={r.id} name={r.customer_name} outcome={r.outcome} note={r.note} />
-                  </TableCell>
-                ) : null}
-              </TableRow>
-            ))
-          )}
-        </TableBody>
-      </Table>
-    </div>
+        ))}
+      </TableBody>
+    </Table>
   );
 }

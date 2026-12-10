@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { FormMessage } from "@/components/auth/form-message";
+import { PillSelect } from "@/components/pill-select";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -14,22 +16,32 @@ import { TARGET_KPIS, type TargetKpi, type TargetScope } from "@/lib/targets";
 import { deleteTarget, saveTarget, type ActionResult } from "@/server/targets/actions";
 import type { Owner, TargetRow } from "@/server/targets/queries";
 
-/** Month selector that applies as soon as it changes (plain GET form). */
-export function MonthPicker({ months, month }: { months: string[]; month: string }) {
+/** Month selector that applies as soon as it changes (plain GET form), shown as a filter pill (redesign R6). */
+export function MonthPicker({ months, month, current }: { months: string[]; month: string; current: string }) {
   const form = useRef<HTMLFormElement>(null);
   return (
-    <form ref={form} className="flex flex-wrap items-end gap-3">
-      <div className="w-full space-y-1.5 sm:w-48">
-        <Label htmlFor="month">{t("targets.month")}</Label>
-        <NativeSelect id="month" name="month" defaultValue={month} onChange={() => requestAnimationFrame(() => form.current?.requestSubmit())}>
-          {months.map((m) => (
-            <option key={m} value={m}>{formatMonthLabel(m)}</option>
-          ))}
-        </NativeSelect>
-      </div>
+    <form ref={form} className="relative z-20 flex flex-wrap items-center gap-2">
+      <PillSelect
+        id="month"
+        name="month"
+        label={t("targets.month")}
+        display={formatMonthLabel(month)}
+        blank={current}
+        defaultValue={month}
+        onChange={() => requestAnimationFrame(() => form.current?.requestSubmit())}
+      >
+        {months.map((m) => (
+          <option key={m} value={m}>{formatMonthLabel(m)}</option>
+        ))}
+      </PillSelect>
       <noscript>
-        <Button type="submit" variant="outline" className="h-11 md:h-9">{t("stock.show")}</Button>
+        <Button type="submit" variant="outline" className="h-[34px]">{t("stock.show")}</Button>
       </noscript>
+      {month !== current ? (
+        <Link href="/targets" className="flex h-[34px] shrink-0 items-center rounded-lg px-2.5 text-[13.5px] font-semibold text-brand-link transition-colors hover:bg-muted">
+          {t("targets.clearFilters")}
+        </Link>
+      ) : null}
     </form>
   );
 }
@@ -106,16 +118,19 @@ export function TargetDialog({
         <Dialog open onOpenChange={(o) => !o && setOpen(false)}>
           <DialogContent className="sm:max-w-lg">
             <DialogHeader>
-              <DialogTitle className="brand-title text-lg">{t(row ? "targets.editTitle" : "targets.addTitle")}</DialogTitle>
+              <DialogTitle className="normal-case">{t(row ? "targets.editTitle" : "targets.addTitle")}</DialogTitle>
               <DialogDescription>{t("targets.dialogIntro")}</DialogDescription>
             </DialogHeader>
             <div className="grid gap-4">
               <fieldset className="grid gap-2">
-                <legend className="mb-1 text-xs font-semibold text-muted-foreground">{t("targets.for")}</legend>
-                <div className="flex gap-6">
+                <legend className="mb-2 text-sm leading-none font-semibold">{t("targets.for")}</legend>
+                <div className="grid grid-cols-2 gap-2">
                   {(["agent", "team"] as const).map((s) => (
-                    <label key={s} className="flex min-h-9 items-center gap-2 text-sm">
-                      <input type="radio" name="scope" checked={d.scope === s} onChange={() => set({ scope: s, owner: "" })} className="size-4 accent-[#047B95]" />
+                    <label
+                      key={s}
+                      className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[10px] border border-border bg-card px-3 py-2 text-sm font-semibold transition-colors hover:border-input has-checked:border-brand-highlight/55 has-checked:bg-brand-highlight/6 has-focus-visible:ring-3 has-focus-visible:ring-ring/50 md:min-h-10"
+                    >
+                      <input type="radio" name="scope" checked={d.scope === s} onChange={() => set({ scope: s, owner: "" })} className="size-5 shrink-0 accent-[#047B95]" />
                       {t(`targets.scopes.${s}`)}
                     </label>
                   ))}
@@ -192,7 +207,7 @@ export function DeleteTargetButton({ id, label }: { id: string; label: string })
         <Dialog open onOpenChange={(o) => !o && setOpen(false)}>
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
-              <DialogTitle className="brand-title text-lg">{t("targets.deleteTitle")}</DialogTitle>
+              <DialogTitle className="normal-case">{t("targets.deleteTitle")}</DialogTitle>
               <DialogDescription>{label}</DialogDescription>
             </DialogHeader>
             {result?.error ? <FormMessage error={result.error} /> : null}

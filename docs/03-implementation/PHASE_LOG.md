@@ -1350,3 +1350,41 @@ Under each value: who changed it last and when; every change also goes to the ac
 
 **Next prompt (not executed):**
 > Proceed with Redesign R6 only: Follow-up and Targets in the Sales Overview style.
+
+## Redesign R6 — Customer Follow-up and Targets and KPIs — 10 Dec 2026
+
+**Status:** ⏳ **Built — awaiting owner review.** User interface only; functions, logic, database and APIs unchanged. See T-43.
+
+- **Customer Follow-up (Due list and Overdue tabs):**
+  - The page frame matches the other restyled pages. The two tabs show at once, while the list loads.
+  - Due list:
+    - "Follow-up month" and "Show" are filter pills. Picking one reloads the same `month` / `show` address as before, and "Clear filters" appears when either is changed.
+    - The "Follow-up month … customers sold in …" line is an information strip.
+    - The six totals are figure tiles with icons: Due, Active, Expire, Not Reached, Still to do / Not Reviewed, Completed. They are counted as before.
+    - The table sits in a "Customers" box with a count, and an empty list shows the "nothing here" card.
+  - Overdue: the table is in a "Not Reviewed" box, and the "where recorded" note is an information strip.
+  - The Record / Change pop-up has a Title Case title. The three outcomes are choice boxes using the same radio buttons.
+- **Targets and KPIs:**
+  - The month is a filter pill, with "Back to this month" when another month is shown.
+  - "My performance" is a card showing eligible units, target, remaining and progress as figures, with the band chip, a progress bar and the band rule. These are the same facts as the old one-line summary.
+  - "Performance Bands" is a titled box. The band counts are chips, the Underperforming list is a grey note, and the table progress bars are thicker.
+  - "Targets" is a titled box with Add target in its header and an empty-state card.
+  - The Add / Edit / Delete Target pop-ups have Title Case titles. Person / Team are two choice boxes.
+- **Shared:** `PageShell` gained `before` (content shown above the loading placeholder, used for the Follow-up tabs).
+- **Changed (display only):**
+  - Pages: `src/app/(app)/follow-up/` (`page.tsx`, `overdue/page.tsx`, `follow-up-shell.tsx`, `follow-up-filter.tsx`, `follow-up-table.tsx`, `follow-up-ui.tsx`), `targets/page.tsx`, `targets/targets-ui.tsx`.
+  - Components: `src/components/layout/page-shell.tsx`.
+  - Text and docs: `messages/en.json` (Title Case titles; Customers / Not Reviewed box titles, counts, Clear filters, Back to this month), `DECISIONS.md` (T-43).
+- **Not changed:** `src/server`, `supabase`, `tests`, queries, actions, permissions, routes, follow-up rules, target and band figures. No SQL to paste.
+
+**Commands run (10 Dec 2026, local)**
+| Command | Result |
+|---|---|
+| `npm run lint`, `npm run typecheck` | clean |
+| `npm run check` | **43 files / 674 tests passed**, build OK |
+| `npm run training:build` + `training:start` | training site rebuilt and running on port 3001 |
+| Browser (training site, signed in by the owner as a Temporary agent) | Checked: <ul><li>Targets and KPIs at 1440 px for December (My performance, Performance Bands with chips and the Underperforming note, empty Targets box) and October 2026 ("Back to this month"; 1 of 20, 5%).</li><li>Targets on a phone 375.</li><li>Customer Follow-up as the agent: the tabs show and the page says No Access, which is correct for an agent account.</li></ul> |
+| Browser (training site, owner signed in a staff account on request) | Checked at 1440 px: <ul><li>Follow-up Due list for December (empty tiles and the "no customers" card) and November 2026 with Show: All (3 due, 3 Expire, Completed 100%; pills tinted; Clear filters; Customers table with a count).</li><li>Overdue tab (empty Not Reviewed box and the information strip).</li><li>Record Follow-up pop-up opened on a row with Change, showing three choice boxes, then Cancel.</li><li>Targets as staff: no My performance card, which is correct for a non-seller; Add target in the Targets header; Add Target pop-up opened with Person / Team choice boxes, then Cancel.</li></ul>Nothing was saved. |
+
+**Next prompt (not executed):**
+> Proceed with Redesign R7 only: Stock in the Sales Overview style.
