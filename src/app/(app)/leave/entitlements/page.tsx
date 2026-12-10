@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { CalendarX } from "lucide-react";
 import { AccessDenied } from "@/components/access-denied";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Empty, formatCount } from "@/components/dashboard/parts";
+import { InfoStrip } from "@/components/info-strip";
+import { ListSkeleton } from "@/components/page-skeleton";
+import { Panel } from "@/components/panel";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { businessToday, pickerYears } from "@/lib/dates";
 import { t } from "@/lib/i18n";
@@ -28,11 +31,12 @@ async function Entitlements({ searchParams }: { searchParams: Search }) {
   const missing = people.filter((p) => p.is_active && p.entitlement === null).length;
 
   return (
-    <div className="grid gap-4">
-      <p className="text-sm text-muted-foreground">{t("leave.entitlementsIntro")}</p>
+    <div className="flex flex-col gap-4 md:gap-[18px] xl:gap-5">
       <LeaveFilters value={String(year)} current={current} yearOnly />
-      {missing ? <p className="rounded-lg border border-[#F3A843] bg-white p-3 text-sm">{t("leave.missingEntitlements", { n: missing, year })}</p> : null}
-      <div className="overflow-x-auto rounded-lg border bg-white">
+      <p className="max-w-4xl text-[13.5px] text-muted-foreground">{t("leave.entitlementsIntro")}</p>
+      {missing ? <InfoStrip icon={CalendarX} tone="warning">{t("leave.missingEntitlements", { n: missing, year })}</InfoStrip> : null}
+      <Panel title={t("leave.entitlementsBox", { year })} description={people.length ? t(people.length === 1 ? "leave.peopleOne" : "leave.peopleCount", { n: formatCount(people.length) }) : undefined}>
+        {people.length === 0 ? <Empty text={t("leave.nobody")} /> : (
         <Table className="min-w-[760px]">
           <TableHeader>
             <TableRow>
@@ -47,11 +51,9 @@ async function Entitlements({ searchParams }: { searchParams: Search }) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {people.length === 0 ? (
-              <TableRow><TableCell colSpan={edit ? 8 : 7} className="py-8 text-center text-muted-foreground">{t("leave.nobody")}</TableCell></TableRow>
-            ) : people.map((p) => (
+            {people.map((p) => (
               <TableRow key={p.user_id} className={p.is_active && p.entitlement === null ? "bg-[#F3A843]/10" : undefined}>
-                <TableCell className="font-semibold">
+                <TableCell className="font-semibold text-foreground">
                   {p.full_name}
                   {!p.is_active ? <span className="ml-2 text-xs font-normal text-muted-foreground">{t("targets.inactive")}</span> : null}
                 </TableCell>
@@ -60,23 +62,22 @@ async function Entitlements({ searchParams }: { searchParams: Search }) {
                 <TableCell className="text-right tabular-nums">{p.pending}</TableCell>
                 <TableCell className="text-right font-semibold tabular-nums">{p.entitlement === null ? "—" : p.remaining}</TableCell>
                 <TableCell className="text-right tabular-nums">{p.sick_used + p.sick_pending}</TableCell>
-                <TableCell className="text-sm text-muted-foreground">{p.note ?? ""}</TableCell>
+                <TableCell className="min-w-40 text-sm whitespace-normal text-muted-foreground">{p.note ?? ""}</TableCell>
                 {edit ? <TableCell><EntitlementDialog userId={p.user_id} name={p.full_name} year={year} days={p.entitlement} note={p.note} /></TableCell> : null}
               </TableRow>
             ))}
           </TableBody>
         </Table>
-      </div>
+        )}
+      </Panel>
     </div>
   );
 }
 
 export default function EntitlementsPage({ searchParams }: { searchParams: Search }) {
   return (
-    <LeaveShell tabs>
-      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-        <Entitlements searchParams={searchParams} />
-      </Suspense>
+    <LeaveShell tabs fallback={<ListSkeleton pills={1} tiles={0} />}>
+      <Entitlements searchParams={searchParams} />
     </LeaveShell>
   );
 }

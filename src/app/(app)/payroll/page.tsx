@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
-import { Download } from "lucide-react";
+import { Calculator, Download, TriangleAlert } from "lucide-react";
 import { AccessDenied } from "@/components/access-denied";
-import { KpiCard, formatCount } from "@/components/dashboard/parts";
+import { OverviewKpi } from "@/components/dashboard/overview";
+import { Empty, formatCount } from "@/components/dashboard/parts";
+import { Notice } from "@/components/notice";
+import { ListSkeleton } from "@/components/page-skeleton";
+import { CARD, PAD, Panel } from "@/components/panel";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { businessMonth, formatBusinessDateTime, formatMonthLabel, isWholeYear, monthsOfPick, pickedMonth } from "@/lib/dates";
 import { t, type MessageKey } from "@/lib/i18n";
@@ -31,10 +33,11 @@ async function MyPayslips() {
   const ids = supabase ? await getSessionId(supabase) : null;
   const lines = ids ? await getMyLines(ids.userId) : [];
   return (
-    <div className="grid gap-4">
-      <p className="text-sm text-muted-foreground">{t("payroll.myIntro")}</p>
-      <div className="overflow-x-auto rounded-lg border bg-white">
-        <Table>
+    <div className="flex flex-col gap-4 md:gap-[18px] xl:gap-5">
+      <p className="max-w-3xl text-[13.5px] text-muted-foreground">{t("payroll.myIntro")}</p>
+      <Panel title={t("payroll.myTitle")} description={lines.length ? t(lines.length === 1 ? "payroll.payslipsOne" : "payroll.payslipsCount", { n: formatCount(lines.length) }) : undefined}>
+        {lines.length === 0 ? <Empty text={t("payroll.noPayslips")} /> : (
+        <Table className="min-w-[640px]">
           <TableHeader>
             <TableRow>
               <TableHead>{t("payroll.month")}</TableHead>
@@ -46,11 +49,9 @@ async function MyPayslips() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {lines.length === 0 ? (
-              <TableRow><TableCell colSpan={6} className="py-10 text-center text-muted-foreground">{t("payroll.noPayslips")}</TableCell></TableRow>
-            ) : lines.map((l) => (
+            {lines.map((l) => (
               <TableRow key={l.id}>
-                <TableCell className="font-semibold">{formatMonthLabel(l.month.slice(0, 7))}</TableCell>
+                <TableCell className="font-semibold text-foreground">{formatMonthLabel(l.month.slice(0, 7))}</TableCell>
                 <TableCell className="text-right tabular-nums">{l.grand_total}</TableCell>
                 <TableCell className="text-right tabular-nums">{formatUSD(l.incentive)}</TableCell>
                 <TableCell className="text-right tabular-nums">{l.base_salary === null ? t("payroll.salaryElsewhereShort") : formatUSD(l.base_salary)}</TableCell>
@@ -64,7 +65,8 @@ async function MyPayslips() {
             ))}
           </TableBody>
         </Table>
-      </div>
+        )}
+      </Panel>
     </div>
   );
 }
@@ -84,11 +86,9 @@ async function PayrollYear({ year, current }: { year: string; current: string })
   );
   const sum = (k: "grand_total" | "revenue" | "incentive" | "base_salary" | "gross") => Math.round(months.reduce((s, m) => s + m.totals[k], 0) * 100) / 100;
   return (
-    <div className="grid gap-2">
-      <h2 className="text-base font-semibold text-foreground normal-case">{t("payroll.yearTitle", { year })}</h2>
-      <p className="text-sm text-muted-foreground">{t("payroll.yearIntro")}</p>
-      <div className="overflow-x-auto rounded-lg border bg-white">
-        <Table>
+    <Panel title={t("payroll.yearTitle", { year })} description={t("payroll.yearIntro")}>
+      {months.length === 0 ? <Empty text={t("payroll.yearNotStarted", { year })} /> : (
+        <Table className="min-w-[760px]">
           <TableHeader>
             <TableRow>
               <TableHead>{t("payroll.month")}</TableHead>
@@ -102,14 +102,12 @@ async function PayrollYear({ year, current }: { year: string; current: string })
             </TableRow>
           </TableHeader>
           <TableBody>
-            {months.length === 0 ? (
-              <TableRow><TableCell colSpan={8} className="py-10 text-center text-muted-foreground">{t("payroll.yearNotStarted", { year })}</TableCell></TableRow>
-            ) : (
+            {(
               <>
                 {months.map((m) => (
                   <TableRow key={m.key}>
                     <TableCell className="font-semibold">
-                      <Link href={`/payroll?month=${m.key}`} className="text-brand-link hover:underline">{formatMonthLabel(m.key)}</Link>
+                      <Link href={`/payroll?month=${m.key}`} className="text-brand-link underline-offset-4 hover:underline">{formatMonthLabel(m.key)}</Link>
                     </TableCell>
                     <TableCell><RunStatusBadge status={m.run?.status ?? null} /></TableCell>
                     <TableCell className="text-right tabular-nums">{m.run ? formatCount(m.people) : "—"}</TableCell>
@@ -120,7 +118,7 @@ async function PayrollYear({ year, current }: { year: string; current: string })
                     <TableCell className="text-right font-semibold tabular-nums">{m.run ? formatUSD(m.totals.gross) : "—"}</TableCell>
                   </TableRow>
                 ))}
-                <TableRow className="bg-muted/40 font-semibold">
+                <TableRow className="bg-muted/40 font-semibold text-foreground hover:bg-muted/40">
                   <TableCell>{t("payroll.yearTotal", { year })}</TableCell>
                   <TableCell />
                   <TableCell className="text-right">—</TableCell>
@@ -134,8 +132,8 @@ async function PayrollYear({ year, current }: { year: string; current: string })
             )}
           </TableBody>
         </Table>
-      </div>
-    </div>
+      )}
+    </Panel>
   );
 }
 
@@ -148,12 +146,13 @@ async function Payroll({ searchParams }: { searchParams: Search }) {
   const current = businessMonth(new Date());
   // Opens on last month, as before; any month from 2026 to 2036, or All months of a year, can be picked (owner request,
   // 10 Dec 2026).
-  const month = pickedMonth(params.month, current, { wholeYear: true, fallback: recentMonths(current, 1)[1] });
+  const opening = recentMonths(current, 1)[1];
+  const month = pickedMonth(params.month, current, { wholeYear: true, fallback: opening });
   if (isWholeYear(month)) {
     return (
-      <div className="grid gap-4">
-        <p className="text-sm text-muted-foreground">{t("payroll.intro")}</p>
-        <PayrollMonthPicker month={month} current={current} />
+      <div className="flex flex-col gap-4 md:gap-[18px] xl:gap-5">
+        <PayrollMonthPicker month={month} opening={opening} />
+        <p className="max-w-4xl text-[13.5px] text-muted-foreground">{t("payroll.intro")}</p>
         <PayrollYear year={month} current={current} />
       </div>
     );
@@ -168,59 +167,73 @@ async function Payroll({ searchParams }: { searchParams: Search }) {
   const explain = Object.fromEntries(lines.map((l) => [l.id, explainIncentive(l)]));
 
   return (
-    <div className="grid gap-4">
-      <p className="text-sm text-muted-foreground">{t("payroll.intro")}</p>
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-wrap items-end gap-4">
-          <PayrollMonthPicker month={month} current={current} />
-          <div className="grid gap-1 pb-1">
-            <RunStatusBadge status={run?.status ?? null} />
-            {run?.calculated_at ? <span className="text-xs text-muted-foreground">{t("payroll.calculatedAt", { at: formatBusinessDateTime(new Date(run.calculated_at)) })}</span> : null}
-            {run?.finalized_at ? <span className="text-xs text-muted-foreground">{t("payroll.finalizedAt", { at: formatBusinessDateTime(new Date(run.finalized_at)) })}</span> : null}
+    <div className="flex flex-col gap-4 md:gap-[18px] xl:gap-5">
+      <PayrollMonthPicker month={month} opening={opening} />
+      <p className="max-w-4xl text-[13.5px] text-muted-foreground">{t("payroll.intro")}</p>
+      <section className={`${CARD} ${PAD} flex flex-col gap-4`}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex min-w-0 flex-col gap-1">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h2 className="text-lg leading-snug text-foreground normal-case">{formatMonthLabel(month)}</h2>
+              <RunStatusBadge status={run?.status ?? null} />
+            </div>
+            {run?.calculated_at ? <span className="text-[13px] text-muted-foreground">{t("payroll.calculatedAt", { at: formatBusinessDateTime(new Date(run.calculated_at)) })}</span> : null}
+            {run?.finalized_at ? <span className="text-[13px] text-muted-foreground">{t("payroll.finalizedAt", { at: formatBusinessDateTime(new Date(run.finalized_at)) })}</span> : null}
           </div>
+          {run && lines.length ? (
+            <div className="flex flex-wrap gap-2">
+              {(["xlsx", "pdf"] as const).map((f) => (
+                <Button key={f} asChild variant="outline" className="h-11 md:h-9">
+                  <a href={`/api/payroll/${m}?format=${f}`} download><Download aria-hidden="true" />{t(f === "xlsx" ? "reports.exportXlsx" : "reports.exportPdf")}</a>
+                </Button>
+              ))}
+            </div>
+          ) : null}
         </div>
-        {run && lines.length ? (
-          <div className="flex gap-2">
-            {(["xlsx", "pdf"] as const).map((f) => (
-              <Button key={f} asChild variant="outline">
-                <a href={`/api/payroll/${m}?format=${f}`} download><Download aria-hidden="true" />{t(f === "xlsx" ? "reports.exportXlsx" : "reports.exportPdf")}</a>
-              </Button>
-            ))}
+        {run?.status !== "finalized" && (canCalculate || canFinalize) ? (
+          <div className="border-t border-border/60 pt-4">
+            <RunActions month={m} status={run?.status ?? null} canCalculate={canCalculate} canFinalize={canFinalize} blocked={flagged.length > 0} monthOpen={month >= current} />
           </div>
         ) : null}
-      </div>
-      <RunActions month={m} status={run?.status ?? null} canCalculate={canCalculate} canFinalize={canFinalize} blocked={flagged.length > 0} monthOpen={month >= current} />
+      </section>
 
       {run ? (
         <>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-            <KpiCard icon={UsersRound} label={t("payroll.kpi.people")} value={formatCount(lines.length)} basis={null} size="md" />
-            <KpiCard icon={ShoppingBag} label={t("payroll.kpi.units")} value={formatCount(totals.grand_total)} basis={null} size="md" />
-            <KpiCard icon={CircleDollarSign} label={t("payroll.kpi.revenue")} value={formatUSD(totals.revenue)} basis={null} size="md" />
-            <KpiCard icon={Coins} label={t("payroll.kpi.incentives")} value={formatUSD(totals.incentive)} basis={null} size="md" />
-            <KpiCard icon={Banknote} label={t("payroll.kpi.salaries")} value={formatUSD(totals.base_salary)} basis={null} size="md" />
-            <KpiCard icon={Wallet} label={t("payroll.kpi.gross")} value={formatUSD(totals.gross)} basis={null} size="md" />
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-3.5 xl:gap-4">
+            <OverviewKpi icon={UsersRound} zero={lines.length === 0} label={t("payroll.kpi.people")} value={formatCount(lines.length)} wrapLabel />
+            <OverviewKpi icon={ShoppingBag} zero={totals.grand_total === 0} label={t("payroll.kpi.units")} value={formatCount(totals.grand_total)} wrapLabel />
+            <OverviewKpi icon={CircleDollarSign} zero={totals.revenue === 0} label={t("payroll.kpi.revenue")} value={formatUSD(totals.revenue)} wrapLabel />
+            <OverviewKpi icon={Coins} zero={totals.incentive === 0} label={t("payroll.kpi.incentives")} value={formatUSD(totals.incentive)} wrapLabel />
+            <OverviewKpi icon={Banknote} zero={totals.base_salary === 0} label={t("payroll.kpi.salaries")} value={formatUSD(totals.base_salary)} wrapLabel />
+            <OverviewKpi icon={Wallet} zero={totals.gross === 0} label={t("payroll.kpi.gross")} value={formatUSD(totals.gross)} wrapLabel />
           </div>
           {flagged.length ? (
-            <div className="rounded-lg border border-[#F3A843] bg-white p-4 text-sm">
-              <p className="font-semibold">{t("payroll.warningsTitle", { n: flagged.length })}</p>
-              <ul className="mt-1 list-disc pl-5 text-muted-foreground">
+            <section className="flex flex-col gap-2 rounded-[12px] border border-brand-warning bg-card px-4 py-3.5">
+              <p className="flex items-center gap-2.5 text-[13.5px] font-semibold text-foreground">
+                <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-brand-warning/20">
+                  <TriangleAlert className="size-4 stroke-[1.9]" />
+                </span>
+                {t("payroll.warningsTitle", { n: flagged.length })}
+              </p>
+              <ul className="list-disc pl-[3.25rem] text-[13.5px] text-muted-foreground">
                 {flagged.map((l) => (
                   <li key={l.id}>
-                    {l.full_name}: {[l.missing_profile && "missing", l.zaad_invalid && "zaad", l.on_hold && "hold", l.mismatch && "mismatch"].filter(Boolean).map((f) => t(`payroll.flagsLong.${f}` as MessageKey)).join("; ")}
+                    <span className="font-semibold text-foreground">{l.full_name}</span>: {[l.missing_profile && "missing", l.zaad_invalid && "zaad", l.on_hold && "hold", l.mismatch && "mismatch"].filter(Boolean).map((f) => t(`payroll.flagsLong.${f}` as MessageKey)).join("; ")}
                   </li>
                 ))}
               </ul>
-            </div>
+            </section>
           ) : null}
           {lines.length === 0 ? (
-            <p className="rounded-lg border bg-white p-6 text-center text-sm text-muted-foreground">{t("payroll.emptyMonth", { month: formatMonthLabel(m.slice(0, 7)) })}</p>
+            <Notice icon={Calculator} tone="brand" dashed body={t("payroll.emptyMonth", { month: formatMonthLabel(m.slice(0, 7)) })} />
           ) : (
-            <PayrollSheet lines={lines} adjustments={adjustments} month={m} explain={explain} finalized={run.status === "finalized"} canExport />
+            <Panel title={t("payroll.sheetBox")} description={t(lines.length === 1 ? "payroll.peopleOne" : "payroll.peopleCount", { n: formatCount(lines.length) })}>
+              <PayrollSheet lines={lines} adjustments={adjustments} month={m} explain={explain} finalized={run.status === "finalized"} canExport />
+            </Panel>
           )}
         </>
       ) : (
-        <p className="rounded-lg border bg-white p-6 text-center text-sm text-muted-foreground">{t(canCalculate ? "payroll.notCalculated" : "payroll.notCalculatedRead")}</p>
+        <Notice icon={Calculator} tone="brand" dashed body={t(canCalculate ? "payroll.notCalculated" : "payroll.notCalculatedRead")} />
       )}
     </div>
   );
@@ -228,17 +241,7 @@ async function Payroll({ searchParams }: { searchParams: Search }) {
 
 export default function PayrollPage({ searchParams }: { searchParams: Search }) {
   return (
-    <Suspense fallback={<Skeleton className="m-6 h-96" />}>
-      <PayrollFrame searchParams={searchParams} />
-    </Suspense>
-  );
-}
-
-async function PayrollFrame({ searchParams }: { searchParams: Search }) {
-  const access = await getAccess();
-  const tabs = access.permissions["payroll.read"] === "all" || can(access, "settings.manage");
-  return (
-    <PayrollShell tabs={tabs}>
+    <PayrollShell tabs="access" fallback={<ListSkeleton pills={2} tiles={6} />}>
       <Payroll searchParams={searchParams} />
     </PayrollShell>
   );

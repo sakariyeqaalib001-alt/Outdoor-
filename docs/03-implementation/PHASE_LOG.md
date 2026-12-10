@@ -1554,3 +1554,46 @@ Under each value: who changed it last and when; every change also goes to the ac
 
 **Next prompt (not executed):**
 > Proceed with Redesign R10 only: Payroll and Leave in the Sales Overview style.
+
+## Redesign R10 — Payroll and Leave — 10 Dec 2026
+
+**Status:** ⏳ **Awaiting owner acceptance.** User interface only; functions, logic, database and APIs unchanged. See T-48.
+
+- **Payroll (Finance, Auditor, Super Admin):**
+  - The page frame matches the other restyled pages. The Payroll / Payroll profiles / Pay rules tabs show above the loading placeholder, still only to Finance and Super Admin.
+  - Payroll month and Year are pills with All months; the month it opens on (last month) shows untinted.
+  - Header card: the month, its status badge, "Calculated …" / "Finalized …", Excel and PDF, and the Calculate / Send for review / Back to draft / Finalize buttons.
+  - Six figure tiles (People, Eligible units, Revenue, Incentives, Salaries, Gross pay), three per row on computers so large amounts fit.
+  - The "lines need attention" box has the warning border and icon; the sheet sits in a "Payroll Sheet" box with a search pill and a Region pill; a person's breakdown opens as before.
+  - All months: the "Payroll in …" box with each month's status and totals.
+  - "Not calculated" and empty months are notice cards.
+- **My Payslips (agents):** the list sits in a "My Payslips" box with a count, or the "nothing here" card.
+- **Payroll Profiles and Pay Rules:**
+  - Profiles: the missing-profile note is an amber warning strip; the list sits in a "Payroll Profiles" box with a count.
+  - Rules: "Pay Rules" box (with the part-month note) and "Payroll Groups" box with Add group.
+  - The Edit profile, Change pay rule and Payroll group pop-ups have Title Case titles; "In use" is a choice box.
+- **Leave:**
+  - Requests (Super Admin): "Waiting for a Decision" and "Leave Requests in …" boxes with counts; Month, Year and Status are pills in the second box's header.
+  - Requests (employees): Month and Year pills and Request leave; "Annual Leave" and "Sick Leave" figure boxes side by side; "My Requests" box.
+  - Entitlements: Year pill, the missing-days note as an amber warning strip, and the "Annual Leave Days in …" box.
+  - The Request, Approve, Reject, Cancel and Annual Leave Days pop-ups have Title Case titles.
+- **Changed (display only):**
+  - `src/app/(app)/payroll/`: `page.tsx`, `payroll-shell.tsx`, `payroll-ui.tsx`, `profiles/page.tsx`, `profiles/profile-ui.tsx`, `rules/page.tsx`, `rules/rules-ui.tsx`.
+  - `src/app/(app)/leave/`: `page.tsx`, `leave-shell.tsx`, `leave-ui.tsx`, `entitlements/page.tsx`.
+  - `src/components/info-strip.tsx` (optional warning tone), `src/components/month-year-pills.tsx` (optional `openingMonth`; the unused Month / Year boxes removed).
+  - `messages/en.json` (Title Case titles; new box titles and count lines), `DECISIONS.md` (T-48).
+- **Not changed:**
+  - `src/server`, `src/app/api`, `src/lib`, `supabase`, `tests`.
+  - Pay calculation, the finalize lock, leave days, balances, approvals, documents, permissions, and the payslip / payroll downloads.
+  - No SQL to paste.
+
+**Commands run (10 Dec 2026, local)**
+| Command | Result |
+|---|---|
+| `npm run lint`, `npm run typecheck` | clean |
+| `npm run check` | **43 files / 678 tests passed**, build OK. One run had `tests/db/sql-editor.test.ts` time out at 30 s while the training site was running; alone it passed (4 tests, 5 s) and the full check then passed. |
+| `npm run training:build` + `training:start` | training site rebuilt and running on port 3001 |
+| Browser (training site, staff account) | Checked at 1440 px:<ul><li>Payroll November 2026: header card (Draft), six tiles, Payroll Sheet with search and Region pills. The Recalculate pop-up ("Calculate Payroll") opened and was cancelled.</li><li>All months 2026: 12 months with status and totals.</li><li>Payroll Profiles: 2 people, the amber note, Edit profile pop-up opened and cancelled.</li><li>Pay Rules: 4 rules and Payroll Groups; the Add group pop-up opened ("Payroll Group", In use choice box) and was cancelled.</li><li>Leave Requests: Waiting for a Decision (none) and Leave Requests in 2026; choosing Status = Rejected reloaded with `?month=2026&status=rejected`.</li><li>Entitlements 2026: 2 people, the amber note; the Annual Leave Days pop-up opened and was cancelled.</li><li>Phone 375: Payroll, Profiles, Rules, Leave and Entitlements. The page never scrolls sideways; a $123,456.00 tile still fits.</li></ul>Not checked: an agent's My Payslips and My Leave views (needs an agent sign-in). Nothing was saved, calculated or downloaded. |
+
+**Next prompt (not executed):**
+> Proceed with Redesign R11 only: Administration (Users, Teams, Roles, Products, Settings, Brand check) in the Sales Overview style.

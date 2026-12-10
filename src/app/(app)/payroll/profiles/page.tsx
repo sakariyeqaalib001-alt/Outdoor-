@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { UserX } from "lucide-react";
 import { AccessDenied } from "@/components/access-denied";
-import { Skeleton } from "@/components/ui/skeleton";
+import { formatCount } from "@/components/dashboard/parts";
+import { InfoStrip } from "@/components/info-strip";
+import { PanelsSkeleton } from "@/components/page-skeleton";
+import { Panel } from "@/components/panel";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { businessMonth, formatBusinessDate, formatMonthLabel } from "@/lib/dates";
 import { t, type MessageKey } from "@/lib/i18n";
@@ -24,10 +27,10 @@ async function Profiles() {
   const missing = people.filter((p) => p.is_active && !p.profile_id).length;
 
   return (
-    <div className="grid gap-4">
-      <p className="text-sm text-muted-foreground">{t("payroll.profilesIntro", { month: formatMonthLabel(current) })}</p>
-      {missing ? <p className="rounded-lg border border-[#F3A843] bg-white p-3 text-sm">{t("payroll.missingProfiles", { n: missing })}</p> : null}
-      <div className="overflow-x-auto rounded-lg border bg-white">
+    <div className="flex flex-col gap-4 md:gap-[18px] xl:gap-5">
+      <p className="max-w-4xl text-[13.5px] text-muted-foreground">{t("payroll.profilesIntro", { month: formatMonthLabel(current) })}</p>
+      {missing ? <InfoStrip icon={UserX} tone="warning">{t("payroll.missingProfiles", { n: missing })}</InfoStrip> : null}
+      <Panel title={t("payroll.profilesTitle")} description={t(people.length === 1 ? "payroll.peopleOne" : "payroll.peopleCount", { n: formatCount(people.length) })}>
         <Table className="min-w-[980px]">
           <TableHeader>
             <TableRow>
@@ -44,7 +47,7 @@ async function Profiles() {
           <TableBody>
             {people.map((p) => (
               <TableRow key={p.user_id} className={!p.profile_id && p.is_active ? "bg-[#F3A843]/10" : undefined}>
-                <TableCell className="font-semibold">
+                <TableCell className="font-semibold text-foreground">
                   {p.full_name}
                   {!p.is_active ? <span className="ml-2 text-xs font-normal text-muted-foreground">{t("targets.inactive")}</span> : null}
                   {p.roles.includes("team_leader") ? <span className="ml-2 text-xs font-normal text-muted-foreground">{t("payroll.teamLeader")}</span> : null}
@@ -64,17 +67,15 @@ async function Profiles() {
             ))}
           </TableBody>
         </Table>
-      </div>
+      </Panel>
     </div>
   );
 }
 
 export default function ProfilesPage() {
   return (
-    <PayrollShell tabs>
-      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-        <Profiles />
-      </Suspense>
+    <PayrollShell tabs fallback={<PanelsSkeleton count={1} />}>
+      <Profiles />
     </PayrollShell>
   );
 }

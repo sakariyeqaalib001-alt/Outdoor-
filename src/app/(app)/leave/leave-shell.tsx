@@ -1,25 +1,38 @@
-import type { ReactNode } from "react";
-import { AppHeader } from "@/components/layout/app-header";
+import { Suspense, type ReactNode } from "react";
+import { PageShell } from "@/components/layout/page-shell";
+import { PanelsSkeleton } from "@/components/page-skeleton";
 import { PageTabs } from "@/components/page-tabs";
 import { t } from "@/lib/i18n";
+import { getAccess } from "@/server/auth/access";
 
-/** Header and tabs for the leave pages (tabs only for Super Admin; each page checks access itself). */
-export function LeaveShell({ children, tabs }: { children: ReactNode; tabs: boolean }) {
+const TABS = (
+  <PageTabs
+    label="nav.leave"
+    tabs={[
+      { href: "/leave", label: "leave.tabRequests" },
+      { href: "/leave/entitlements", label: "leave.tabEntitlements" },
+    ]}
+  />
+);
+
+/** The tabs for Super Admin only (leave.review all), shown as soon as access is known. */
+async function TabsByAccess() {
+  const access = await getAccess();
+  return access.permissions["leave.review"] === "all" ? TABS : null;
+}
+
+/**
+ * Header and tabs for the leave pages, in the shared page frame (redesign R10): the tabs show above the loading
+ * placeholder. tabs "access" shows them only to Super Admin; each page checks access itself.
+ */
+export function LeaveShell({ children, tabs, fallback }: { children: ReactNode; tabs: boolean | "access"; fallback?: ReactNode }) {
   return (
-    <>
-      <AppHeader title={t("leave.title")} />
-      <div className="flex flex-col gap-4 p-4 md:p-6">
-        {tabs ? (
-          <PageTabs
-            label="nav.leave"
-            tabs={[
-              { href: "/leave", label: "leave.tabRequests" },
-              { href: "/leave/entitlements", label: "leave.tabEntitlements" },
-            ]}
-          />
-        ) : null}
-        {children}
-      </div>
-    </>
+    <PageShell
+      title={t("leave.title")}
+      fallback={fallback ?? <PanelsSkeleton count={2} />}
+      before={tabs === "access" ? <Suspense fallback={null}><TabsByAccess /></Suspense> : tabs ? TABS : undefined}
+    >
+      {children}
+    </PageShell>
   );
 }

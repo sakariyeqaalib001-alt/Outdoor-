@@ -6,7 +6,6 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { MONTH_NAMES, pickerYears } from "@/lib/dates";
 import { t } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
 
 const monthName = (mm: string) => MONTH_NAMES.find((m) => m.value === mm)?.name ?? mm;
 
@@ -31,7 +30,8 @@ function useMonthYear(value: string, max?: string) {
  * Month pill offers "All months" first, which means every month of the chosen year (sent as "YYYY", or January of
  * the year when allAs is "january" — a report's Year anchor). onPick gets the new month part ("all", "01"…"12"), or
  * nothing when the year changed. With max ("YYYY-MM"), later months and years stay listed but cannot be picked.
- * Give the component key={value} so it resets when the page's value changes.
+ * Give the component key={value} so it resets when the page's value changes. The Month pill is tinted when it is not
+ * the page's opening choice: the current month, or `openingMonth` (e.g. "all" where a page opens on All months).
  */
 export function MonthYearPills({
   value,
@@ -41,6 +41,7 @@ export function MonthYearPills({
   allAs = "year",
   name = "month",
   max,
+  openingMonth,
   onPick,
 }: {
   value: string;
@@ -50,6 +51,7 @@ export function MonthYearPills({
   allAs?: "year" | "january";
   name?: string;
   max?: string;
+  openingMonth?: string;
   onPick: (month?: string) => void;
 }) {
   const s = useMonthYear(value, max);
@@ -61,7 +63,7 @@ export function MonthYearPills({
         id="month"
         label={monthLabel}
         display={s.month === "all" ? (allLabel ?? "") : monthName(s.month)}
-        blank={current.slice(5, 7)}
+        blank={openingMonth ?? current.slice(5, 7)}
         value={s.month}
         onChange={(e) => {
           s.setMonth(e.target.value);
@@ -88,75 +90,6 @@ export function MonthYearPills({
           <option key={y} value={y} disabled={Boolean(max && y > max.slice(0, 4))}>{y}</option>
         ))}
       </PillSelect>
-    </>
-  );
-}
-
-/**
- * The same Month and Year choice as labelled boxes, for pages not restyled yet (Payroll, Reports, Leave). With
- * allLabel the Month box offers "All months" first: the hidden field then sends "YYYY", or January of the year when
- * allAs is "january" (a report's Year anchor). onPick gets the new month part ("all", "01"…"12"), or nothing when
- * the year changed. With max ("YYYY-MM"), later months and years stay listed but cannot be picked.
- */
-export function MonthYearFields({
-  value,
-  current,
-  monthLabel,
-  yearLabel = t("picker.year"),
-  allLabel,
-  allAs = "year",
-  name = "month",
-  fieldClassName,
-  max,
-  onPick,
-}: {
-  value: string;
-  current: string;
-  monthLabel: string;
-  yearLabel?: string;
-  allLabel?: string;
-  allAs?: "year" | "january";
-  name?: string;
-  fieldClassName?: string;
-  max?: string;
-  onPick: (month?: string) => void;
-}) {
-  const s = useMonthYear(value, max);
-  const sent = s.month === "all" && allAs === "january" ? `${s.year}-01` : s.sent;
-  return (
-    <>
-      <input type="hidden" name={name} value={sent} />
-      <div className={cn("space-y-1.5", fieldClassName)}>
-        <Label htmlFor={`${name}-month`}>{monthLabel}</Label>
-        <NativeSelect
-          id={`${name}-month`}
-          value={s.month}
-          onChange={(e) => {
-            s.setMonth(e.target.value);
-            onPick(e.target.value);
-          }}
-        >
-          {allLabel ? <option value="all">{allLabel}</option> : null}
-          {MONTH_NAMES.map((m) => (
-            <option key={m.value} value={m.value} disabled={Boolean(max && `${s.year}-${m.value}` > max)}>{m.name}</option>
-          ))}
-        </NativeSelect>
-      </div>
-      <div className={cn("space-y-1.5", fieldClassName)}>
-        <Label htmlFor={`${name}-year`}>{yearLabel}</Label>
-        <NativeSelect
-          id={`${name}-year`}
-          value={s.year}
-          onChange={(e) => {
-            s.setYear(e.target.value);
-            onPick();
-          }}
-        >
-          {pickerYears(current).map((y) => (
-            <option key={y} value={y} disabled={Boolean(max && y > max.slice(0, 4))}>{y}</option>
-          ))}
-        </NativeSelect>
-      </div>
     </>
   );
 }

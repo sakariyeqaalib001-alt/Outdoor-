@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { AccessDenied } from "@/components/access-denied";
-import { Section } from "@/components/dashboard/parts";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Empty } from "@/components/dashboard/parts";
+import { PanelsSkeleton } from "@/components/page-skeleton";
+import { Panel } from "@/components/panel";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { businessMonth, formatMonthLabel } from "@/lib/dates";
 import { t, type MessageKey } from "@/lib/i18n";
@@ -29,9 +29,8 @@ async function Rules() {
   const now = `${current}-01`;
 
   return (
-    <div className="grid gap-4">
-      <p className="text-sm text-muted-foreground">{t("payroll.rulesIntro")}</p>
-      <div className="overflow-x-auto rounded-lg border bg-white">
+    <div className="flex flex-col gap-4 md:gap-[18px] xl:gap-5">
+      <Panel title={t("payroll.rulesTitle")} description={t("payroll.rulesIntro")}>
         <Table className="min-w-[900px]">
           <TableHeader>
             <TableRow>
@@ -50,10 +49,10 @@ async function Rules() {
               const active = versions.find((r) => r.effective_month <= now) ?? versions[versions.length - 1];
               return versions.map((r) => (
                 <TableRow key={r.id} className={r.id === active?.id ? undefined : "text-muted-foreground"}>
-                  <TableCell className={r.id === active?.id ? "font-semibold" : undefined}>{t(`payroll.rules.${code}` as MessageKey)}</TableCell>
+                  <TableCell className={r.id === active?.id ? "font-semibold text-foreground" : undefined}>{t(`payroll.rules.${code}` as MessageKey)}</TableCell>
                   <TableCell>{formatMonthLabel(r.effective_month.slice(0, 7))}{r.id === active?.id ? ` · ${t("payroll.inForce")}` : ""}</TableCell>
                   <TableCell className="text-right tabular-nums">{r.pays_salary ? formatUSD(r.base_salary) : t("payroll.salaryElsewhereShort")}</TableCell>
-                  <TableCell className="text-sm">{t(`payroll.modes.${r.incentive_mode}` as MessageKey, { thr: r.threshold, rate: formatUSD(r.rate) })} <span className="text-muted-foreground">({explainIncentive({ incentive_mode: r.incentive_mode, threshold: r.threshold, rate: r.rate, grand_total: 16 })})</span></TableCell>
+                  <TableCell className="min-w-64 text-sm whitespace-normal">{t(`payroll.modes.${r.incentive_mode}` as MessageKey, { thr: r.threshold, rate: formatUSD(r.rate) })} <span className="text-muted-foreground">({explainIncentive({ incentive_mode: r.incentive_mode, threshold: r.threshold, rate: r.rate, grand_total: 16 })})</span></TableCell>
                   <TableCell className="text-right tabular-nums">{r.band_target}</TableCell>
                   <TableCell className="text-right tabular-nums">{r.band_baseline}</TableCell>
                   {manage ? <TableCell>{r.id === active?.id ? <RuleDialog rule={r} current={current} next={nextMonth} /> : null}</TableCell> : null}
@@ -62,12 +61,12 @@ async function Rules() {
             })}
           </TableBody>
         </Table>
-      </div>
-      <p className="text-xs text-muted-foreground">{t("payroll.partMonthRule")}</p>
+        <p className="text-xs text-muted-foreground">{t("payroll.partMonthRule")}</p>
+      </Panel>
 
-      <Section title={t("payroll.groupsTitle")} description={t("payroll.groupsBody")} action={manage ? <GroupDialog /> : undefined}>
-        <div className="-mx-4 -mb-4 overflow-x-auto border-t">
-          <Table>
+      <Panel title={t("payroll.groupsTitle")} description={t("payroll.groupsBody")} action={manage ? <GroupDialog /> : undefined}>
+        {groups.length === 0 ? <Empty text={t("payroll.noGroups")} /> : (
+          <Table className="min-w-[420px]">
             <TableHeader>
               <TableRow>
                 <TableHead className="text-right">{t("payroll.groupOrder")}</TableHead>
@@ -80,25 +79,23 @@ async function Rules() {
               {groups.map((g) => (
                 <TableRow key={g.id}>
                   <TableCell className="text-right tabular-nums">{g.sort_order}</TableCell>
-                  <TableCell className="font-semibold">{g.name}</TableCell>
+                  <TableCell className="font-semibold text-foreground">{g.name}</TableCell>
                   <TableCell>{t(g.is_active ? "reports.yes" : "reports.no")}</TableCell>
                   {manage ? <TableCell><GroupDialog group={g} /></TableCell> : null}
                 </TableRow>
               ))}
             </TableBody>
           </Table>
-        </div>
-      </Section>
+        )}
+      </Panel>
     </div>
   );
 }
 
 export default function RulesPage() {
   return (
-    <PayrollShell tabs>
-      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-        <Rules />
-      </Suspense>
+    <PayrollShell tabs fallback={<PanelsSkeleton count={2} />}>
+      <Rules />
     </PayrollShell>
   );
 }

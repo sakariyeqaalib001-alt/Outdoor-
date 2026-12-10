@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { AccessDenied } from "@/components/access-denied";
-import { Section } from "@/components/dashboard/parts";
-import { Card, CardContent } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
+import { FigureList } from "@/components/dashboard/overview";
+import { Empty, formatCount } from "@/components/dashboard/parts";
+import { PanelsSkeleton } from "@/components/page-skeleton";
+import { Panel } from "@/components/panel";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { businessToday, formatBusinessDateTime, formatPickLabel, pickedMonth } from "@/lib/dates";
 import { t } from "@/lib/i18n";
@@ -37,7 +37,7 @@ function Decision({ row }: { row: LeaveRow }) {
 function What({ row }: { row: LeaveRow }) {
   return (
     <>
-      <span className="font-semibold">{t(`leave.types.${row.leave_type}`)}</span>
+      <span className="font-semibold text-foreground">{t(`leave.types.${row.leave_type}`)}</span>
       <span className="block text-xs text-muted-foreground">{row.reason}</span>
     </>
   );
@@ -65,9 +65,8 @@ async function MyLeave({ userId, pick, current }: { userId: string; pick: string
     [t("leave.remaining"), String(balance?.sick_remaining ?? 0)],
   ];
   return (
-    <div className="mx-auto grid w-full max-w-5xl gap-4">
-      <p className="text-sm text-muted-foreground">{t("leave.myIntro")}</p>
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="flex flex-col gap-4 md:gap-[18px] xl:gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <LeaveFilters value={pick} current={current} />
         <RequestLeaveDialog
           today={today}
@@ -77,26 +76,19 @@ async function MyLeave({ userId, pick, current }: { userId: string; pick: string
           types={types}
         />
       </div>
-      <Card>
-        <CardContent className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <p className="col-span-2 text-xs text-muted-foreground sm:col-span-4">{t("leave.annualFor", { year })}</p>
-          {tiles.map(([label, value]) => (
-            <div key={label}>
-              <div className="text-xs text-muted-foreground">{label}</div>
-              <div className="text-2xl font-semibold tabular-nums">{value}</div>
-            </div>
-          ))}
-          {showSick ? <p className="col-span-2 border-t pt-3 text-xs text-muted-foreground sm:col-span-4">{t("leave.sickFor", { year })}</p> : null}
-          {(showSick ? sickTiles : []).map(([label, value]) => (
-            <div key={`sick-${label}`}>
-              <div className="text-xs text-muted-foreground">{label}</div>
-              <div className="text-2xl font-semibold tabular-nums">{value}</div>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
-      <Section title={t("leave.myRequests")}>
-        <div className="-mx-4 -mb-4 overflow-x-auto border-t">
+      <p className="max-w-3xl text-[13.5px] text-muted-foreground">{t("leave.myIntro")}</p>
+      <div className={showSick ? "grid gap-4 md:gap-[18px] lg:grid-cols-2 xl:gap-5" : "grid"}>
+        <Panel title={t("leave.annualFor", { year })}>
+          <FigureList items={tiles} className="grid-cols-2 sm:grid-cols-4" />
+        </Panel>
+        {showSick ? (
+          <Panel title={t("leave.sickFor", { year })}>
+            <FigureList items={sickTiles} className="grid-cols-2 sm:grid-cols-4" />
+          </Panel>
+        ) : null}
+      </div>
+      <Panel title={t("leave.myRequests")} description={shown.length ? t(shown.length === 1 ? "leave.requestsOne" : "leave.requestsCount", { n: formatCount(shown.length) }) : undefined}>
+        {shown.length === 0 ? <Empty text={t("leave.noneMine")} /> : (
           <Table className="min-w-[720px]">
             <TableHeader>
               <TableRow>
@@ -109,9 +101,7 @@ async function MyLeave({ userId, pick, current }: { userId: string; pick: string
               </TableRow>
             </TableHeader>
             <TableBody>
-              {shown.length === 0 ? (
-                <TableRow><TableCell colSpan={6} className="py-8 text-center text-muted-foreground">{t("leave.noneMine")}</TableCell></TableRow>
-              ) : shown.map((r) => (
+              {shown.map((r) => (
                 <TableRow key={r.id}>
                   <TableCell className="whitespace-nowrap tabular-nums">{dateRange(r.start_date, r.end_date)}</TableCell>
                   <TableCell className="max-w-64"><What row={r} /></TableCell>
@@ -129,8 +119,8 @@ async function MyLeave({ userId, pick, current }: { userId: string; pick: string
               ))}
             </TableBody>
           </Table>
-        </div>
-      </Section>
+        )}
+      </Panel>
     </div>
   );
 }
@@ -149,10 +139,10 @@ async function Review({ pick, current, status }: { pick: string; current: string
   };
 
   return (
-    <div className="grid gap-4">
-      <p className="text-sm text-muted-foreground">{t("leave.reviewIntro")}</p>
-      <Section title={t("leave.waiting")} description={t("leave.waitingBody", { n: waiting.length })}>
-        <div className="-mx-4 -mb-4 overflow-x-auto border-t">
+    <div className="flex flex-col gap-4 md:gap-[18px] xl:gap-5">
+      <p className="max-w-4xl text-[13.5px] text-muted-foreground">{t("leave.reviewIntro")}</p>
+      <Panel title={t("leave.waiting")} description={t("leave.waitingBody", { n: waiting.length })}>
+        {waiting.length === 0 ? <Empty text={t("leave.noneWaiting")} /> : (
           <Table className="min-w-[860px]">
             <TableHeader>
               <TableRow>
@@ -165,15 +155,13 @@ async function Review({ pick, current, status }: { pick: string; current: string
               </TableRow>
             </TableHeader>
             <TableBody>
-              {waiting.length === 0 ? (
-                <TableRow><TableCell colSpan={6} className="py-8 text-center text-muted-foreground">{t("leave.noneWaiting")}</TableCell></TableRow>
-              ) : waiting.map((w) => {
+              {waiting.map((w) => {
                 const b = balances.get(`${w.user_id}:${w.start_date.slice(0, 4)}`);
                 const over = overNow(w);
                 return (
                   <TableRow key={w.id}>
                     <TableCell>
-                      <span className="font-semibold">{w.full_name}</span>
+                      <span className="font-semibold text-foreground">{w.full_name}</span>
                       <span className="block text-xs text-muted-foreground">{w.department} · {formatBusinessDateTime(new Date(w.requested_at))}</span>
                     </TableCell>
                     <TableCell className="whitespace-nowrap tabular-nums">{dateRange(w.start_date, w.end_date)}</TableCell>
@@ -202,11 +190,12 @@ async function Review({ pick, current, status }: { pick: string; current: string
               })}
             </TableBody>
           </Table>
-        </div>
-      </Section>
+        )}
+      </Panel>
 
-      <Section title={t("leave.allTitle", { year: formatPickLabel(pick) })} action={<LeaveFilters value={pick} current={current} status={status} />}>
-        <div className="-mx-4 -mb-4 overflow-x-auto border-t">
+      <Panel title={t("leave.allTitle", { year: formatPickLabel(pick) })} description={rows.length ? t(rows.length === 1 ? "leave.requestsOne" : "leave.requestsCount", { n: formatCount(rows.length) }) : undefined}
+        action={<LeaveFilters value={pick} current={current} status={status} />}>
+        {rows.length === 0 ? <Empty text={t("leave.noneYear")} /> : (
           <Table className="min-w-[980px]">
             <TableHeader>
               <TableRow>
@@ -220,11 +209,9 @@ async function Review({ pick, current, status }: { pick: string; current: string
               </TableRow>
             </TableHeader>
             <TableBody>
-              {rows.length === 0 ? (
-                <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">{t("leave.noneYear")}</TableCell></TableRow>
-              ) : rows.map((r) => (
+              {rows.map((r) => (
                 <TableRow key={r.id}>
-                  <TableCell className="font-semibold">{r.full_name}</TableCell>
+                  <TableCell className="font-semibold text-foreground">{r.full_name}</TableCell>
                   <TableCell className="whitespace-nowrap tabular-nums">{dateRange(r.start_date, r.end_date)}</TableCell>
                   <TableCell className="max-w-56"><What row={r} /></TableCell>
                   <TableCell className="text-right tabular-nums">{r.working_days}</TableCell>
@@ -247,8 +234,8 @@ async function Review({ pick, current, status }: { pick: string; current: string
               ))}
             </TableBody>
           </Table>
-        </div>
-      </Section>
+        )}
+      </Panel>
     </div>
   );
 }
@@ -268,19 +255,10 @@ async function Leave({ searchParams }: { searchParams: Search }) {
   return <MyLeave userId={ids.userId} pick={pick} current={current} />;
 }
 
-async function Tabs({ children }: { children: React.ReactNode }) {
-  const access = await getAccess();
-  return <LeaveShell tabs={reviewer(access)}>{children}</LeaveShell>;
-}
-
 export default function LeavePage({ searchParams }: { searchParams: Search }) {
   return (
-    <Suspense fallback={<LeaveShell tabs={false}><Skeleton className="h-96 w-full" /></LeaveShell>}>
-      <Tabs>
-        <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-          <Leave searchParams={searchParams} />
-        </Suspense>
-      </Tabs>
-    </Suspense>
+    <LeaveShell tabs="access" fallback={<PanelsSkeleton count={2} />}>
+      <Leave searchParams={searchParams} />
+    </LeaveShell>
   );
 }

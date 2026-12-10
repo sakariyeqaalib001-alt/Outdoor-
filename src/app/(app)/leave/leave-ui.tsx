@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarPlus, Download, Pencil, Upload } from "lucide-react";
 import { FormMessage } from "@/components/auth/form-message";
-import { MonthYearFields } from "@/components/month-year-pills";
+import { MonthYearPills } from "@/components/month-year-pills";
+import { PillSelect } from "@/components/pill-select";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -22,43 +23,37 @@ export function LeaveStatusBadge({ status }: { status: LeaveStatus }) {
 
 /**
  * Month (or All months) and Year filters, 2026–2036 (owner request, 10 Dec 2026), and for Super Admin the status;
- * changes apply at once. yearOnly keeps just the Year (yearly entitlements).
+ * changes apply at once. yearOnly keeps just the Year (yearly entitlements). Filter pills since redesign R10, with the
+ * same `?month=` / `?year=` / `?status=` addresses. All months is the opening view, so it shows untinted.
  */
 export function LeaveFilters({ value, current, status, yearOnly = false }: { value: string; current: string; status?: string | null; yearOnly?: boolean }) {
   const form = useRef<HTMLFormElement>(null);
   const submit = () => requestAnimationFrame(() => form.current?.requestSubmit());
   return (
-    <form ref={form} className="flex flex-wrap items-end gap-3">
+    <form ref={form} key={`${value}|${status ?? ""}`} className="relative z-20 flex flex-wrap items-center gap-2">
       {yearOnly ? (
-        <div className="w-full space-y-1.5 sm:w-36">
-          <Label htmlFor="year">{t("leave.year")}</Label>
-          <NativeSelect id="year" name="year" defaultValue={value} onChange={submit}>
-            {pickerYears(current).map((y) => <option key={y} value={y}>{y}</option>)}
-          </NativeSelect>
-        </div>
+        <PillSelect id="year" name="year" label={t("leave.year")} display={value} blank={current.slice(0, 4)} defaultValue={value} onChange={submit}>
+          {pickerYears(current).map((y) => <option key={y} value={y}>{y}</option>)}
+        </PillSelect>
       ) : (
-        <MonthYearFields
-          key={value}
+        <MonthYearPills
           value={value}
           current={current}
           monthLabel={t("sales.month")}
-          yearLabel={t("leave.year")}
           allLabel={t("picker.allMonths")}
-          fieldClassName="w-[calc(50%-0.375rem)] sm:w-40"
+          openingMonth="all"
           onPick={submit}
         />
       )}
       {status !== undefined ? (
-        <div className="w-full space-y-1.5 sm:w-44">
-          <Label htmlFor="status">{t("leave.status")}</Label>
-          <NativeSelect id="status" name="status" defaultValue={status ?? ""} onChange={submit}>
-            <option value="">{t("leave.allStatuses")}</option>
-            {LEAVE_STATUSES.map((s) => <option key={s} value={s}>{t(`leave.statuses.${s}`)}</option>)}
-          </NativeSelect>
-        </div>
+        <PillSelect id="status" name="status" label={t("leave.status")} display={status ? t(`leave.statuses.${status}` as "leave.statuses.pending") : t("leave.allStatuses")}
+          blank="" defaultValue={status ?? ""} onChange={submit}>
+          <option value="">{t("leave.allStatuses")}</option>
+          {LEAVE_STATUSES.map((s) => <option key={s} value={s}>{t(`leave.statuses.${s}`)}</option>)}
+        </PillSelect>
       ) : null}
       <noscript>
-        <Button type="submit" variant="outline" className="h-11 md:h-9">{t("stock.show")}</Button>
+        <Button type="submit" variant="outline" className="h-[34px]">{t("stock.show")}</Button>
       </noscript>
     </form>
   );
@@ -128,7 +123,7 @@ export function RequestLeaveDialog({ today, remaining, sickRemaining, proofAfter
         <Dialog open onOpenChange={(o) => !o && setOpen(false)}>
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
-              <DialogTitle className="brand-title text-lg">{t("leave.requestTitle")}</DialogTitle>
+              <DialogTitle className="normal-case">{t("leave.requestTitle")}</DialogTitle>
               <DialogDescription>{t("leave.requestIntro")}</DialogDescription>
             </DialogHeader>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -195,7 +190,7 @@ export function DecideLeave({ id, name, days, over }: { id: string; name: string
         <Dialog open onOpenChange={(o) => !o && setMode(null)}>
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
-              <DialogTitle className="brand-title text-lg">{t(mode === "approve" ? "leave.approveTitle" : "leave.rejectTitle")}</DialogTitle>
+              <DialogTitle className="normal-case">{t(mode === "approve" ? "leave.approveTitle" : "leave.rejectTitle")}</DialogTitle>
               <DialogDescription>{t("leave.decideText", { name, n: days })}</DialogDescription>
             </DialogHeader>
             {mode === "approve" && over ? <p className="rounded-md border border-[#F3A843] bg-white p-3 text-sm">{t("leave.overApprove")}</p> : null}
@@ -232,7 +227,7 @@ export function CancelLeave({ id, name }: { id: string; name: string }) {
         <Dialog open onOpenChange={(o) => !o && setOpen(false)}>
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
-              <DialogTitle className="brand-title text-lg">{t("leave.cancelTitle")}</DialogTitle>
+              <DialogTitle className="normal-case">{t("leave.cancelTitle")}</DialogTitle>
               <DialogDescription>{t("leave.cancelText", { name })}</DialogDescription>
             </DialogHeader>
             <div className="space-y-1.5">
@@ -318,7 +313,7 @@ export function EntitlementDialog({ userId, name, year, days, note }: { userId: 
         <Dialog open onOpenChange={(o) => !o && setOpen(false)}>
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
-              <DialogTitle className="brand-title text-lg">{t("leave.entitlementTitle")}</DialogTitle>
+              <DialogTitle className="normal-case">{t("leave.entitlementTitle")}</DialogTitle>
               <DialogDescription>{t("leave.entitlementText", { name, year })}</DialogDescription>
             </DialogHeader>
             <div className="grid gap-4">

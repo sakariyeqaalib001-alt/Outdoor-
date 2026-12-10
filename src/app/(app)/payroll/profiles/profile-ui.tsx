@@ -50,7 +50,7 @@ export function ProfileDialog({ person, groups, month }: { person: PayrollPerson
         <Dialog open onOpenChange={(o) => !o && setOpen(false)}>
           <DialogContent className="sm:max-w-lg">
             <DialogHeader>
-              <DialogTitle className="brand-title text-lg">{t("payroll.profileTitle")}</DialogTitle>
+              <DialogTitle className="normal-case">{t("payroll.profileTitle")}</DialogTitle>
               <DialogDescription>{person.full_name} — {t("payroll.profileIntro")}</DialogDescription>
             </DialogHeader>
             <div className="grid gap-4 sm:grid-cols-2">

@@ -46,7 +46,7 @@ export function RuleDialog({ rule, current, next }: { rule: RuleVersion; current
         <Dialog open onOpenChange={(o) => !o && setOpen(false)}>
           <DialogContent className="sm:max-w-lg">
             <DialogHeader>
-              <DialogTitle className="brand-title text-lg">{t("payroll.ruleTitle")}</DialogTitle>
+              <DialogTitle className="normal-case">{t("payroll.ruleTitle")}</DialogTitle>
               <DialogDescription>{t(`payroll.rules.${rule.code}` as MessageKey)} — {t("payroll.ruleIntro")}</DialogDescription>
             </DialogHeader>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -85,13 +85,13 @@ export function GroupDialog({ group }: { group?: Group }) {
       {group ? (
         <Button size="icon-sm" variant="ghost" onClick={() => { setResult(undefined); setOpen(true); }} aria-label={t("payroll.editGroup")}><Pencil aria-hidden="true" /></Button>
       ) : (
-        <Button variant="outline" onClick={() => { setResult(undefined); setOpen(true); }}><Plus aria-hidden="true" />{t("payroll.addGroup")}</Button>
+        <Button variant="outline" className="h-11 md:h-9" onClick={() => { setResult(undefined); setOpen(true); }}><Plus aria-hidden="true" />{t("payroll.addGroup")}</Button>
       )}
       {open ? (
         <Dialog open onOpenChange={(o) => !o && setOpen(false)}>
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
-              <DialogTitle className="brand-title text-lg">{t("payroll.groupTitle")}</DialogTitle>
+              <DialogTitle className="normal-case">{t("payroll.groupTitle")}</DialogTitle>
               <DialogDescription>{t("payroll.groupIntro")}</DialogDescription>
             </DialogHeader>
             <div className="grid gap-4">
@@ -103,7 +103,7 @@ export function GroupDialog({ group }: { group?: Group }) {
                 <Label htmlFor="g-order">{t("payroll.groupOrder")}</Label>
                 <Input id="g-order" inputMode="numeric" value={order} onChange={(e) => setOrder(e.target.value)} className="h-11 tabular-nums md:h-9" />
               </div>
-              <label className="flex items-center gap-2 text-sm">
+              <label className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[10px] border border-border bg-card px-3 py-2.5 text-sm transition-colors hover:border-input has-[[data-state=checked]]:border-brand-highlight/55 has-[[data-state=checked]]:bg-brand-highlight/6">
                 <Checkbox checked={active} onCheckedChange={(c) => setActive(c === true)} />
                 {t("payroll.groupActive")}
               </label>

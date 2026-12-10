@@ -3,32 +3,36 @@
 import { Fragment, useMemo, useRef, useState, useTransition } from "react";
 import { ChevronDown, ChevronRight, Download, Search } from "lucide-react";
 import { FormMessage } from "@/components/auth/form-message";
-import { MonthYearFields } from "@/components/month-year-pills";
+import { Empty } from "@/components/dashboard/parts";
+import { MonthYearPills } from "@/components/month-year-pills";
+import { PILL, PillSelect } from "@/components/pill-select";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { NativeSelect } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatMonthLabel } from "@/lib/dates";
+import { cn } from "@/lib/utils";
 import { t, type MessageKey } from "@/lib/i18n";
 import { formatUSD } from "@/lib/money";
 import { sheetTotals, type RunStatus } from "@/lib/payroll";
 import { calculatePayroll, finalizePayroll, setReview, type ActionResult } from "@/server/payroll/actions";
 import type { Adjustment, Line } from "@/server/payroll/queries";
 
-/** Month (or All months) and Year selectors (separate, owner request 10 Dec 2026) that apply as soon as one changes. */
-export function PayrollMonthPicker({ month, current }: { month: string; current: string }) {
+/**
+ * Month (or All months) and Year selectors (separate, owner request 10 Dec 2026) that apply as soon as one changes —
+ * filter pills since redesign R10, same `?month=` address. `opening` is the month the page opens on (last month), so
+ * that month shows untinted.
+ */
+export function PayrollMonthPicker({ month, opening }: { month: string; opening: string }) {
   const form = useRef<HTMLFormElement>(null);
   return (
-    <form ref={form} className="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto">
-      <MonthYearFields
+    <form ref={form} className="relative z-20 flex flex-wrap items-center gap-2">
+      <MonthYearPills
         key={month}
         value={month}
-        current={current}
+        current={opening}
         monthLabel={t("payroll.month")}
         allLabel={t("picker.allMonths")}
-        fieldClassName="sm:w-44"
         onPick={() => requestAnimationFrame(() => form.current?.requestSubmit())}
       />
     </form>
@@ -63,11 +67,11 @@ export function RunActions({ month, status, canCalculate, canFinalize, blocked, 
   return (
     <div className="grid gap-2">
       <div className="flex flex-wrap gap-2">
-        {canCalculate ? <Button variant={status ? "outline" : "default"} onClick={() => setConfirm("calc")}>{t(status ? "payroll.recalculate" : "payroll.calculate")}</Button> : null}
-        {canCalculate && status === "draft" ? <Button variant="outline" onClick={() => setConfirm("review")}>{t("payroll.sendForReview")}</Button> : null}
-        {canCalculate && status === "under_review" ? <Button variant="ghost" onClick={() => setConfirm("draft")}>{t("payroll.toDraft")}</Button> : null}
+        {canCalculate ? <Button className="h-11 md:h-9" variant={status ? "outline" : "default"} onClick={() => setConfirm("calc")}>{t(status ? "payroll.recalculate" : "payroll.calculate")}</Button> : null}
+        {canCalculate && status === "draft" ? <Button className="h-11 md:h-9" variant="outline" onClick={() => setConfirm("review")}>{t("payroll.sendForReview")}</Button> : null}
+        {canCalculate && status === "under_review" ? <Button className="h-11 md:h-9" variant="ghost" onClick={() => setConfirm("draft")}>{t("payroll.toDraft")}</Button> : null}
         {canFinalize && status === "under_review" ? (
-          <Button disabled={blocked || monthOpen} onClick={() => setConfirm("final")} title={blocked ? t("payroll.blockedHint") : monthOpen ? t("payroll.errors.monthOpen") : undefined}>
+          <Button className="h-11 md:h-9" disabled={blocked || monthOpen} onClick={() => setConfirm("final")} title={blocked ? t("payroll.blockedHint") : monthOpen ? t("payroll.errors.monthOpen") : undefined}>
             {t("payroll.finalize")}
           </Button>
         ) : null}
@@ -77,7 +81,7 @@ export function RunActions({ month, status, canCalculate, canFinalize, blocked, 
         <Dialog open onOpenChange={(o) => !o && setConfirm(null)}>
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
-              <DialogTitle className="brand-title text-lg">{t(text[confirm].title)}</DialogTitle>
+              <DialogTitle className="normal-case">{t(text[confirm].title)}</DialogTitle>
               <DialogDescription>{t(text[confirm].body, { month: formatMonthLabel(month.slice(0, 7)) })}</DialogDescription>
             </DialogHeader>
             <DialogFooter>
@@ -127,19 +131,20 @@ export function PayrollSheet({ lines, adjustments, month, explain, finalized, ca
 
   return (
     <div className="grid gap-3">
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="relative w-full sm:w-64">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("payroll.search")} aria-label={t("payroll.search")} className="h-11 bg-white pl-9 md:h-9" />
-        </div>
-        <div className="w-full sm:w-56">
-          <NativeSelect value={group} onChange={(e) => setGroup(e.target.value)} aria-label={t("payroll.col.region")}>
-            <option value="">{t("payroll.allRegions")}</option>
-            {groups.map((g) => <option key={g} value={g}>{g}</option>)}
-          </NativeSelect>
-        </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <label className={cn(PILL, "w-full cursor-text sm:w-64", q ? "border-brand-highlight/55 bg-brand-highlight/6" : "border-border bg-card")}>
+          <Search className="size-4 shrink-0 stroke-2 text-muted-foreground" aria-hidden="true" />
+          <span className="sr-only">{t("payroll.search")}</span>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("payroll.search")}
+            className="h-full min-w-0 flex-1 bg-transparent text-base font-semibold text-foreground outline-none placeholder:font-normal placeholder:text-muted-foreground md:text-[13.5px]" />
+        </label>
+        <PillSelect id="payroll-region" label={t("payroll.col.region")} display={group || t("payroll.allRegions")} blank="" value={group}
+          onChange={(e) => setGroup(e.target.value)} pillClassName="max-w-full shrink">
+          <option value="">{t("payroll.allRegions")}</option>
+          {groups.map((g) => <option key={g} value={g}>{g}</option>)}
+        </PillSelect>
       </div>
-      <div className="overflow-x-auto rounded-lg border bg-white">
+      {shown.length === 0 ? <Empty text={t("payroll.noLines")} /> : (
         <Table className="min-w-[1280px]">
           <TableHeader>
             <TableRow>
@@ -163,9 +168,7 @@ export function PayrollSheet({ lines, adjustments, month, explain, finalized, ca
             </TableRow>
           </TableHeader>
           <TableBody>
-            {shown.length === 0 ? (
-              <TableRow><TableCell colSpan={cols} className="py-10 text-center text-muted-foreground">{t("payroll.noLines")}</TableCell></TableRow>
-            ) : shown.map((l) => {
+            {shown.map((l) => {
               const flags = [l.missing_profile && "missing", l.zaad_invalid && "zaad", l.on_hold && "hold", l.mismatch && "mismatch"].filter(Boolean) as string[];
               const isOpen = open === l.id;
               return (
@@ -196,7 +199,7 @@ export function PayrollSheet({ lines, adjustments, month, explain, finalized, ca
                     <TableRow className="bg-muted/30 hover:bg-muted/30">
                       <TableCell />
                       <TableCell colSpan={cols - 1} className="whitespace-normal">
-                        <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+                        <dl className="grid gap-x-6 gap-y-1.5 py-1 text-[13.5px] sm:grid-cols-2">
                           <div><dt className="inline text-muted-foreground">{t("payroll.rule")}: </dt><dd className="inline font-semibold">{l.pay_rule ? t(`payroll.rules.${l.pay_rule}` as MessageKey) : t("payroll.noProfile")}</dd></div>
                           <div><dt className="inline text-muted-foreground">{t("payroll.col.incentive")}: </dt><dd className="inline">{explain[l.id]}</dd></div>
                           <div>
@@ -243,7 +246,7 @@ export function PayrollSheet({ lines, adjustments, month, explain, finalized, ca
             ) : null}
           </TableBody>
         </Table>
-      </div>
+      )}
     </div>
   );
 }
