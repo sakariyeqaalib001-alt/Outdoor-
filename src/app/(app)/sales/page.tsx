@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
-import { Plus } from "lucide-react";
+import { Lock, Plus } from "lucide-react";
 import { AccessDenied } from "@/components/access-denied";
-import { AppHeader } from "@/components/layout/app-header";
+import { formatCount } from "@/components/dashboard/parts";
+import { InfoStrip } from "@/components/info-strip";
+import { PageShell } from "@/components/layout/page-shell";
+import { ListSkeleton } from "@/components/page-skeleton";
+import { Panel } from "@/components/panel";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { businessMonth } from "@/lib/dates";
+import { businessMonth, formatMonthLabel } from "@/lib/dates";
 import { t } from "@/lib/i18n";
 import { monthStart, recentMonths } from "@/lib/sales";
 import { can, getAccess } from "@/server/auth/access";
@@ -32,33 +34,31 @@ async function MySales({ searchParams }: { searchParams: Search }) {
   const sales = await listSales(monthStart(month), { agentId: agent });
   const names = sellers ? await sellerNames(sales, sellers) : undefined;
   const isCurrent = month === current;
+  const monthLabel = formatMonthLabel(month);
 
   return (
-    <div className="grid gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <MonthFilter months={months} month={month} sellers={sellers} agent={agent} />
+    <div className="flex flex-col gap-4 md:gap-[18px] xl:gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <MonthFilter path="/sales" months={months} month={month} sellers={sellers} agent={agent} />
         {isCurrent && can(access, "sales.create") && !access.roles.includes("super_admin") ? (
           <Button asChild className="h-11 md:h-9">
             <Link href="/sales/new"><Plus aria-hidden="true" />{t("sales.newSale")}</Link>
           </Button>
         ) : null}
       </div>
-      {!isCurrent ? <p className="rounded-lg border bg-white p-3 text-sm text-muted-foreground">{t("sales.pastMonthReadOnly")}</p> : null}
-      <SalesTotals sales={sales} />
-      <SalesTable sales={sales} agentNames={names} />
+      {!isCurrent ? <InfoStrip icon={Lock}>{t("sales.pastMonthReadOnly")}</InfoStrip> : null}
+      <SalesTotals sales={sales} monthLabel={monthLabel} />
+      <Panel title={t("sales.listTitle")} description={t(sales.length === 1 ? "sales.listSummaryOne" : "sales.listSummary", { n: formatCount(sales.length), month: monthLabel })}>
+        <SalesTable sales={sales} agentNames={names} />
+      </Panel>
     </div>
   );
 }
 
 export default function SalesPage({ searchParams }: { searchParams: Search }) {
   return (
-    <>
-      <AppHeader title={t("sales.title")} />
-      <div className="p-4 md:p-6">
-        <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-          <MySales searchParams={searchParams} />
-        </Suspense>
-      </div>
-    </>
+    <PageShell title={t("sales.title")} fallback={<ListSkeleton />}>
+      <MySales searchParams={searchParams} />
+    </PageShell>
   );
 }

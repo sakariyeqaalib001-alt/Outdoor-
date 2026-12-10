@@ -1,7 +1,6 @@
-import { Suspense } from "react";
 import { AlertTriangle, Check } from "lucide-react";
 import { AccessDenied } from "@/components/access-denied";
-import { AppHeader } from "@/components/layout/app-header";
+import { PageShell } from "@/components/layout/page-shell";
 import { Notice } from "@/components/notice";
 import { formatBusinessDateTime, formatDateOnly, formatMonthLabel } from "@/lib/dates";
 import { filterQuery, monthKey, parseFilters, PERIOD_LABEL, type Context, type Filters } from "@/lib/dashboard";
@@ -59,13 +58,9 @@ function EligibleChip() {
  */
 export function DashboardShell({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <>
-      <AppHeader title={title} titleInPageOnMobile />
-      <div className="flex flex-1 flex-col gap-4 px-4 pt-4 pb-7 md:px-6 md:pt-[18px] md:pb-8 xl:px-8 xl:pt-5 xl:pb-10">
-        <h1 className="text-xl text-foreground normal-case md:hidden">{title}</h1>
-        <Suspense fallback={<DashboardSkeleton />}>{children}</Suspense>
-      </div>
-    </>
+    <PageShell title={title} fallback={<DashboardSkeleton />}>
+      {children}
+    </PageShell>
   );
 }
 

@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { AccessDenied } from "@/components/access-denied";
-import { AppHeader } from "@/components/layout/app-header";
-import { Skeleton } from "@/components/ui/skeleton";
-import { businessMonth } from "@/lib/dates";
+import { formatCount } from "@/components/dashboard/parts";
+import { PageShell } from "@/components/layout/page-shell";
+import { ListSkeleton } from "@/components/page-skeleton";
+import { Panel } from "@/components/panel";
+import { businessMonth, formatMonthLabel } from "@/lib/dates";
 import { t } from "@/lib/i18n";
 import { monthStart, recentMonths } from "@/lib/sales";
 import { can, getAccess } from "@/server/auth/access";
@@ -26,24 +27,22 @@ async function FreeMonth({ searchParams }: { searchParams: Search }) {
   const wide = access.permissions["sales.read"] !== undefined && access.permissions["sales.read"] !== "own";
   const sellers = wide ? await listSellers() : undefined;
   const sales = await listSales(monthStart(month), { freeMonthOnly: true });
+  const monthLabel = formatMonthLabel(month);
   return (
-    <div className="grid gap-4">
-      <MonthFilter months={months} month={month} />
-      <SalesTotals sales={sales} />
-      <SalesTable sales={sales} agentNames={sellers ? await sellerNames(sales, sellers) : undefined} />
+    <div className="flex flex-col gap-4 md:gap-[18px] xl:gap-5">
+      <MonthFilter path="/free-month" months={months} month={month} />
+      <SalesTotals sales={sales} monthLabel={monthLabel} />
+      <Panel title={t("sales.listTitle")} description={t(sales.length === 1 ? "sales.listSummaryOne" : "sales.listSummary", { n: formatCount(sales.length), month: monthLabel })}>
+        <SalesTable sales={sales} agentNames={sellers ? await sellerNames(sales, sellers) : undefined} />
+      </Panel>
     </div>
   );
 }
 
 export default function FreeMonthPage({ searchParams }: { searchParams: Search }) {
   return (
-    <>
-      <AppHeader title={t("sales.freeMonthTitle")} />
-      <div className="p-4 md:p-6">
-        <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-          <FreeMonth searchParams={searchParams} />
-        </Suspense>
-      </div>
-    </>
+    <PageShell title={t("sales.freeMonthTitle")} fallback={<ListSkeleton pills={1} />}>
+      <FreeMonth searchParams={searchParams} />
+    </PageShell>
   );
 }

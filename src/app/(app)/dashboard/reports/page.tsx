@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { Info } from "lucide-react";
 import { DashboardDenied, DashboardError, DashboardFrame, DashboardShell, loadDashboard, type Search } from "@/components/dashboard/frame";
 import { Panel } from "@/components/dashboard/overview";
+import { InfoStrip } from "@/components/info-strip";
 import { Empty, formatCount } from "@/components/dashboard/parts";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { percent, PRODUCT_ORDER, type Totals } from "@/lib/dashboard";
@@ -33,12 +33,7 @@ async function Reports({ searchParams }: { searchParams: Search }) {
 
   return (
     <DashboardFrame view="/dashboard/reports" loaded={loaded} description={t("dashboard.reports.description")} eligibleChip>
-      <p className="flex items-center gap-2.5 rounded-[12px] border border-border bg-card px-4 py-3 text-[13.5px] text-muted-foreground">
-        <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-          <Info className="size-4 stroke-[1.9]" />
-        </span>
-        {t("dashboard.reports.exportLater")}
-      </p>
+      <InfoStrip>{t("dashboard.reports.exportLater")}</InfoStrip>
       <div className="grid gap-3 md:gap-3.5 xl:grid-cols-2 xl:gap-4">
         <Summary title="dashboard.reports.byCity" first="dashboard.table.city" rows={figures.list("period", "city").sort(byUnits)} total={total} />
         <Summary title="dashboard.reports.byProduct" first="dashboard.table.product" rows={figures.list("period", "product").sort(productOrder)} total={total} />

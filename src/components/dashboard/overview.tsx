@@ -1,10 +1,13 @@
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
-import { ArrowRight, ArrowUpRight, BarChart3 } from "lucide-react";
+import { ArrowUpRight, BarChart3 } from "lucide-react";
+import { CARD, PAD } from "@/components/panel";
 import { palette } from "@/lib/brand";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { BasisTag } from "./parts";
+
+export { Panel, PanelLink } from "@/components/panel";
 
 /**
  * Sales Overview building blocks (redesign round 2, T-38). Display only: every figure, label and link comes
@@ -14,53 +17,6 @@ import { BasisTag } from "./parts";
 /** Zero figures are shown in gray-500 so a page with no sales reads as "nothing yet" at a glance. */
 const zeroStyle = (zero: boolean) => (zero ? { color: palette.gray500 } : undefined);
 const tint = (hex: string, pct: number) => `color-mix(in srgb, ${hex} ${pct}%, transparent)`;
-
-const CARD = "rounded-[12px] border border-border bg-card";
-const PAD = "p-4 md:p-[18px] xl:p-5";
-
-/** A white section card with a Title Case heading, a short description and an optional action. */
-export function Panel({
-  title,
-  description,
-  action,
-  marker,
-  children,
-  className,
-}: {
-  title: string;
-  description?: string;
-  action?: React.ReactNode;
-  /** Colour square before the title (a product's or city's chart colour). */
-  marker?: string;
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <section className={cn(CARD, PAD, "flex min-w-0 flex-col gap-[18px]", className)}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <h2 className="flex items-center gap-2 text-base leading-snug text-foreground normal-case">
-            {marker ? <span aria-hidden="true" className="size-2.5 shrink-0 rounded-[3px]" style={{ backgroundColor: marker }} /> : null}
-            {title}
-          </h2>
-          {description ? <p className="text-[13px] text-muted-foreground">{description}</p> : null}
-        </div>
-        {action}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-/** "View sales →" style link for a panel header. */
-export function PanelLink({ href, children }: { href: string; children: React.ReactNode }) {
-  return (
-    <Link href={href} className="flex shrink-0 items-center gap-1 text-[13.5px] font-semibold text-brand-link underline-offset-4 hover:underline">
-      {children}
-      <ArrowRight aria-hidden="true" className="size-3.5 stroke-2" />
-    </Link>
-  );
-}
 
 /**
  * A big figure: icon, label, number, one line of context. With a link the whole card opens the sales behind it.
@@ -75,6 +31,7 @@ export function OverviewKpi({
   href,
   tag,
   size = "lg",
+  wrapLabel = false,
 }: {
   icon: LucideIcon;
   label: string;
@@ -85,6 +42,8 @@ export function OverviewKpi({
   /** Shown at the right of the label, e.g. the Submitted tag. */
   tag?: React.ReactNode;
   size?: "lg" | "md";
+  /** Let a long label wrap onto a second line instead of being cut off (My Sales tiles on phones, R4). */
+  wrapLabel?: boolean;
 }) {
   const lg = size === "lg";
   const body = (
@@ -93,7 +52,7 @@ export function OverviewKpi({
         <span className="flex size-[30px] shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
           <Icon aria-hidden="true" className="size-4 stroke-[1.9]" />
         </span>
-        <span className={cn("min-w-0 flex-1 font-semibold text-muted-foreground", lg ? "truncate text-sm" : "text-[13px] leading-snug")}>{label}</span>
+        <span className={cn("min-w-0 flex-1 font-semibold text-muted-foreground", lg ? (wrapLabel ? "text-sm leading-snug" : "truncate text-sm") : "text-[13px] leading-snug")}>{label}</span>
         {tag}
         {href ? <ArrowUpRight aria-hidden="true" className="size-4 shrink-0 stroke-2 text-border transition-colors group-hover/kpi:text-primary" /> : null}
       </div>

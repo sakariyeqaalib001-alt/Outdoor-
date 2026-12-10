@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, SearchX } from "lucide-react";
 import { FormMessage } from "@/components/auth/form-message";
-import { AppHeader } from "@/components/layout/app-header";
+import { FigureList } from "@/components/dashboard/overview";
+import { PageShell } from "@/components/layout/page-shell";
+import { Notice } from "@/components/notice";
+import { DetailSkeleton } from "@/components/page-skeleton";
+import { CARD, PAD, Panel } from "@/components/panel";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import { formatBusinessDateTime, formatMonthLabel } from "@/lib/dates";
 import { t, type MessageKey } from "@/lib/i18n";
 import { formatUSD } from "@/lib/money";
 import { monthKeyOf } from "@/lib/sales";
+import { cn } from "@/lib/utils";
 import { listDecisions } from "@/server/approvals/queries";
 import { saleAuditCases } from "@/server/audit/queries";
 import { can, getAccess } from "@/server/auth/access";
@@ -27,11 +28,12 @@ export const metadata: Metadata = { title: t("sales.detailTitle") };
 const SAVED: Record<string, MessageKey> = { approved: "sales.saved", pending: "sales.savedPending", existing: "sales.alreadySaved" };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** One line of the History panel: label on the left (above on phones), details on the right. */
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[minmax(0,10rem)_1fr] gap-3 border-b py-2 text-sm last:border-b-0">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="font-semibold">{children}</dd>
+    <div className="grid gap-1 border-b border-border/60 py-3 first:pt-0 last:border-b-0 last:pb-0 sm:grid-cols-[minmax(0,9rem)_1fr] sm:gap-3">
+      <dt className="text-[13px] text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 text-[13.5px] font-semibold break-words text-foreground">{children}</dd>
     </div>
   );
 }
@@ -39,7 +41,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 async function Detail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const sale = UUID.test(id) ? await getSale(id) : null;
-  if (!sale) return <p className="rounded-lg border bg-white p-6 text-center text-sm text-muted-foreground">{t("sales.notFound")}</p>;
+  if (!sale) return <Notice icon={SearchX} body={t("sales.notFound")} />;
   const saved = typeof query.saved === "string" ? SAVED[query.saved] : undefined;
   const [decisions, access, refunds] = await Promise.all([listDecisions("sales", sale.id), getAccess(), saleRefunds(sale.id)]);
   // Refund (Phase 12): an approved sale with no refund waiting or approved; the database checks scope again.
@@ -50,37 +52,83 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const canOpenCase = access.permissions["audit.manage"] === "all";
 
   return (
-    <div className="mx-auto grid w-full max-w-2xl gap-4">
+    <div className="flex flex-col gap-4 md:gap-[18px] xl:gap-5">
+      <Link
+        href={`/sales?month=${monthKeyOf(sale.sale_month)}`}
+        className="inline-flex w-fit items-center gap-1.5 text-[13.5px] font-semibold text-brand-link underline-offset-4 hover:underline"
+      >
+        <ArrowLeft className="size-4 stroke-2" aria-hidden="true" />
+        {t("sales.back")}
+      </Link>
       {saved ? <FormMessage notice={t(saved)} /> : null}
-      <Card>
-        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">
-          <CardTitle className="text-lg">{sale.customer_name}</CardTitle>
+
+      <section className={cn(CARD, PAD, "flex flex-col gap-4 shadow-[0_1px_2px_rgb(41_48_51/0.04)]")}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex min-w-0 flex-col gap-1">
+            <h2 className="text-xl leading-tight break-words text-foreground normal-case">{sale.customer_name}</h2>
+            <p className="text-[13px] text-muted-foreground">
+              {`${t(`sales.types.${sale.customer_type}`)} · ${sale.product} · ${sale.plan} · ${formatUSD(sale.amount_collected)}`}
+            </p>
+          </div>
           <div className="flex flex-wrap gap-2">
             {sale.free_month ? <Badge variant="secondary">{t("sales.freeMonthBadge")}</Badge> : null}
             <SaleStatusBadge status={sale.status} />
           </div>
-        </CardHeader>
-        <CardContent>
+        </div>
+        {canRequestRefund || canOpenCase ? (
+          <div className="flex flex-wrap items-start gap-2 border-t border-border/60 pt-4">
+            {canRequestRefund ? <RequestRefundButton saleId={sale.id} collected={sale.amount_collected} /> : null}
+            {canOpenCase ? <NewCaseButton saleId={sale.id} label={t("audit.openCaseForSale")} /> : null}
+          </div>
+        ) : null}
+      </section>
+
+      <div className="grid gap-4 md:gap-[18px] lg:grid-cols-2 xl:gap-5">
+        <Panel title={t("sales.groups.customer")}>
+          <FigureList
+            size="md"
+            className="grid-cols-1 sm:grid-cols-3"
+            items={[
+              [t("sales.type"), t(`sales.types.${sale.customer_type}`)],
+              [t("sales.phone"), sale.phone ?? "—"],
+              [t("sales.index"), sale.index ?? "—"],
+            ]}
+          />
+        </Panel>
+        <Panel title={t("sales.groups.payment")}>
+          <FigureList
+            size="md"
+            className="grid-cols-2 sm:grid-cols-3"
+            items={[
+              [t("sales.plan"), `${sale.product} · ${sale.plan}`],
+              [t("sales.recharge"), formatUSD(sale.unit_price)],
+              [t("sales.months"), String(sale.months_paid)],
+              [t("sales.installation"), formatUSD(sale.installation_fee)],
+              [t("sales.amountCollected"), formatUSD(sale.amount_collected)],
+            ]}
+          />
+        </Panel>
+        <Panel title={t("sales.groups.location")}>
+          <FigureList
+            size="md"
+            className="grid-cols-1 sm:grid-cols-2 [&_dd]:break-words"
+            items={[
+              [t("sales.location"), `${sale.city} · ${sale.district} · ${sale.area_text}`],
+              [t("sales.branch"), sale.branch],
+              [t("sales.agent"), sale.agent ?? "—"],
+              [t("sales.items"), sale.items.length ? sale.items.map((i) => `${i.quantity} × ${i.name}`).join(", ") : t("sales.noItems")],
+            ]}
+          />
+        </Panel>
+        <Panel title={t("sales.groups.history")}>
           <dl>
-            <Row label={t("sales.type")}>{t(`sales.types.${sale.customer_type}`)}</Row>
-            <Row label={t("sales.phone")}>{sale.phone ?? "—"}</Row>
-            <Row label={t("sales.index")}>{sale.index ?? "—"}</Row>
-            <Row label={t("sales.plan")}>{sale.product} · {sale.plan}</Row>
-            <Row label={t("sales.recharge")}>{formatUSD(sale.unit_price)}</Row>
-            <Row label={t("sales.months")}>{sale.months_paid}</Row>
-            <Row label={t("sales.installation")}>{formatUSD(sale.installation_fee)}</Row>
-            <Row label={t("sales.amountCollected")}>{formatUSD(sale.amount_collected)}</Row>
-            <Row label={t("sales.location")}>{`${sale.city} · ${sale.district} · ${sale.area_text}`}</Row>
-            <Row label={t("sales.branch")}>{sale.branch}</Row>
-            <Row label={t("sales.items")}>{sale.items.length ? sale.items.map((i) => `${i.quantity} × ${i.name}`).join(", ") : t("sales.noItems")}</Row>
-            <Row label={t("sales.agent")}>{sale.agent ?? "—"}</Row>
             <Row label={t("sales.submittedAt")}>{formatBusinessDateTime(new Date(sale.submitted_at))}</Row>
             <Row label={t("sales.saleMonth")}>{formatMonthLabel(monthKeyOf(sale.sale_month))}</Row>
             {sale.approved_at ? <Row label={t("sales.approvedAt")}>{formatBusinessDateTime(new Date(sale.approved_at))}</Row> : null}
             {decisions.length ? (
               <Row label={t("sales.decisions")}>
                 {decisions.map((d) => (
-                  <span key={d.decided_at} className="block">
+                  <span key={d.decided_at} className="block [&+&]:mt-2">
                     {d.decision === "approved" ? t("sales.decisionApproved", { by: d.by ?? "—" }) : t("sales.decisionRejected", { by: d.by ?? "—", reason: d.reason ?? "" })}
                     <span className="block text-xs font-normal text-muted-foreground">{formatBusinessDateTime(new Date(d.decided_at))}</span>
                   </span>
@@ -90,7 +138,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
             {refunds.length ? (
               <Row label={t("nav.refunds")}>
                 {refunds.map((r) => (
-                  <span key={r.id} className="block">
+                  <span key={r.id} className="block [&+&]:mt-2">
                     <span className="flex flex-wrap items-center gap-2">
                       {formatUSD(r.amount)} · {t(`refunds.reasons.${r.reason}`)}
                       <RefundStatusBadge status={r.status} />
@@ -105,35 +153,27 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
             ) : null}
             {auditCases.length ? (
               <Row label={t("audit.saleCases")}>
-                {auditCases.map((c) => (
-                  <Link key={c.id} href={`/audit/cases/${c.id}`} className="mr-3 inline-flex items-center gap-2 text-brand-link underline">
-                    {t("audit.caseNo", { no: String(c.case_no) })}
-                    <CaseStatusBadge status={c.outcome && c.status === "resolved" ? c.outcome : c.status} />
-                  </Link>
-                ))}
+                <span className="flex flex-wrap gap-x-4 gap-y-2">
+                  {auditCases.map((c) => (
+                    <Link key={c.id} href={`/audit/cases/${c.id}`} className="inline-flex items-center gap-2 text-brand-link underline-offset-4 hover:underline">
+                      {t("audit.caseNo", { no: String(c.case_no) })}
+                      <CaseStatusBadge status={c.outcome && c.status === "resolved" ? c.outcome : c.status} />
+                    </Link>
+                  ))}
+                </span>
               </Row>
             ) : null}
           </dl>
-        </CardContent>
-      </Card>
-      {canRequestRefund ? <RequestRefundButton saleId={sale.id} collected={sale.amount_collected} /> : null}
-      {canOpenCase ? <NewCaseButton saleId={sale.id} label={t("audit.openCaseForSale")} /> : null}
-      <Button asChild variant="outline" className="h-11 justify-self-start md:h-9">
-        <Link href={`/sales?month=${monthKeyOf(sale.sale_month)}`}><ArrowLeft aria-hidden="true" />{t("sales.back")}</Link>
-      </Button>
+        </Panel>
+      </div>
     </div>
   );
 }
 
 export default function SaleDetailPage(props: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   return (
-    <>
-      <AppHeader title={t("sales.detailTitle")} />
-      <div className="p-4 md:p-6">
-        <Suspense fallback={<Skeleton className="mx-auto h-96 w-full max-w-2xl" />}>
-          <Detail params={props.params} searchParams={props.searchParams} />
-        </Suspense>
-      </div>
-    </>
+    <PageShell title={t("sales.detailTitle")} fallback={<DetailSkeleton />}>
+      <Detail params={props.params} searchParams={props.searchParams} />
+    </PageShell>
   );
 }

@@ -30,7 +30,7 @@ function Body({ customerId, name, onClose }: { customerId: string; name: string;
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="brand-title text-lg">{t("customers.changeTitle")}</DialogTitle>
+          <DialogTitle className="normal-case">{t("customers.changeTitle")}</DialogTitle>
           <DialogDescription>{`${name} — ${t("customers.changeIntro")}`}</DialogDescription>
         </DialogHeader>
         <form action={action} className="space-y-4">

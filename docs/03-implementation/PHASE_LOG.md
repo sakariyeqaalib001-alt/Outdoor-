@@ -1259,3 +1259,51 @@ Under each value: who changed it last and when; every change also goes to the ac
 
 **Next prompt (not executed):**
 > Proceed with Redesign R4 only: Sales, New Sale, Sale detail, Free-month and Customers in the Sales Overview style.
+
+## Redesign R4 — Sales, New Sale, Sale detail, Free-month and Customers — 10 Dec 2026
+
+**Status:** ⏳ **Built — awaiting owner review.** User interface only; functions, logic, database and APIs unchanged. See T-41.
+
+- **My Sales and Free-Month Sales:**
+  - Month and Agent filters are now the Dashboard's filter pills. Picking a value reloads the same `?month=` / `?agent=` address the Show button used (the button is kept for browsers without JavaScript); "Clear filters" appears when a filter is set.
+  - The four totals are Sales Overview figure tiles with icons and the month underneath. Labels wrap on phones.
+  - "Past months are read-only" is a grey information strip.
+  - The table sits in a "Sales" box with "N sales in <month>"; an empty month shows the "no sales" card.
+  - The New Sale button keeps its rules: current month only, never for Super Admins.
+- **New Sale:**
+  - The intro line is an information strip; Customer and Sale are titled boxes; New / Retention are two choice boxes (same radio buttons).
+  - On wide screens the "Amount to collect" total, Submit sale and Clear form sit in a box on the right that stays in view; on phones and tablets they stay at the bottom as before.
+  - Fields, checks, draft saving, request id, free-month rule and submit are unchanged. The Super Admin message is a notice card.
+- **Sale detail:**
+  - "Back to my sales" moved to the top.
+  - A header card shows the customer, type, product, plan, amount and the status chips, with Request refund / Open case (same rules) underneath.
+  - Four boxes follow: Customer, Plan and Payment, Location and Team, History (submitted, sale month, approved, decisions, refunds, audit cases). Same facts as before.
+  - "Not found" is a notice card. The refund and case pop-ups are restyled in R5 and R8.
+- **Customers:**
+  - The search box has a search icon and a Search button, plus "Clear" while searching.
+  - The table is in a "Customer List" box with the count. It says so when only the newest 200 are shown, which is the query's existing limit.
+  - The Change Phone / Index pop-up title is in Title Case.
+- **Shared parts:**
+  - Moved without changing them: `Panel` and `PanelLink` to `src/components/panel.tsx` (the Dashboard imports still work), and the filter pill to `src/components/pill-select.tsx`.
+  - New: `PageShell` (the Dashboard shell now uses it), `InfoStrip` (Performance Reports uses it; looks the same), and `page-skeleton.tsx` (loading placeholders shaped like the new pages).
+  - `OverviewKpi` gained an optional `wrapLabel`, used only by the sales tiles; the Dashboard is unchanged.
+- **Changed (display only):**
+  - Pages: `src/app/(app)/sales/` (`page.tsx`, `month-filter.tsx`, `sales-table.tsx`, `new/page.tsx`, `new/sale-form.tsx`, `new/sale-form-loader.tsx`, `[id]/page.tsx`), `free-month/page.tsx`, `customers/page.tsx`, `customers/identity-dialog.tsx`, `dashboard/reports/page.tsx`.
+  - Components: `src/components/dashboard/{overview,filter-bar,frame}.tsx`, the five new shared files above.
+  - Text and docs: `messages/en.json` (Customer / Sale section titles and the pop-up title in Title Case; box titles, counts, Search / Clear labels), `DECISIONS.md` (T-41).
+- **Not changed:** `src/server`, `supabase`, `tests`, queries, actions, permissions, routes, figures. No SQL to paste.
+- **Browser-check fixes:**
+  - The sales table scrolled sideways at 1440 px inside its new box, so its minimum width went from 1100 to 1040 px.
+  - "1 sales" / "1 customers" now read "1 sale" / "1 customer".
+  - Tile labels were cut off on phones and now wrap.
+
+**Commands run (10 Dec 2026, local)**
+| Command | Result |
+|---|---|
+| `npm run lint`, `npm run typecheck` | clean |
+| `npm run check` (run twice: after the build, after the browser fixes) | **43 files / 674 tests passed**, build OK |
+| `npm run training:build` + `training:start` (twice) | training site rebuilt and running on port 3001 |
+| Browser (training site, signed in by the owner) | Checked: <ul><li>My Sales at 1440 px: December (empty) and October 2026 (4 sales, no sideways scroll after the fix). Picking November in the Month pill reloaded `?month=2026-11` with the read-only strip and Clear filters.</li><li>Sale detail at 1440, tablet 834 and phone 375 (refund history shown).</li><li>New Sale at 1440 and phone: picking FTTA / SO-Lite showed $35.00 in the summary, which stays in view while scrolling; Clear form reset the test choices; nothing was submitted.</li><li>Free-Month Sales for October ("1 sale", tile labels wrap on the phone).</li><li>Customers list and search "cumar" ("1 found", Clear link).</li><li>Performance Reports unchanged.</li></ul>The console's only errors were from the in-app browser refusing the offline helper (`/sw.js` loads fine) and from the server restart. |
+
+**Next prompt (not executed):**
+> Proceed with Redesign R5 only: Approvals, Product Switch, Refunds and Notifications in the Sales Overview style.
