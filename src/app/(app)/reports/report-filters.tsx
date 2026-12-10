@@ -6,6 +6,7 @@ import { MonthYearPills } from "@/components/month-year-pills";
 import { PILL, PillSelect } from "@/components/pill-select";
 import { Button } from "@/components/ui/button";
 import { t, type MessageKey } from "@/lib/i18n";
+import { SURVEY_PROJECT_KEYS } from "@/lib/kobo";
 import { REPORT_FILTERS, statusChoices, REPORT_PERIODS, SALES_GROUPS, type ReportFilters, type ReportKey } from "@/lib/reports";
 import { cn } from "@/lib/utils";
 
@@ -199,6 +200,20 @@ export function ReportFilterBar({
         >
           <option value="">{all}</option>
           {options.rules.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+        </PillSelect>
+      ) : null}
+      {spec.survey ? (
+        <PillSelect
+          id="survey"
+          name="survey"
+          label={t("reports.filters.survey")}
+          display={filters.survey ? t(`surveys.projects.${filters.survey}` as MessageKey) : t("reports.allSurveys")}
+          blank=""
+          defaultValue={filters.survey ?? ""}
+          onChange={submit}
+        >
+          <option value="">{t("reports.allSurveys")}</option>
+          {SURVEY_PROJECT_KEYS.map((k) => <option key={k} value={k}>{t(`surveys.projects.${k}`)}</option>)}
         </PillSelect>
       ) : null}
       {spec.group ? (

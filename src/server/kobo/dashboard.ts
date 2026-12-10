@@ -81,6 +81,21 @@ export async function listSubmissions(project: string, p: Record<string, unknown
   return { rows: rows.map((r) => { const { total: _ignored, ...rest } = r; void _ignored; return { ...rest, kobo_id: Number(rest.kobo_id) }; }), total };
 }
 
+/**
+ * Every matching submission, read page by page (the API answers at most 1,000 rows at a time), up to `cap`.
+ * `p` is a survey_list filter (listParams); its limit and offset are replaced.
+ */
+export async function listAllSubmissions(project: string, p: Record<string, unknown>, cap: number): Promise<SubmissionRow[]> {
+  const PAGE = 1000;
+  const all: SubmissionRow[] = [];
+  for (let offset = 0; offset < cap; offset += PAGE) {
+    const { rows } = await listSubmissions(project, { ...p, limit: Math.min(PAGE, cap - offset), offset });
+    all.push(...rows);
+    if (rows.length < Math.min(PAGE, cap - offset)) break;
+  }
+  return all;
+}
+
 export async function getPoints(project: string, from: string | null, to: string | null): Promise<{ id: string; lat: number; lng: number }[]> {
   return (await rpc<{ id: string; lat: number; lng: number }>("survey_points", { p_project: project, p_from: from, p_to: to }))
     .map((r) => ({ id: r.id, lat: Number(r.lat), lng: Number(r.lng) }));
@@ -119,6 +134,15 @@ export async function getVerifications(project: string, ids: string[]): Promise<
   if (ids.length === 0) return new Map();
   const rows = await rpc<Verification>("survey_verification_list", { p_project: project, p_ids: ids });
   return new Map(rows.map((r) => [r.submission_id, r]));
+}
+
+/** The verification values of any number of submissions, read 1,000 at a time. */
+export async function getAllVerifications(project: string, ids: string[]): Promise<Map<string, Verification>> {
+  const all = new Map<string, Verification>();
+  for (let i = 0; i < ids.length; i += 1000) {
+    for (const [id, v] of await getVerifications(project, ids.slice(i, i + 1000))) all.set(id, v);
+  }
+  return all;
 }
 
 /** Registered, active branches of the survey's city (Assigned Branch choices). */

@@ -1596,7 +1596,8 @@
       "payslip": "Payslip",
       "leave": "Leave",
       "survey_submissions": "Survey submissions",
-      "survey_leads": "Survey leads"
+      "survey_leads": "Survey leads",
+      "surveys": "KoboToolbox surveys"
     },
     "about": {
       "sales": "Units and revenue by city, branch, product, plan, agent or month, with the sales behind them.",
@@ -1608,7 +1609,8 @@
       "stock": "Opening, received, moved, given, returned, adjusted and closing stock by location and item.",
       "audit": "Duplicate attempts and other rule hits with the case, investigator and outcome.",
       "export_log": "Who downloaded which report, when, with which filters.",
-      "leave": "Leave requests whose dates fall in the period: person, type, leave days, annual and sick days left, status, decision and whether the medical certificate and signed form are attached."
+      "leave": "Leave requests whose dates fall in the period: person, type, leave days, annual and sick days left, status, decision and whether the medical certificate and signed form are attached.",
+      "surveys": "Submissions per survey with internet use, SOGASHO share, leads and the Follow-up Team's CRM checks, and every submission with its verification."
     },
     "basis": {
       "sales": "Eligible sales by the month they count in (week and dates: by day submitted).",
@@ -1620,13 +1622,15 @@
       "stock": "Stock movements in the period's dates.",
       "audit": "Rule hits in the period's dates.",
       "export_log": "Downloads in the period's dates.",
-      "leave": "Leave requests by their dates (any part inside the period)."
+      "leave": "Leave requests by their dates (any part inside the period).",
+      "surveys": "Submissions by the day they were made (East Africa Time); test entries and entries deleted in Kobo left out."
     },
     "summaryTitle": {
       "sales": "totals",
       "free_month": "totals",
       "refunds": "by status",
-      "leave": "approved leave by type"
+      "leave": "approved leave by type",
+      "surveys": "by survey"
     },
     "rowsTitle": "the sales and records behind the totals",
     "exportable": "Excel, CSV and PDF download",
@@ -1680,7 +1684,8 @@
       "actor": "By",
       "status": "Status",
       "rule": "Rule",
-      "group": "Group by"
+      "group": "Group by",
+      "survey": "Survey"
     },
     "bands": {
       "target_met": "Target met",
@@ -1781,7 +1786,29 @@
       "approvedRequests": "Approved requests",
       "medical_proof": "Medical certificate",
       "annual_left": "Annual days left",
-      "sick_left": "Sick days left"
+      "sick_left": "Sick days left",
+      "survey": "Survey",
+      "submissions": "Submissions",
+      "have_internet": "Have internet",
+      "sogasho_share": "SOGASHO share",
+      "leads": "Leads",
+      "verified_active": "Verified – Active",
+      "verified_expired": "Verified – Expired",
+      "not_found": "Not Found",
+      "pending_check": "Pending Verification",
+      "with_index": "With Index Number",
+      "with_branch": "With branch",
+      "submitted_at": "Submitted",
+      "kobo_id": "Kobo id",
+      "respondent": "Name",
+      "area": "Area",
+      "provider": "Provider",
+      "service": "Service",
+      "enumerator": "Enumerator",
+      "crm_status": "CRM Verification Status",
+      "former_history": "Former SOGASHO Customer History",
+      "follow_up_index": "Follow-up Team Index",
+      "assigned_branch": "Assigned Branch"
     },
     "exportPdf": "PDF",
     "pdfCapped": "This PDF shows the first {n} of {total} rows. Download Excel or CSV for all rows.",
@@ -1797,9 +1824,13 @@
       "sales": "Totals",
       "free_month": "Totals",
       "refunds": "By Status",
-      "leave": "Approved Leave by Type"
+      "leave": "Approved Leave by Type",
+      "surveys": "By Survey"
     },
-    "rowsBox": "The Sales and Records Behind the Totals"
+    "rowsBox": "The Sales and Records Behind the Totals",
+    "allSurveys": "All surveys",
+    "rowsBoxSurveys": "The Submissions Behind the Totals",
+    "rowsTitleSurveys": "the submissions behind the totals"
   },
   "payroll": {
     "title": "Payroll",

@@ -2,6 +2,7 @@ import "server-only";
 import { t, type MessageKey } from "@/lib/i18n";
 import { reportPayload, type Column, type DataRow, type ReportFilters, type ReportKey } from "@/lib/reports";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { loadSurveyReport } from "./surveys";
 
 /**
  * Report data (Phase 15). Every figure comes from the public.report_* database functions, which check the
@@ -251,6 +252,8 @@ export async function loadReport(report: ReportKey, f: ReportFilters, limit = MA
         truncated: false,
       };
     }
+    case "surveys":
+      return loadSurveyReport(f, limit);
     case "export_log": {
       const rows = await fetchAll<Raw>("report_export_log", { p }, limit + 1);
       return {

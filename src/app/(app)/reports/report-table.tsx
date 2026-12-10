@@ -4,6 +4,7 @@ import { formatBusinessDateTime, formatMonthLabel } from "@/lib/dates";
 import { t } from "@/lib/i18n";
 import { formatUSD } from "@/lib/money";
 import type { Cell, Column } from "@/lib/reports";
+import { cn } from "@/lib/utils";
 import type { Dataset } from "@/server/reports/data";
 
 function show(c: Column, v: Cell): string {
@@ -28,16 +29,16 @@ const numeric = (c: Column) => c.kind === "int" || c.kind === "money" || c.kind 
 
 /**
  * One report table; the last row is bold when it is the total. Redesign R8: sits inside a titled box, so it has no
- * border of its own; an empty table shows the "nothing here" card.
+ * border of its own; an empty table shows the "nothing here" card. wrapHeads lets long column names take two lines.
  */
-export function ReportTable({ data, empty, totalLast = false }: { data: Dataset; empty: string; totalLast?: boolean }) {
+export function ReportTable({ data, empty, totalLast = false, wrapHeads = false }: { data: Dataset; empty: string; totalLast?: boolean; wrapHeads?: boolean }) {
   if (data.rows.length === 0) return <Empty text={empty} />;
   return (
     <Table className="min-w-[640px]">
       <TableHeader>
         <TableRow>
           {data.columns.map((c) => (
-            <TableHead key={c.key} className={numeric(c) ? "text-right" : undefined}>{t(c.label)}</TableHead>
+            <TableHead key={c.key} className={cn(numeric(c) && "text-right", wrapHeads && "h-auto py-2 leading-snug whitespace-normal")}>{t(c.label)}</TableHead>
           ))}
         </TableRow>
       </TableHeader>

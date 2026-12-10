@@ -42,6 +42,7 @@ const ICON: Record<string, LucideIcon> = {
   payroll: Wallet,
   payslip: FileText,
   leave: CalendarDays,
+  surveys: ClipboardList,
   survey_submissions: ClipboardList,
   survey_leads: ClipboardList,
 };

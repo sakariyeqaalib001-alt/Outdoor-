@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { t } from "@/lib/i18n";
 import { buildModel } from "@/lib/kobo-model";
 import type { Verification } from "@/lib/kobo-verify";
 import type { SubmissionRow } from "@/server/kobo/dashboard";
+import { parseReportFilters, reportPayload } from "@/lib/reports";
 import { exportTable } from "@/server/kobo/export";
+import { SURVEY_ROW_COLUMNS, SURVEY_SUMMARY_COLUMNS, surveyRow } from "@/server/reports/surveys";
 
 /**
  * Survey downloads with the Follow-up Team's verification columns (Phase 18c, owner request 10 Dec 2026, T-49).
@@ -69,5 +72,29 @@ describe("survey downloads with verification columns", () => {
     expect(HEADS.some((h) => leads.head.includes(h))).toBe(false);
     expect(leads.body[0]).toContain("Telesom");
     expect(leads.body[0]).toContain("Enumerator A");
+  });
+});
+
+/** KoboToolbox Surveys report in Reports (T-50): its Survey filter and one submission as a report row. */
+describe("KoboToolbox Surveys report", () => {
+  it("keeps the Survey filter only when it names one of the five surveys", () => {
+    expect(parseReportFilters("surveys", { period: "month", survey: "burco" })).toEqual({ period: "month", survey: "burco" });
+    expect(parseReportFilters("surveys", { survey: "nowhere" })).toEqual({ period: "month" });
+    expect(parseReportFilters("sales", { survey: "burco" }).survey).toBeUndefined();
+    expect(reportPayload({ period: "year", at: "2026-12", survey: "hargeisa" })).toEqual({ period: "year", at: "2026-12-01", survey: "hargeisa" });
+  });
+
+  it("a submission row shows the answers as labels and the four verification values", () => {
+    const r = surveyRow("Hargeisa Survey", model, row("a", "telesom"), verified);
+    expect(r).toMatchObject({
+      survey: "Hargeisa Survey", kobo_id: "1", respondent: "Test a", provider: "Telesom", enumerator: "Enumerator A",
+      crm_status: "Verified – Active", former_history: "Former SOGASHO Customer", follow_up_index: "12345678", assigned_branch: "Test Branch",
+    });
+    const empty = surveyRow("Hargeisa Survey", model, row("b", "sogasho"), undefined);
+    expect(empty).toMatchObject({ provider: "SOGASHO", crm_status: "Pending Verification", former_history: "—", follow_up_index: null, assigned_branch: "Unassigned" });
+  });
+
+  it("its columns all have wording", () => {
+    for (const c of [...SURVEY_SUMMARY_COLUMNS, ...SURVEY_ROW_COLUMNS]) expect(t(c.label), c.label).not.toBe(c.label);
   });
 });

@@ -14,6 +14,7 @@ BRD §6.14 (FR-REP-01…05), §9.2, D-24, D-26; SDD §14.3; technical choices T-
 | Follow-up outcome | Due, recorded, each outcome, Not Reviewed, still to do — per month and sale type | same |
 | Stock reconciliation | Start, received, moved, given, returned, adjusted, end, in transit — by location and item | Stock Officer, Team Leaders (own team), Finance, Auditor, Super Admin |
 | Audit and duplicates | Rule hits with what was tried, the case, investigator and outcome | Auditor, Super Admin |
+| KoboToolbox surveys (T-50) | Per survey (all five or one): submissions, have internet, SOGASHO share, leads and the Follow-up Team's CRM checks (Verified – Active / Expired, Not Found, Pending, with Index Number, with branch); below, every submission with name, phone, area, provider, service, enumerator and the four verification columns. Test entries and entries deleted in Kobo are left out | People who may open Reports **and** see the survey pages (Super Admin at release); downloads also need *Export survey data* |
 | Export log | Every download: who, report, format, filters, rows, when | Auditor, Super Admin |
 
 Payroll (Phase 16) and leave (Phase 17) reports come with their phases. Recognition titles (Phase 19) join Agent performance then.

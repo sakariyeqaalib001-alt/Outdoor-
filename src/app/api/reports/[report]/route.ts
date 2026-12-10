@@ -20,6 +20,7 @@ function describe(f: ReportFilters, o: ReportOptions): string {
   if (f.agent_id) parts.push(`${t("reports.filters.agent")}: ${name(o.people, f.agent_id)}`);
   if (f.status) parts.push(`${t("reports.filters.status")}: ${f.status}`);
   if (f.rule) parts.push(`${t("reports.filters.rule")}: ${f.rule}`);
+  if (f.survey) parts.push(`${t("reports.filters.survey")}: ${t(`surveys.projects.${f.survey}` as MessageKey)}`);
   return parts.join(" · ");
 }
 
@@ -49,8 +50,8 @@ export async function GET(request: Request, ctx: { params: Promise<{ report: str
     if (format === "pdf") {
       const { bytes } = await pdfBytes(data, header, {
         summaryHeading: t(`reports.summaryTitle.${report}` as MessageKey),
-        rowsHeading: t("reports.rowsTitle"),
-        boldLastSummary: report === "sales" || report === "free_month",
+        rowsHeading: t(report === "surveys" ? "reports.rowsTitleSurveys" : "reports.rowsTitle"),
+        boldLastSummary: report === "sales" || report === "free_month" || (report === "surveys" && !filters.survey),
       });
       return new Response(new Uint8Array(bytes), { headers: { ...headers, "Content-Type": "application/pdf" } });
     }

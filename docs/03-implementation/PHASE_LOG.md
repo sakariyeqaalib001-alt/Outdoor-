@@ -1600,7 +1600,7 @@ Under each value: who changed it last and when; every change also goes to the ac
 
 ## Survey downloads with verification columns — 10 Dec 2026
 
-**Status:** ⏳ **Awaiting owner acceptance.** Owner request: "i need to be able to download the added column with the report as well in all the survey". See T-49.
+**Status:** ✅ **PASSED — accepted by the owner on 10 Dec 2026 (commit 0490d22, CI green).** Owner request: "i need to be able to download the added column with the report as well in all the survey". See T-49.
 
 - **What changed:** the Excel and CSV downloads of a survey's Submissions now include CRM Verification Status, Former SOGASHO Customer History, Follow-up Team Index and Assigned Branch, in the same place and with the same wording as the Submissions page. All five surveys.
 - **Changed:** `src/server/kobo/export.ts` (the four columns), `src/app/api/surveys/[key]/export/route.ts` (reads the saved values in batches), new `tests/unit/kobo-export.test.ts` (5 tests), `DECISIONS.md` (T-49).
@@ -1613,3 +1613,31 @@ Under each value: who changed it last and when; every change also goes to the ac
 | `npm run check` | **44 files / 683 tests passed**, build OK |
 | `npm run training:build` + `training:start` | training site rebuilt and running on port 3001 |
 | Training site, staff account | Hargeisa SME Submissions CSV (read in the page, not saved): status 200, the four columns between "Zone Address" and "Submitted by", the row shows Pending Verification / Pending Verification / (empty) / Unassigned as on the page. This added one line to the training site's export log. |
+
+## KoboToolbox surveys report in Reports — 10 Dec 2026
+
+**Status:** ⏳ **Awaiting owner acceptance.** The owner pasted the SQL on both sites (10 Dec 2026). Owner request: "also in the report add kobo survey card report". The owner chose "Totals + submissions" and "Same as survey pages". See T-50.
+
+- **The report:** a "KoboToolbox surveys" card in Reports with Period and Survey filters and Excel / CSV / PDF downloads.
+  - "By Survey": per survey — submissions, have internet, SOGASHO share, leads, Verified – Active, Verified – Expired, Not Found, Pending Verification, with Index Number, with branch — and a total line.
+  - Below: every submission with survey, time, Kobo id, name, phone, area, provider, service, enumerator and the four verification columns.
+- **Who:** people who may open Reports and see the survey pages (Super Admin at release); downloads also need *Export survey data*.
+- **Also fixed:** survey downloads stopped at 1,000 rows (the API's row limit); they now read every row, up to 50,000.
+- **Changed:**
+  - Database: `supabase/migrations/20261218090000_survey_report.sql` (+ `supabase/sql-editor/20261218090000_survey_report.sql`, `supabase/fresh-project/all_changes_in_order.sql`).
+  - `src/lib/reports.ts` (the report and its Survey filter), new `src/server/reports/surveys.ts`, `src/server/reports/data.ts`, `src/server/kobo/dashboard.ts` (paged readers), `src/app/api/reports/[report]/route.ts`, `src/app/api/surveys/[key]/export/route.ts`, `src/app/(app)/reports/page.tsx`, `[report]/page.tsx`, `report-filters.tsx`, `messages/en.json`.
+  - Tests: new `tests/db/survey-report.test.ts` (6), `tests/unit/kobo-export.test.ts` (+3), `tests/db/reports.test.ts` (Super Admin's list now includes the report).
+  - Docs: `docs/06-operations/reports.md`, `DECISIONS.md` (T-50).
+- **Not changed:** the Kobo sync, stored Kobo answers, verification values, other reports and their permissions.
+
+**Commands run (10 Dec 2026, local)**
+| Command | Result |
+|---|---|
+| `npx vitest run` (new and changed test files) | 6 + 8 + 17 passed |
+| `npm run db:sql-editor` | paste file written: `supabase/sql-editor/20261218090000_survey_report.sql` |
+| `npm run check` | **45 files / 692 tests passed**, build OK |
+| `npm run training:build` + `training:start` | training site rebuilt and running on port 3001 |
+| Browser (training site, before the SQL paste) | Reports list shows the 10 reports as before; Sales performance opens normally; /reports/surveys shows No Access until the database knows the report. |
+| Browser (training site, after the owner's paste, staff account) | Checked at 1440 px:<ul><li>Reports shows 11 cards, with "KoboToolbox surveys".</li><li>December 2026, all surveys: By Survey with the five surveys and a Total (6 submissions, 50 % have internet, 33 % SOGASHO share, 1 lead, 1 Not Found, 5 Pending, 1 with Index Number, 1 with branch), and the 6 submissions below with their verification values.</li><li>Survey = Hargeisa SME reloaded with `?survey=hargeisa_sme`: one line, no total, 1 submission.</li><li>Its CSV (read in the page, not saved): status 200, file `sogasho-surveys-….csv`, the filters line "Survey: Hargeisa SME", the 13 columns and the row (Not Found, Former SOGASHO Customer, Index, branch). This added one line to the training export log.</li><li>Phone 375: the page never scrolls sideways.</li></ul>After the first look: the rows box title ("The Submissions Behind the Totals"), the Kobo id shown without commas, and the By Survey headings on two lines so the table fits — then `npm run check` again (45 files / 692 tests, build OK) and training rebuilt. Not checked in the browser: the Outdoor site (needs the owner's sign-in). |
+
+**Owner steps:** paste `supabase/sql-editor/20261218090000_survey_report.sql` into the SQL Editor of **Outdoor** and of **Outdoor Training**. Then the card appears for Super Admin and the report can be checked in the browser.
