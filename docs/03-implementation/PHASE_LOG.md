@@ -1597,3 +1597,19 @@ Under each value: who changed it last and when; every change also goes to the ac
 
 **Next prompt (not executed):**
 > Proceed with Redesign R11 only: Administration (Users, Teams, Roles, Products, Settings, Brand check) in the Sales Overview style.
+
+## Survey downloads with verification columns — 10 Dec 2026
+
+**Status:** ⏳ **Awaiting owner acceptance.** Owner request: "i need to be able to download the added column with the report as well in all the survey". See T-49.
+
+- **What changed:** the Excel and CSV downloads of a survey's Submissions now include CRM Verification Status, Former SOGASHO Customer History, Follow-up Team Index and Assigned Branch, in the same place and with the same wording as the Submissions page. All five surveys.
+- **Changed:** `src/server/kobo/export.ts` (the four columns), `src/app/api/surveys/[key]/export/route.ts` (reads the saved values in batches), new `tests/unit/kobo-export.test.ts` (5 tests), `DECISIONS.md` (T-49).
+- **Not changed:** the database, permissions, the Kobo sync and stored Kobo answers, the verification cells on the page, Leads downloads. No SQL to paste.
+
+**Commands run (10 Dec 2026, local)**
+| Command | Result |
+|---|---|
+| `npx vitest run tests/unit/kobo-export.test.ts` | 5 passed |
+| `npm run check` | **44 files / 683 tests passed**, build OK |
+| `npm run training:build` + `training:start` | training site rebuilt and running on port 3001 |
+| Training site, staff account | Hargeisa SME Submissions CSV (read in the page, not saved): status 200, the four columns between "Zone Address" and "Submitted by", the row shows Pending Verification / Pending Verification / (empty) / Unassigned as on the page. This added one line to the training site's export log. |
