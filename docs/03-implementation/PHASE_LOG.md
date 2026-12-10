@@ -1557,7 +1557,7 @@ Under each value: who changed it last and when; every change also goes to the ac
 
 ## Redesign R10 — Payroll and Leave — 10 Dec 2026
 
-**Status:** ⏳ **Awaiting owner acceptance.** User interface only; functions, logic, database and APIs unchanged. See T-48.
+**Status:** ✅ **PASSED — accepted by the owner on 10 Dec 2026 (commit 5c95de7, CI green).** User interface only; functions, logic, database and APIs unchanged. See T-48.
 
 - **Payroll (Finance, Auditor, Super Admin):**
   - The page frame matches the other restyled pages. The Payroll / Payroll profiles / Pay rules tabs show above the loading placeholder, still only to Finance and Super Admin.
@@ -1616,7 +1616,7 @@ Under each value: who changed it last and when; every change also goes to the ac
 
 ## KoboToolbox surveys report in Reports — 10 Dec 2026
 
-**Status:** ⏳ **Awaiting owner acceptance.** The owner pasted the SQL on both sites (10 Dec 2026). Owner request: "also in the report add kobo survey card report". The owner chose "Totals + submissions" and "Same as survey pages". See T-50.
+**Status:** ✅ **PASSED — accepted by the owner on 10 Dec 2026 (commit c4449c7, CI green). The owner pasted the SQL on both sites.** Owner request: "also in the report add kobo survey card report". The owner chose "Totals + submissions" and "Same as survey pages". See T-50.
 
 - **The report:** a "KoboToolbox surveys" card in Reports with Period and Survey filters and Excel / CSV / PDF downloads.
   - "By Survey": per survey — submissions, have internet, SOGASHO share, leads, Verified – Active, Verified – Expired, Not Found, Pending Verification, with Index Number, with branch — and a total line.
