@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
-import { CalendarDays, CalendarRange, ClipboardList, Megaphone, Sun, Wifi } from "lucide-react";
+import { CalendarDays, CalendarRange, CircleCheck, ClipboardList, Inbox, Megaphone, Sun, TriangleAlert, Wifi } from "lucide-react";
 import { AccessDenied } from "@/components/access-denied";
 import { DonutChart, TrendChart } from "@/components/dashboard/charts";
-import { KpiCard, Section } from "@/components/dashboard/parts";
-import { Skeleton } from "@/components/ui/skeleton";
+import { OverviewKpi } from "@/components/dashboard/overview";
+import { Notice } from "@/components/notice";
+import { ListSkeleton } from "@/components/page-skeleton";
+import { Panel } from "@/components/panel";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { palette } from "@/lib/brand";
 import { businessToday, formatDateOnly } from "@/lib/dates";
@@ -19,7 +20,7 @@ import { can, getAccess } from "@/server/auth/access";
 import { getCounts, getKpis, getPoints, getQuality, getSurveyModel, getTotals, getTrend, listSubmissions, roleCounts } from "@/server/kobo/dashboard";
 import { getSurveyOverview } from "@/server/kobo/queries";
 import { koboConfigured } from "@/server/kobo/run";
-import { cardState, SurveyNav, SurveyStatus, SurveysShell, when } from "../parts";
+import { cardState, SurveyHeading, SurveyNav, SurveyStatus, SurveysShell, when } from "../parts";
 import { SurveyFilters } from "../survey-filters";
 import { SurveyKpiSections } from "../survey-kpis";
 import { SurveyMap } from "../survey-map";
@@ -30,6 +31,9 @@ export const metadata: Metadata = { title: t("nav.surveys") };
 
 type Params = Promise<{ key: string }>;
 type Search = Promise<Record<string, string | string[] | undefined>>;
+
+/** Figure tiles per row on wide screens: four to six, depending on the questions the survey asks. */
+const TILE_COLUMNS: Record<number, string> = { 4: "xl:grid-cols-4", 5: "xl:grid-cols-5", 6: "xl:grid-cols-6" };
 
 const sum = (m: Map<string, number>, values: string[]) => values.reduce((s, v) => s + (m.get(v) ?? 0), 0);
 const total = (m: Map<string, number>) => [...m.values()].reduce((s, v) => s + v, 0);
@@ -91,49 +95,47 @@ async function Dashboard({ params, searchParams }: { params: Params; searchParam
   const enumToday = roleCounts(todayCounts, model.roles.enumerator?.paths);
   const enumTotal = enumerators.reduce((s, r) => s + r.n, 0);
   const warnings = QUALITY.map((k) => ({ key: k, count: quality[k] })).filter((w) => w.count > 0);
+  const tiles = 4 + (model.roles.internet ? 1 : 0) + (leads ? 1 : 0);
 
   return (
-    <div className="grid gap-4">
+    <div className="flex flex-col gap-4 md:gap-[18px] xl:gap-5">
       <SurveyNav project={key} state={<SurveyStatus state={cardState(card, koboConfigured())} />} />
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="text-xl text-foreground">{card.name}</h2>
-          <p className="text-sm text-muted-foreground">{t("surveys.dash.lastSync", { at: when(card.last_success_at) })}</p>
-        </div>
+        <SurveyHeading name={card.name} line={t("surveys.dash.lastSync", { at: when(card.last_success_at) })} />
         <SurveyFilters path={base} period={period} grain={grain} />
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
-        <KpiCard icon={ClipboardList} basis={null} label={t("surveys.dash.submissions")} value={n(totals.total)} note={t(`surveys.periods.${period}`)} href={`${base}/submissions${period !== "all" ? `?period=${period}` : ""}`} />
-        <KpiCard icon={Sun} basis={null} size="md" label={t("surveys.dash.today")} value={n(totals.today)} />
-        <KpiCard icon={CalendarDays} basis={null} size="md" label={t("surveys.dash.week")} value={n(totals.week)} />
-        <KpiCard icon={CalendarRange} basis={null} size="md" label={t("surveys.dash.month")} value={n(totals.month)} />
+      <div className={`grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-3.5 xl:gap-4 ${TILE_COLUMNS[tiles]}`}>
+        <OverviewKpi icon={ClipboardList} zero={totals.total === 0} label={t("surveys.dash.submissions")} value={n(totals.total)} note={t(`surveys.periods.${period}`)} href={`${base}/submissions${period !== "all" ? `?period=${period}` : ""}`} wrapLabel />
+        <OverviewKpi icon={Sun} zero={totals.today === 0} label={t("surveys.dash.today")} value={n(totals.today)} wrapLabel />
+        <OverviewKpi icon={CalendarDays} zero={totals.week === 0} label={t("surveys.dash.week")} value={n(totals.week)} wrapLabel />
+        <OverviewKpi icon={CalendarRange} zero={totals.month === 0} label={t("surveys.dash.month")} value={n(totals.month)} wrapLabel />
         {model.roles.internet ? (
-          <KpiCard icon={Wifi} basis={null} size="md" label={t("surveys.dash.withInternet")} value={pct(sum(internet, choicesWhere(model.roles.internet, YES)), total(internet))}
+          <OverviewKpi icon={Wifi} zero={total(internet) === 0} wrapLabel label={t("surveys.dash.withInternet")} value={pct(sum(internet, choicesWhere(model.roles.internet, YES)), total(internet))}
             note={model.roles.provider ? t("surveys.dash.sogashoShare", { pct: pct(sum(provider, choicesWhere(model.roles.provider, SOGASHO)), total(provider)) }) : undefined} />
         ) : null}
         {leads ? (
-          <KpiCard icon={Megaphone} basis={null} size="md" label={t(`surveys.leads.lists.${leads.key}`)} value={n(leads.count)} note={t("surveys.dash.leadsNote")} href={`${base}/leads?list=${leads.key}`} />
+          <OverviewKpi icon={Megaphone} zero={leads.count === 0} wrapLabel label={t(`surveys.leads.lists.${leads.key}`)} value={n(leads.count)} note={t("surveys.dash.leadsNote")} href={`${base}/leads?list=${leads.key}`} />
         ) : null}
       </div>
 
       {totals.total > 0 ? <SurveyKpiSections kpis={kpis} surveys={1} /> : null}
 
       {totals.total === 0 ? (
-        <Section title={t("surveys.dash.emptyTitle")}><p className="text-sm text-muted-foreground">{t("surveys.dash.empty")}</p></Section>
+        <Notice icon={Inbox} tone="brand" dashed title={t("surveys.dash.emptyTitle")} body={t("surveys.dash.empty")} />
       ) : (
         <>
-          <Section title={t("surveys.dash.trend")} description={t(`surveys.grainNote.${grain}`)}>
+          <Panel title={t("surveys.dash.trend")} description={t(`surveys.grainNote.${grain}`)}>
             <TrendChart data={trendData} series={[{ key: "submissions", label: t("surveys.dash.submissions"), color: palette.green700 }]} label={t("surveys.dash.trend")} />
-          </Section>
+          </Panel>
 
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-4 md:gap-[18px] lg:grid-cols-2 xl:gap-5">
             {roles.map((role) => {
               const info = model.roles[role]!;
               const rows = shares(info, roleCounts(counts, info.paths), role === "spend");
               const kind = chartKind(info);
               return (
-                <Section key={role} title={info.label} description={t(`surveys.roles.${role}`)}>
+                <Panel key={role} title={info.label} description={t(`surveys.roles.${role}`)}>
                   {kind === "donut" && rows.length ? (
                     <DonutChart
                       data={rows.map((r, i) => ({ label: r.label, value: r.n, color: role === "offer" && THINK.test(r.label) ? palette.orange300 : role === "offer" && NO.test(r.label) ? palette.gray500 : DONUT_COLORS[i % DONUT_COLORS.length] }))}
@@ -144,67 +146,69 @@ async function Dashboard({ params, searchParams }: { params: Params; searchParam
                   ) : (
                     <ShareBars rows={rows} label={info.label} href={answers ? listHref(role) : undefined} />
                   )}
-                </Section>
+                </Panel>
               );
             })}
           </div>
 
           {enumerators.length ? (
-            <Section title={t("surveys.dash.enumerators")} description={t("surveys.dash.enumeratorsBody")}>
-              <div className="-mx-4 -mb-4 overflow-x-auto border-t">
-                <Table className="min-w-[520px]">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t("surveys.dash.enumerator")}</TableHead>
-                      <TableHead className="text-right">{t(`surveys.periods.${period}`)}</TableHead>
-                      <TableHead className="text-right">{t("surveys.dash.today")}</TableHead>
-                      <TableHead className="text-right">{t("surveys.dash.share")}</TableHead>
+            <Panel title={t("surveys.dash.enumerators")} description={t("surveys.dash.enumeratorsBody")}>
+              <Table className="min-w-[520px]">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t("surveys.dash.enumerator")}</TableHead>
+                    <TableHead className="text-right">{t(`surveys.periods.${period}`)}</TableHead>
+                    <TableHead className="text-right">{t("surveys.dash.today")}</TableHead>
+                    <TableHead className="text-right">{t("surveys.dash.share")}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {enumerators.map((e) => (
+                    <TableRow key={e.value}>
+                      <TableCell className="font-semibold">
+                        {answers ? <Link href={listHref("enumerator")(e.value)} className="text-brand-link underline-offset-4 hover:underline">{e.label}</Link> : e.label}
+                      </TableCell>
+                      <TableCell className="text-right font-semibold tabular-nums">{n(e.n)}</TableCell>
+                      <TableCell className="text-right tabular-nums">{n(enumToday.get(e.value) ?? 0)}</TableCell>
+                      <TableCell className="text-right tabular-nums">{pct(e.n, enumTotal)}</TableCell>
                     </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {enumerators.map((e) => (
-                      <TableRow key={e.value}>
-                        <TableCell className="font-semibold">
-                          {answers ? <Link href={listHref("enumerator")(e.value)} className="underline-offset-4 hover:underline">{e.label}</Link> : e.label}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">{n(e.n)}</TableCell>
-                        <TableCell className="text-right tabular-nums">{n(enumToday.get(e.value) ?? 0)}</TableCell>
-                        <TableCell className="text-right tabular-nums">{pct(e.n, enumTotal)}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            </Section>
+                  ))}
+                </TableBody>
+              </Table>
+            </Panel>
           ) : null}
 
           {points ? (
-            <Section title={t("surveys.map.title")} description={points.length ? t("surveys.map.body", { n: points.length }) : t("surveys.map.none")}>
+            <Panel title={t("surveys.map.title")} description={points.length ? t("surveys.map.body", { n: points.length }) : t("surveys.map.none")}>
               {points.length ? <SurveyMap points={points} hrefBase={`${base}/submissions`} /> : null}
-            </Section>
+            </Panel>
           ) : null}
         </>
       )}
 
       <div id="quality" className="scroll-mt-20">
-      <Section title={t("surveys.quality.title")} description={t("surveys.quality.body")}>
-        {warnings.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("surveys.quality.none")}</p>
-        ) : (
-          <ul className="grid gap-1.5 text-sm">
-            {warnings.map((w) => (
-              <li key={w.key}>
-                {answers ? (
-                  <Link href={`${base}/submissions?quality=${w.key}`} className="font-semibold underline-offset-4 hover:underline">{t(`surveys.quality.${w.key}`, { n: w.count })}</Link>
-                ) : t(`surveys.quality.${w.key}`, { n: w.count })}
-              </li>
-            ))}
-          </ul>
-        )}
-        {quality.tests || quality.deleted ? (
-          <p className="text-xs text-muted-foreground">{t("surveys.quality.left", { tests: quality.tests, deleted: quality.deleted })}</p>
-        ) : null}
-      </Section>
+        <Panel title={t("surveys.quality.title")} description={t("surveys.quality.body")}>
+          {warnings.length === 0 ? (
+            <p className="flex items-center gap-2 text-[13.5px] text-muted-foreground">
+              <CircleCheck aria-hidden="true" className="size-4 shrink-0 stroke-2 text-primary" />
+              {t("surveys.quality.none")}
+            </p>
+          ) : (
+            <ul className="grid gap-2">
+              {warnings.map((w) => (
+                <li key={w.key} className="flex items-center gap-2.5 rounded-[10px] border border-border px-3 py-2.5 text-[13.5px]">
+                  <TriangleAlert aria-hidden="true" className="size-4 shrink-0 stroke-2 text-brand-accent" />
+                  {answers ? (
+                    <Link href={`${base}/submissions?quality=${w.key}`} className="font-semibold text-brand-link underline-offset-4 hover:underline">{t(`surveys.quality.${w.key}`, { n: w.count })}</Link>
+                  ) : <span className="font-semibold text-foreground">{t(`surveys.quality.${w.key}`, { n: w.count })}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+          {quality.tests || quality.deleted ? (
+            <p className="text-xs text-muted-foreground">{t("surveys.quality.left", { tests: quality.tests, deleted: quality.deleted })}</p>
+          ) : null}
+        </Panel>
       </div>
     </div>
   );
@@ -212,10 +216,8 @@ async function Dashboard({ params, searchParams }: { params: Params; searchParam
 
 export default function SurveyDashboardPage({ params, searchParams }: { params: Params; searchParams: Search }) {
   return (
-    <SurveysShell>
-      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-        <Dashboard params={params} searchParams={searchParams} />
-      </Suspense>
+    <SurveysShell fallback={<ListSkeleton pills={2} tiles={4} />}>
+      <Dashboard params={params} searchParams={searchParams} />
     </SurveysShell>
   );
 }

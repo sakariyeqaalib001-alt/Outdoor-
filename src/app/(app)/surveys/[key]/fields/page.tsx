@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { TriangleAlert } from "lucide-react";
 import { AccessDenied } from "@/components/access-denied";
-import { Section } from "@/components/dashboard/parts";
+import { Empty } from "@/components/dashboard/parts";
+import { PanelsSkeleton } from "@/components/page-skeleton";
+import { Panel } from "@/components/panel";
 import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { t } from "@/lib/i18n";
 import { isSurveyProject, surveyFields, type FieldTag, type SurveyField } from "@/lib/kobo";
 import { can, getAccess } from "@/server/auth/access";
 import { koboConfigured } from "@/server/kobo/run";
 import { getFormContent, getFormVersions, getRecordErrors, getSurveyOverview, getSyncRuns, getVersionCounts } from "@/server/kobo/queries";
-import { cardState, RunsTable, SurveyNav, SurveyStatus, SurveysShell, when } from "../../parts";
+import { cardState, RunsTable, SurveyHeading, SurveyNav, SurveyStatus, SurveysShell, when } from "../../parts";
 import { AutoRefresh } from "../../surveys-ui";
 import { VersionPicker } from "./version-picker";
 
@@ -28,7 +29,7 @@ function Choices({ field }: { field: SurveyField }) {
   if (field.choices.length <= 4) return <span>{first}</span>;
   return (
     <details>
-      <summary className="cursor-pointer">{t("surveys.fields.choicesMore", { first, n: field.choices.length })}</summary>
+      <summary className="cursor-pointer text-brand-link underline-offset-4 hover:underline">{t("surveys.fields.choicesMore", { first, n: field.choices.length })}</summary>
       <ul className="mt-1 list-disc pl-5 text-xs">
         {field.choices.map((c) => <li key={c.name}>{c.label} <span className="text-muted-foreground">({c.name})</span></li>)}
       </ul>
@@ -37,44 +38,41 @@ function Choices({ field }: { field: SurveyField }) {
 }
 
 function FieldTable({ fields }: { fields: SurveyField[] }) {
+  if (fields.length === 0) return <Empty text={t("surveys.fields.none")} />;
   return (
-    <div className="-mx-4 -mb-4 overflow-x-auto border-t">
-      <Table className="min-w-[960px]">
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-10 text-right">#</TableHead>
-            <TableHead>{t("surveys.fields.question")}</TableHead>
-            <TableHead>{t("surveys.fields.name")}</TableHead>
-            <TableHead>{t("surveys.fields.type")}</TableHead>
-            <TableHead>{t("surveys.fields.required")}</TableHead>
-            <TableHead>{t("surveys.fields.choices")}</TableHead>
-            <TableHead>{t("surveys.fields.kind")}</TableHead>
+    <Table className="min-w-[960px]">
+      <TableHeader>
+        <TableRow>
+          <TableHead className="w-10 text-right">#</TableHead>
+          <TableHead>{t("surveys.fields.question")}</TableHead>
+          <TableHead>{t("surveys.fields.name")}</TableHead>
+          <TableHead>{t("surveys.fields.type")}</TableHead>
+          <TableHead>{t("surveys.fields.required")}</TableHead>
+          <TableHead>{t("surveys.fields.choices")}</TableHead>
+          <TableHead>{t("surveys.fields.kind")}</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {fields.map((f, i) => (
+          <TableRow key={f.path}>
+            <TableCell className="text-right tabular-nums text-muted-foreground">{i + 1}</TableCell>
+            <TableCell className="min-w-44 max-w-72 whitespace-normal">
+              <span className="font-semibold text-foreground">{f.label}</span>
+              {f.group ? <span className="block text-xs text-muted-foreground">{t("surveys.fields.inGroup", { group: f.group })}</span> : null}
+            </TableCell>
+            <TableCell className="min-w-48 font-mono text-xs break-all whitespace-normal">{f.path}</TableCell>
+            <TableCell className="whitespace-nowrap">{f.type}</TableCell>
+            <TableCell>{f.required ? t("surveys.yes") : t("surveys.no")}</TableCell>
+            <TableCell className="min-w-56 max-w-80 text-sm whitespace-normal"><Choices field={f} /></TableCell>
+            <TableCell>
+              <div className="flex flex-wrap gap-1">
+                {f.tags.map((tag) => <Badge key={tag} variant="outline" className="bg-card">{t(`surveys.tags.${tag}`)}</Badge>)}
+              </div>
+            </TableCell>
           </TableRow>
-        </TableHeader>
-        <TableBody>
-          {fields.length === 0 ? (
-            <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">{t("surveys.fields.none")}</TableCell></TableRow>
-          ) : fields.map((f, i) => (
-            <TableRow key={f.path}>
-              <TableCell className="text-right tabular-nums text-muted-foreground">{i + 1}</TableCell>
-              <TableCell className="max-w-72">
-                <span className="font-semibold">{f.label}</span>
-                {f.group ? <span className="block text-xs text-muted-foreground">{t("surveys.fields.inGroup", { group: f.group })}</span> : null}
-              </TableCell>
-              <TableCell className="font-mono text-xs">{f.path}</TableCell>
-              <TableCell className="whitespace-nowrap">{f.type}</TableCell>
-              <TableCell>{f.required ? t("surveys.yes") : t("surveys.no")}</TableCell>
-              <TableCell className="max-w-80 text-sm"><Choices field={f} /></TableCell>
-              <TableCell>
-                <div className="flex flex-wrap gap-1">
-                  {f.tags.map((tag) => <Badge key={tag} variant="outline" className="bg-white">{t(`surveys.tags.${tag}`)}</Badge>)}
-                </div>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+        ))}
+      </TableBody>
+    </Table>
   );
 }
 
@@ -99,17 +97,12 @@ async function Project({ params, searchParams }: { params: Params; searchParams:
   const tagCounts = TAG_ORDER.map((tag) => [tag, fields.filter((f) => f.tags.includes(tag)).length] as const).filter(([, n]) => n > 0);
 
   return (
-    <div className="grid gap-4">
+    <div className="flex flex-col gap-4 md:gap-[18px] xl:gap-5">
       <AutoRefresh seconds={60} />
       <SurveyNav project={key} state={<SurveyStatus state={cardState(card, koboConfigured())} />} />
-      <div>
-        <h2 className="text-xl text-foreground">{card.name}</h2>
-        <p className="text-sm text-muted-foreground">
-          {t("surveys.projectLine", { kobo: card.kobo_name ?? t("surveys.koboNameUnknown"), uid: card.asset_uid, city: card.city ?? "—" })}
-        </p>
-      </div>
+      <SurveyHeading name={card.name} line={t("surveys.projectLine", { kobo: card.kobo_name ?? t("surveys.koboNameUnknown"), uid: card.asset_uid, city: card.city ?? "—" })} />
 
-      <Section
+      <Panel
         title={t("surveys.fields.title")}
         description={version ? t("surveys.fields.body", { n: fields.length }) : t("surveys.fields.noVersion")}
         action={versions.length > 1 && version ? (
@@ -125,30 +118,36 @@ async function Project({ params, searchParams }: { params: Params; searchParams:
         ) : null}
       >
         {tagCounts.length ? (
-          <div className="flex flex-wrap gap-2 text-sm">
-            {tagCounts.map(([tag, n]) => <Badge key={tag} variant="outline" className="bg-white">{t(`surveys.tags.${tag}`)}: {n}</Badge>)}
-          </div>
-        ) : null}
-        <p className="text-xs text-muted-foreground">{t("surveys.fields.note")}</p>
-        <FieldTable fields={fields} />
-      </Section>
-
-      {runs ? (
-        <Section title={t("surveys.history.title")} description={t("surveys.history.bodyOne")}>
-          <RunsTable runs={runs} />
-        </Section>
-      ) : null}
-
-      {errors && errors.length ? (
-        <Section title={t("surveys.recordErrorsTitle")} description={t("surveys.recordErrorsBody")}>
-          <ul className="grid gap-1 text-sm">
-            {errors.map((e) => (
-              <li key={e.id} className="tabular-nums">
-                {when(e.created_at)} · {t(e.error_code === "RECORD_NO_ID" ? "surveys.recordError.noId" : "surveys.recordError.noTime", { id: e.kobo_id ?? "—" })}
+          <ul className="flex flex-wrap gap-2" aria-label={t("surveys.fields.kind")}>
+            {tagCounts.map(([tag, n]) => (
+              <li key={tag} className="flex h-8 items-center gap-2 rounded-lg border border-border bg-card px-3 text-[13.5px]">
+                <span className="text-muted-foreground">{t(`surveys.tags.${tag}`)}</span>
+                <span className="font-semibold text-foreground tabular-nums">{n}</span>
               </li>
             ))}
           </ul>
-        </Section>
+        ) : null}
+        <p className="text-xs text-muted-foreground">{t("surveys.fields.note")}</p>
+        <FieldTable fields={fields} />
+      </Panel>
+
+      {runs ? (
+        <Panel title={t("surveys.history.title")} description={t("surveys.history.bodyOne")}>
+          <RunsTable runs={runs} />
+        </Panel>
+      ) : null}
+
+      {errors && errors.length ? (
+        <Panel title={t("surveys.recordErrorsTitle")} description={t("surveys.recordErrorsBody")}>
+          <ul className="grid gap-2">
+            {errors.map((e) => (
+              <li key={e.id} className="flex items-center gap-2.5 rounded-[10px] border border-border px-3 py-2.5 text-[13.5px] tabular-nums">
+                <TriangleAlert aria-hidden="true" className="size-4 shrink-0 stroke-2 text-brand-accent" />
+                <span>{when(e.created_at)} · {t(e.error_code === "RECORD_NO_ID" ? "surveys.recordError.noId" : "surveys.recordError.noTime", { id: e.kobo_id ?? "—" })}</span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
       ) : null}
     </div>
   );
@@ -156,10 +155,8 @@ async function Project({ params, searchParams }: { params: Params; searchParams:
 
 export default function SurveyProjectPage({ params, searchParams }: { params: Params; searchParams: Search }) {
   return (
-    <SurveysShell>
-      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-        <Project params={params} searchParams={searchParams} />
-      </Suspense>
+    <SurveysShell fallback={<PanelsSkeleton count={2} />}>
+      <Project params={params} searchParams={searchParams} />
     </SurveysShell>
   );
 }

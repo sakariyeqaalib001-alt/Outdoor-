@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Download } from "lucide-react";
+import { Empty } from "@/components/dashboard/parts";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -54,56 +55,52 @@ export function SubmissionTable({ model, rows, base, leads, verify }: { model: S
   const cols = listColumns(model);
   // The four verification columns go after Monthly spend, before Enumerator (owner's layout).
   const at = cols.includes("enumerator") ? cols.indexOf("enumerator") : cols.length;
-  const extra = verify ? VERIFY_HEADS.length : 0;
+  if (rows.length === 0) return <Empty text={t("surveys.list.none")} />;
   return (
-    <div className="-mx-4 -mb-4 overflow-x-auto border-t">
-      <Table className={verify ? "min-w-[1700px]" : "min-w-[1000px]"}>
-        <TableHeader>
-          <TableRow>
-            <TableHead>{t("surveys.list.submitted")}</TableHead>
-            {leads && model.roles.offer ? <TableHead>{t("surveys.list.lead")}</TableHead> : null}
-            {cols.slice(0, at).map((r) => <TableHead key={r}>{t(`surveys.roles.${r}`)}</TableHead>)}
-            {verify ? VERIFY_HEADS.map((h) => <TableHead key={h}>{t(`surveys.verify.${h}`)}</TableHead>) : null}
-            {cols.slice(at).map((r) => <TableHead key={r}>{t(`surveys.roles.${r}`)}</TableHead>)}
-            <TableHead><span className="sr-only">{t("surveys.list.flags")}</span></TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.length === 0 ? (
-            <TableRow><TableCell colSpan={cols.length + 3 + extra} className="py-8 text-center text-muted-foreground">{t("surveys.list.none")}</TableCell></TableRow>
-          ) : rows.map((s) => {
-            const tag = leads ? offerTag(model, s.data) : null;
-            const cell = (r: Role) => (
-              <TableCell key={r} className={r === "phone" ? "whitespace-nowrap tabular-nums" : "max-w-48"}>{cellValue(model, s.data, r) || "—"}</TableCell>
-            );
-            return (
-              <TableRow key={s.id} className={s.deleted_in_kobo || s.is_test ? "text-muted-foreground" : undefined}>
-                <TableCell className="whitespace-nowrap tabular-nums">
-                  <Link href={`${base}/submissions/${s.id}`} className="font-semibold text-foreground underline-offset-4 hover:underline">{when(s.submitted_at)}</Link>
-                  <span className="block text-xs text-muted-foreground">#{s.kobo_id}</span>
-                </TableCell>
-                {leads && model.roles.offer ? (
-                  <TableCell>{tag ? <StatusBadge status={tag === "yes" ? "approved" : "pending"} label={t(`surveys.leads.tag.${tag}`)} /> : "—"}</TableCell>
-                ) : null}
-                {cols.slice(0, at).map((r) => cell(r))}
-                {verify ? (
-                  <VerifyCells project={verify.project} id={s.id} branches={verify.branches} canEdit={verify.canEdit}
-                    row={verify.rows.get(s.id) ?? EMPTY_VERIFY} />
-                ) : null}
-                {cols.slice(at).map((r) => cell(r))}
-                <TableCell className="whitespace-nowrap">
-                  <div className="flex flex-wrap gap-1">
-                    {s.is_test ? <StatusBadge status="reversed" label={t("surveys.list.test")} /> : null}
-                    {s.deleted_in_kobo ? <StatusBadge status="expire" label={t("surveys.list.deleted")} /> : null}
-                    {s.edits > 0 ? <StatusBadge status="flagged" label={t("surveys.list.edited")} /> : null}
-                  </div>
-                </TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
-    </div>
+    <Table className={verify ? "min-w-[1700px]" : "min-w-[1000px]"}>
+      <TableHeader>
+        <TableRow>
+          <TableHead>{t("surveys.list.submitted")}</TableHead>
+          {leads && model.roles.offer ? <TableHead>{t("surveys.list.lead")}</TableHead> : null}
+          {cols.slice(0, at).map((r) => <TableHead key={r}>{t(`surveys.roles.${r}`)}</TableHead>)}
+          {verify ? VERIFY_HEADS.map((h) => <TableHead key={h}>{t(`surveys.verify.${h}`)}</TableHead>) : null}
+          {cols.slice(at).map((r) => <TableHead key={r}>{t(`surveys.roles.${r}`)}</TableHead>)}
+          <TableHead><span className="sr-only">{t("surveys.list.flags")}</span></TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rows.map((s) => {
+          const tag = leads ? offerTag(model, s.data) : null;
+          const cell = (r: Role) => (
+            <TableCell key={r} className={r === "phone" ? "whitespace-nowrap tabular-nums" : "min-w-28 max-w-56 whitespace-normal"}>{cellValue(model, s.data, r) || "—"}</TableCell>
+          );
+          return (
+            <TableRow key={s.id} className={s.deleted_in_kobo || s.is_test ? "text-muted-foreground" : undefined}>
+              <TableCell className="whitespace-nowrap tabular-nums">
+                <Link href={`${base}/submissions/${s.id}`} className="font-semibold text-brand-link underline-offset-4 hover:underline">{when(s.submitted_at)}</Link>
+                <span className="block text-xs text-muted-foreground">#{s.kobo_id}</span>
+              </TableCell>
+              {leads && model.roles.offer ? (
+                <TableCell>{tag ? <StatusBadge status={tag === "yes" ? "approved" : "pending"} label={t(`surveys.leads.tag.${tag}`)} /> : "—"}</TableCell>
+              ) : null}
+              {cols.slice(0, at).map((r) => cell(r))}
+              {verify ? (
+                <VerifyCells project={verify.project} id={s.id} branches={verify.branches} canEdit={verify.canEdit}
+                  row={verify.rows.get(s.id) ?? EMPTY_VERIFY} />
+              ) : null}
+              {cols.slice(at).map((r) => cell(r))}
+              <TableCell className="whitespace-nowrap">
+                <div className="flex flex-wrap gap-1">
+                  {s.is_test ? <StatusBadge status="reversed" label={t("surveys.list.test")} /> : null}
+                  {s.deleted_in_kobo ? <StatusBadge status="expire" label={t("surveys.list.deleted")} /> : null}
+                  {s.edits > 0 ? <StatusBadge status="flagged" label={t("surveys.list.edited")} /> : null}
+                </div>
+              </TableCell>
+            </TableRow>
+          );
+        })}
+      </TableBody>
+    </Table>
   );
 }
 
@@ -112,11 +109,11 @@ export function Pager({ path, q, total, lead }: { path: string; q: ListQuery; to
   if (pages <= 1) return null;
   const link = (page: number) => `${path}${queryString(q, { page: String(page) }, { lead })}`;
   return (
-    <nav aria-label={t("surveys.list.pages")} className="flex items-center justify-between gap-3 pt-6 text-sm">
+    <nav aria-label={t("surveys.list.pages")} className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-4 text-[13.5px]">
       <span className="text-muted-foreground">{t("surveys.list.pageOf", { page: q.page, pages })}</span>
       <div className="flex gap-2">
-        {q.page > 1 ? <Button asChild size="sm" variant="outline"><Link href={link(q.page - 1)}>{t("surveys.list.previous")}</Link></Button> : null}
-        {q.page < pages ? <Button asChild size="sm" variant="outline"><Link href={link(q.page + 1)}>{t("surveys.list.next")}</Link></Button> : null}
+        {q.page > 1 ? <Button asChild variant="outline" className="h-11 md:h-9"><Link href={link(q.page - 1)}>{t("surveys.list.previous")}</Link></Button> : null}
+        {q.page < pages ? <Button asChild variant="outline" className="h-11 md:h-9"><Link href={link(q.page + 1)}>{t("surveys.list.next")}</Link></Button> : null}
       </div>
     </nav>
   );
@@ -126,7 +123,7 @@ export function ExportButtons({ project, kind, q, canExport }: { project: string
   if (!canExport) return null;
   const href = (format: string) => `/api/surveys/${project}/export${queryString(q, { kind, format }, { lead: kind === "leads" })}`;
   return (
-    <div className="flex gap-2">
+    <div className="flex flex-wrap gap-2">
       <Button asChild size="sm" variant="outline"><a href={href("xlsx")}><Download aria-hidden="true" />{t("surveys.export.xlsx")}</a></Button>
       <Button asChild size="sm" variant="outline"><a href={href("csv")}><Download aria-hidden="true" />{t("surveys.export.csv")}</a></Button>
     </div>

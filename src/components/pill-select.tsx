@@ -12,7 +12,8 @@ export const PILL =
  * One filter as a compact "Label  Value ⌄" button. The real <select> sits invisibly on top, so it keeps the
  * same name, value and change handling as before (and the phone's own picker opens). On computers its list is
  * styled like the app's menus through `.pill-select` in globals.css. `blank` is the value that means "not
- * filtered": any other value tints the pill.
+ * filtered": any other value tints the pill. `pillClassName` styles the pill itself (e.g. let a long value shorten
+ * on phones, R9).
  */
 export function PillSelect({
   id,
@@ -21,15 +22,16 @@ export function PillSelect({
   blank,
   onChange,
   children,
+  pillClassName,
   ...props
-}: React.ComponentProps<"select"> & { id: string; label: string; display: string; blank: string }) {
+}: React.ComponentProps<"select"> & { id: string; label: string; display: string; blank: string; pillClassName?: string }) {
   const [text, setText] = useState(display);
   const [changed, setChanged] = useState(String(props.value ?? props.defaultValue ?? "") !== blank);
   return (
-    <div className={cn(PILL, changed ? "border-brand-highlight/55 bg-brand-highlight/6" : "border-border bg-card")}>
+    <div className={cn(PILL, changed ? "border-brand-highlight/55 bg-brand-highlight/6" : "border-border bg-card", pillClassName)}>
       <label htmlFor={id} className="text-muted-foreground">{label}</label>
-      <span aria-hidden="true" className={cn("font-semibold", changed ? "text-brand-link" : "text-foreground")}>{text}</span>
-      <ChevronDown aria-hidden="true" className="size-3.5 stroke-2 text-muted-foreground" />
+      <span aria-hidden="true" className={cn("min-w-0 truncate font-semibold", changed ? "text-brand-link" : "text-foreground")}>{text}</span>
+      <ChevronDown aria-hidden="true" className="size-3.5 shrink-0 stroke-2 text-muted-foreground" />
       <select
         id={id}
         {...props}

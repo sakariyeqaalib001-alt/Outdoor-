@@ -1,3 +1,4 @@
+import { Empty } from "@/components/dashboard/parts";
 import { palette } from "@/lib/brand";
 import { t } from "@/lib/i18n";
 import type { RoleInfo } from "@/lib/kobo-model";
@@ -32,21 +33,21 @@ export function shares(info: RoleInfo, counts: Map<string, number>, byChoiceOrde
 export function ShareBars({ rows, label, href }: { rows: Share[]; label: string; href?: (value: string) => string }) {
   const total = rows.reduce((s, r) => s + r.n, 0);
   const max = Math.max(1, ...rows.map((r) => r.n));
-  if (total === 0) return <p className="py-6 text-center text-sm text-muted-foreground">{t("surveys.noAnswersYet")}</p>;
+  if (total === 0) return <Empty text={t("surveys.noAnswersYet")} />;
   return (
-    <ul className="grid gap-2" aria-label={label}>
+    <ul className="grid gap-2.5" aria-label={label}>
       {rows.map((r) => (
-        <li key={r.value} className="grid grid-cols-[minmax(0,10rem)_1fr_auto] items-center gap-3 text-sm">
+        <li key={r.value} className="grid grid-cols-[minmax(0,10rem)_1fr_auto] items-center gap-3 text-[13.5px]">
           {href && r.n > 0 ? (
-            <a href={href(r.value)} className="truncate font-semibold text-foreground underline-offset-4 hover:underline" title={r.label}>{r.label}</a>
+            <a href={href(r.value)} className="truncate font-semibold text-brand-link underline-offset-4 hover:underline" title={r.label}>{r.label}</a>
           ) : (
-            <span className="truncate font-semibold" title={r.label}>{r.label}</span>
+            <span className="truncate font-semibold text-foreground" title={r.label}>{r.label}</span>
           )}
-          <span className="h-2.5 rounded-full bg-muted" aria-hidden="true">
-            <span className="block h-2.5 rounded-full" style={{ width: `${(r.n / max) * 100}%`, backgroundColor: palette.green700 }} />
+          <span className="h-2 overflow-hidden rounded-[3px] bg-muted" aria-hidden="true">
+            <span className="block h-2 rounded-[3px]" style={{ width: `${(r.n / max) * 100}%`, backgroundColor: palette.green700 }} />
           </span>
-          <span className="w-20 text-right tabular-nums">
-            {n(r.n)} <span className="text-muted-foreground">· {pct(r.n, total)}</span>
+          <span className="w-24 text-right font-semibold text-foreground tabular-nums">
+            {n(r.n)} <span className="font-normal text-muted-foreground">· {pct(r.n, total)}</span>
           </span>
         </li>
       ))}

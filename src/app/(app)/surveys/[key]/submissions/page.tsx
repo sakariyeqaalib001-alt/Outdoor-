@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { X } from "lucide-react";
 import { AccessDenied } from "@/components/access-denied";
-import { Section } from "@/components/dashboard/parts";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ListSkeleton } from "@/components/page-skeleton";
+import { Panel } from "@/components/panel";
 import { businessToday } from "@/lib/dates";
 import { t } from "@/lib/i18n";
 import { isSurveyProject } from "@/lib/kobo";
@@ -50,37 +49,35 @@ async function Submissions({ params, searchParams }: { params: Params; searchPar
   const path = `${base}/submissions`;
   const filtered = Boolean(q.search || q.quality || q.includeDeleted || q.includeTest || q.period !== "all" || Object.keys(q.roles).length);
   return (
-    <div className="grid gap-4">
+    <div className="flex flex-col gap-4 md:gap-[18px] xl:gap-5">
       <SurveyNav project={key} full={can(access, "surveys.read")} />
       <SurveyFilters path={path} period={q.period} search={q.search} selects={filterSelects(model, q)} toggles={{ test: q.includeTest, deleted: q.includeDeleted }}
         hidden={q.quality ? { quality: q.quality } : {}} reset={filtered} />
       {q.quality ? (
-        <p className="flex items-center gap-2 text-sm">
-          <span className="font-semibold">{t(`surveys.quality.filter.${q.quality}`)}</span>
-          <Link href={`${path}${queryString({ ...q, quality: null, page: 1 })}`} className="inline-flex items-center gap-1 text-muted-foreground underline-offset-4 hover:underline">
-            <X aria-hidden="true" className="size-3.5" />{t("surveys.filter.clear")}
+        <p className="flex w-fit max-w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-brand-highlight/55 bg-brand-highlight/6 px-3 py-1.5 text-[13.5px]">
+          <span className="font-semibold text-brand-link">{t(`surveys.quality.filter.${q.quality}`)}</span>
+          <Link href={`${path}${queryString({ ...q, quality: null, page: 1 })}`} className="inline-flex items-center gap-1 font-semibold text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+            <X aria-hidden="true" className="size-3.5 stroke-2" />{t("surveys.filter.clear")}
           </Link>
         </p>
       ) : null}
-      <Section
-        title={t("surveys.list.title")}
+      <Panel
+        title={t("surveys.list.panelTitle")}
         description={t("surveys.list.count", { n: n(total) })}
         action={<ExportButtons project={key} kind="submissions" q={q} canExport={can(access, "surveys.export")} />}
       >
         <SubmissionTable model={model} rows={rows} base={base}
           verify={{ project: key, rows: verifyRows, branches, canEdit: can(access, "surveys.verify") }} />
         <Pager path={path} q={q} total={total} />
-      </Section>
+      </Panel>
     </div>
   );
 }
 
 export default function SurveySubmissionsPage({ params, searchParams }: { params: Params; searchParams: Search }) {
   return (
-    <SurveysShell>
-      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-        <Submissions params={params} searchParams={searchParams} />
-      </Suspense>
+    <SurveysShell fallback={<ListSkeleton pills={4} tiles={0} />}>
+      <Submissions params={params} searchParams={searchParams} />
     </SurveysShell>
   );
 }

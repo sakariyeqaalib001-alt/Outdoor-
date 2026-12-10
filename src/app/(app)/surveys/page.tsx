@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
-import { CalendarDays, CalendarRange, ClipboardList, Sun } from "lucide-react";
+import { CalendarDays, CalendarRange, ClipboardList, Info, Sun } from "lucide-react";
 import { AccessDenied } from "@/components/access-denied";
 import { BarsChart, TrendChart } from "@/components/dashboard/charts";
-import { KpiCard, Section } from "@/components/dashboard/parts";
-import { Skeleton } from "@/components/ui/skeleton";
+import { OverviewKpi } from "@/components/dashboard/overview";
+import { InfoStrip } from "@/components/info-strip";
+import { ListSkeleton } from "@/components/page-skeleton";
+import { Panel } from "@/components/panel";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cityColors } from "@/lib/brand";
 import { businessToday, formatDateOnly } from "@/lib/dates";
@@ -104,86 +105,82 @@ async function Overview({ searchParams }: { searchParams: Search }) {
   const compare = [{ label: t(`surveys.periods.${period}`), ...Object.fromEntries(SURVEY_PROJECT_KEYS.map((k) => [k, totals.find((x) => x.project_key === k)?.total ?? 0])) }];
 
   return (
-    <div className="grid gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <p className="max-w-2xl text-sm text-muted-foreground">{t("surveys.overview.intro")}</p>
+    <div className="flex flex-col gap-4 md:gap-[18px] xl:gap-5">
+      <div className="flex flex-col gap-3">
         <SurveyFilters path="/surveys" period={period} grain={grain} />
+        <p className="max-w-3xl text-[13.5px] text-muted-foreground">{t("surveys.overview.intro")}</p>
       </div>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <KpiCard icon={ClipboardList} basis={null} label={t("surveys.overview.allSubmissions")} value={n(all.total)} note={t(`surveys.periods.${period}`)} />
-        <KpiCard icon={Sun} basis={null} label={t("surveys.dash.today")} value={n(all.today)} />
-        <KpiCard icon={CalendarDays} basis={null} label={t("surveys.dash.week")} value={n(all.week)} />
-        <KpiCard icon={CalendarRange} basis={null} label={t("surveys.dash.month")} value={n(all.month)} />
+      <div className="grid grid-cols-2 gap-3 md:gap-3.5 xl:grid-cols-4 xl:gap-4">
+        <OverviewKpi icon={ClipboardList} zero={all.total === 0} label={t("surveys.overview.allSubmissions")} value={n(all.total)} note={t(`surveys.periods.${period}`)} wrapLabel />
+        <OverviewKpi icon={Sun} zero={all.today === 0} label={t("surveys.dash.today")} value={n(all.today)} />
+        <OverviewKpi icon={CalendarDays} zero={all.week === 0} label={t("surveys.dash.week")} value={n(all.week)} />
+        <OverviewKpi icon={CalendarRange} zero={all.month === 0} label={t("surveys.dash.month")} value={n(all.month)} />
       </div>
 
       <SurveyKpiSections kpis={combineKpis(lines.map((l) => l.kpis))} surveys={lines.length} />
 
-      <Section title={t("surveys.overview.compare")}description={t("surveys.overview.compareBody")}>
-        <div className="-mx-4 -mb-4 overflow-x-auto border-t">
-          <Table className="min-w-[1100px]">
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("surveys.overview.survey")}</TableHead>
-                <TableHead className="text-right">{t(`surveys.periods.${period}`)}</TableHead>
-                <TableHead className="text-right">{t("surveys.dash.today")}</TableHead>
-                <TableHead className="text-right">{t("surveys.dash.week")}</TableHead>
-                <TableHead className="text-right">{t("surveys.dash.month")}</TableHead>
-                <TableHead className="text-right">{t("surveys.dash.withInternet")}</TableHead>
-                <TableHead className="text-right">{t("surveys.overview.sogasho")}</TableHead>
-                <TableHead>{t("surveys.overview.leads")}</TableHead>
-                <TableHead className="text-right">{t("surveys.overview.activeExpire")}</TableHead>
-                <TableHead className="text-right">{t("surveys.overview.warnings")}</TableHead>
-                <TableHead>{t("surveys.overview.sync")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {lines.map((l) => {
-                const card = cards.find((c) => c.key === l.key)!;
-                return (
-                  <TableRow key={l.key}>
-                    <TableCell className="font-semibold"><Link href={`/surveys/${l.key}`} className="underline-offset-4 hover:underline">{name(l.key)}</Link></TableCell>
-                    <TableCell className="text-right tabular-nums">{n(l.totals.total)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{n(l.totals.today)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{n(l.totals.week)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{n(l.totals.month)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{l.internet}</TableCell>
-                    <TableCell className="text-right tabular-nums">{l.sogasho}</TableCell>
-                    <TableCell className="tabular-nums">{l.leads}</TableCell>
-                    <TableCell className="text-right tabular-nums">{l.activeExpire}</TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {l.warnings ? <Link href={`/surveys/${l.key}#quality`} className="font-semibold underline-offset-4 hover:underline">{n(l.warnings)}</Link> : "0"}
-                    </TableCell>
-                    <TableCell>
-                      <SurveyStatus state={cardState(card, configured)} />
-                      <span className="block text-xs text-muted-foreground">{when(card.last_success_at)}</span>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </div>
-      </Section>
+      <Panel title={t("surveys.overview.compare")} description={t("surveys.overview.compareBody")}>
+        <Table className="min-w-[1040px]">
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t("surveys.overview.survey")}</TableHead>
+              <TableHead className="text-right">{t(`surveys.periods.${period}`)}</TableHead>
+              <TableHead className="text-right">{t("surveys.dash.today")}</TableHead>
+              <TableHead className="text-right">{t("surveys.dash.week")}</TableHead>
+              <TableHead className="text-right">{t("surveys.dash.month")}</TableHead>
+              <TableHead className="text-right">{t("surveys.dash.withInternet")}</TableHead>
+              <TableHead className="text-right">{t("surveys.overview.sogasho")}</TableHead>
+              <TableHead>{t("surveys.overview.leads")}</TableHead>
+              <TableHead className="text-right">{t("surveys.overview.activeExpire")}</TableHead>
+              <TableHead className="text-right">{t("surveys.overview.warnings")}</TableHead>
+              <TableHead>{t("surveys.overview.sync")}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {lines.map((l) => {
+              const card = cards.find((c) => c.key === l.key)!;
+              return (
+                <TableRow key={l.key}>
+                  <TableCell><Link href={`/surveys/${l.key}`} className="font-semibold text-brand-link underline-offset-4 hover:underline">{name(l.key)}</Link></TableCell>
+                  <TableCell className="text-right font-semibold tabular-nums">{n(l.totals.total)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{n(l.totals.today)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{n(l.totals.week)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{n(l.totals.month)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{l.internet}</TableCell>
+                  <TableCell className="text-right tabular-nums">{l.sogasho}</TableCell>
+                  <TableCell className="min-w-28 whitespace-normal tabular-nums">{l.leads}</TableCell>
+                  <TableCell className="text-right tabular-nums">{l.activeExpire}</TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {l.warnings ? <Link href={`/surveys/${l.key}#quality`} className="font-semibold text-brand-link underline-offset-4 hover:underline">{n(l.warnings)}</Link> : "0"}
+                  </TableCell>
+                  <TableCell>
+                    <SurveyStatus state={cardState(card, configured)} />
+                    <span className="mt-0.5 block text-xs text-muted-foreground">{when(card.last_success_at)}</span>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </Panel>
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Section className="lg:col-span-2" title={t("surveys.overview.trend")} description={t(`surveys.grainNote.${grain}`)}>
+      <div className="grid gap-4 md:gap-[18px] lg:grid-cols-3 xl:gap-5">
+        <Panel className="lg:col-span-2" title={t("surveys.overview.trend")} description={t(`surveys.grainNote.${grain}`)}>
           <TrendChart data={trendData} series={series} label={t("surveys.overview.trend")} />
-        </Section>
-        <Section title={t("surveys.overview.perSurvey")} description={t(`surveys.periods.${period}`)}>
+        </Panel>
+        <Panel title={t("surveys.overview.perSurvey")} description={t(`surveys.periods.${period}`)}>
           <BarsChart data={compare} series={series} label={t("surveys.overview.perSurvey")} />
-        </Section>
+        </Panel>
       </div>
-      <p className="text-xs text-muted-foreground">{t("surveys.overview.note")}</p>
+      <InfoStrip icon={Info}>{t("surveys.overview.note")}</InfoStrip>
     </div>
   );
 }
 
 export default function SurveysOverviewPage({ searchParams }: { searchParams: Search }) {
   return (
-    <SurveysShell tabs>
-      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-        <Overview searchParams={searchParams} />
-      </Suspense>
+    <SurveysShell tabs fallback={<ListSkeleton pills={2} tiles={4} />}>
+      <Overview searchParams={searchParams} />
     </SurveysShell>
   );
 }

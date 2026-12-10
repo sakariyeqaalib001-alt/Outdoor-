@@ -2117,14 +2117,14 @@
     "syncing": "Syncing…",
     "syncDone": "Sync finished: {inserted} new, {updated} edited.",
     "reloadAll": "Reload all",
-    "reloadTitle": "reload every submission",
+    "reloadTitle": "Reload Every Submission",
     "reloadText": "Every submission of {name} is read from Kobo again and compared with what is stored. Use it if something looks missing. Nothing is duplicated; it takes longer than Sync now.",
     "reloadConfirm": "Reload all",
     "close": "Close",
     "switchOn": "Switch on",
     "switchOff": "Switch off",
-    "switchOnTitle": "switch the sync on",
-    "switchOffTitle": "switch the sync off",
+    "switchOnTitle": "Switch the Sync On",
+    "switchOffTitle": "Switch the Sync Off",
     "switchOnText": "{name} will be synced again (every 5 minutes and with Sync now).",
     "switchOffText": "{name} will no longer be synced. Everything already stored stays.",
     "switchedOn": "Sync switched on.",
@@ -2158,7 +2158,7 @@
       "stopped": "Stopped"
     },
     "history": {
-      "title": "sync history",
+      "title": "Sync History",
       "body": "Syncs that brought something in, were started by a person, failed or recovered. Quiet automatic checks that found nothing new are not listed; the cards show the last check.",
       "bodyOne": "This survey's syncs that brought something in, were started by a person, failed or recovered.",
       "finished": "Finished",
@@ -2187,7 +2187,7 @@
       "STOPPED": "The sync stopped before it finished (the system was closed or restarted). The next check carries on.",
       "UNKNOWN": "Something went wrong."
     },
-    "recordErrorsTitle": "records with problems",
+    "recordErrorsTitle": "Records with Problems",
     "recordErrorsBody": "Submissions Kobo sent that could not be read completely. Each is noted once.",
     "recordError": {
       "noId": "A record without a Kobo id was skipped.",
@@ -2207,7 +2207,7 @@
     "yes": "Yes",
     "no": "No",
     "fields": {
-      "title": "form fields",
+      "title": "Form Fields",
       "body": "{n} questions in this form version, read from Kobo. Check them before the dashboards are designed (Phase 18b).",
       "noVersion": "The form has not been read from Kobo yet. Use Sync now.",
       "note": "Kind is a first guess from the question type and wording (location, enumerator, personal details…). You confirm the use of each field when the dashboards are set up.",
@@ -2305,24 +2305,24 @@
       "withInternet": "Have internet",
       "sogashoShare": "SOGASHO: {pct} of internet users",
       "leadsNote": "Open the leads list",
-      "emptyTitle": "no submissions yet",
+      "emptyTitle": "No Submissions Yet",
       "empty": "No submissions in this period. The charts appear as answers come in from Kobo.",
-      "trend": "submissions over time",
+      "trend": "Submissions Over Time",
       "answers": "answers",
-      "enumerators": "enumerators",
+      "enumerators": "Enumerators",
       "enumeratorsBody": "Submissions per enumerator (from the \"Submitted By\" question).",
       "enumerator": "Enumerator",
       "share": "Share"
     },
     "map": {
-      "title": "map",
+      "title": "Map",
       "body": "{n} submissions with a GPS point. Map © OpenStreetMap contributors; click a point to open the submission.",
       "none": "No GPS points recorded in this period.",
       "label": "Map with {n} survey points",
       "open": "Open submission"
     },
     "quality": {
-      "title": "data quality",
+      "title": "Data Quality",
       "body": "Things worth checking. Click one to see the submissions.",
       "none": "Nothing to check.",
       "left": "Not counted anywhere: {tests} marked as test, {deleted} deleted in Kobo.",
@@ -2351,6 +2351,7 @@
     },
     "list": {
       "title": "submissions",
+      "panelTitle": "Submissions",
       "count": "{n} found, newest first.",
       "submitted": "Submitted",
       "lead": "Lead",
@@ -2372,12 +2373,12 @@
     },
     "detail": {
       "back": "All submissions",
-      "title": "submission {id}",
+      "title": "Submission {id}",
       "meta": "Submitted {at} · form version {version} · first synced {synced}",
       "edited": "Edited in Kobo {n}× (last {at})",
       "testBy": "Marked as test by {by} on {at}.",
       "googleMaps": "Open in Google Maps",
-      "answers": "answers",
+      "answers": "Answers",
       "answersBody": "Every answer as given, with the form version it was made with. Phone numbers are shown with their leading 0.",
       "markTest": "Mark as test",
       "unmarkTest": "Not a test",
@@ -2385,7 +2386,7 @@
       "unmarkedTest": "Test mark removed: counted again."
     },
     "leads": {
-      "title": "leads",
+      "title": "Leads",
       "noneForSurvey": "This survey has no question that makes a lead.",
       "lists": {
         "offer": "Bundle offer leads",
@@ -2400,12 +2401,17 @@
       "tag": {
         "yes": "Yes",
         "thinking": "Thinking"
+      },
+      "panel": {
+        "offer": "Bundle Offer Leads",
+        "prospects": "Businesses Not with SOGASHO",
+        "unhappy": "Unhappy SOGASHO Businesses"
       }
     },
     "overview": {
       "intro": "The five surveys side by side. Each keeps its own respondents and questions; a figure a survey does not ask about shows —.",
       "allSubmissions": "Submissions, all surveys",
-      "compare": "surveys compared",
+      "compare": "Surveys Compared",
       "compareBody": "Click a survey for its dashboard. Leads: bundle offer Yes / Thinking, or businesses not with SOGASHO (SME).",
       "survey": "Survey",
       "sogasho": "SOGASHO share",
@@ -2413,19 +2419,19 @@
       "activeExpire": "Active / Expired",
       "warnings": "To check",
       "sync": "Sync",
-      "trend": "submissions over time",
-      "perSurvey": "submissions per survey",
+      "trend": "Submissions Over Time",
+      "perSurvey": "Submissions per Survey",
       "note": "Test entries and entries deleted in Kobo are not counted. Times are East Africa Time.",
       "leadsYesThink": "{yes} yes · {think} thinking",
       "leadsYes": "{yes} yes",
       "leadsProspects": "{n} not with SOGASHO"
     },
     "kpi": {
-      "market": "isp market share",
+      "market": "ISP Market Share",
       "marketBody": "{base} of {submissions} submissions named a provider or said they use mobile data; the shares below are of those {base}.",
-      "status": "sogasho customer status",
+      "status": "SOGASHO Customer Status",
       "statusBody": "SOGASHO customers only, from the Status question.",
-      "service": "sogasho service",
+      "service": "SOGASHO Service",
       "serviceBody": "SOGASHO customers only, from the service question. One answer each, so a customer is never counted twice.",
       "isp": {
         "sogasho": "SOGASHO",

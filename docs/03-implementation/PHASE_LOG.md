@@ -1514,3 +1514,43 @@ Under each value: who changed it last and when; every change also goes to the ac
 
 **Next prompt (not executed):**
 > Proceed with Redesign R9 only: KoboToolbox Surveys in the Sales Overview style.
+
+## Redesign R9 — KoboToolbox Surveys — 10 Dec 2026
+
+**Status:** ⏳ **Awaiting owner acceptance.** User interface only; functions, logic, database, APIs and the KoboToolbox sync unchanged. See T-47.
+
+- **Overview and Integration:**
+  - The page frame matches the other restyled pages; the Overview / Integration tabs show at once.
+  - Overview: filter pills (Period, Show by), four figure tiles, then "ISP Market Share", "SOGASHO Customer Status" and "SOGASHO Service" as titled boxes of small tiles.
+    - "Surveys Compared" table, "Submissions Over Time" and "Submissions per Survey" charts in titled boxes, and the counting note as a white strip.
+  - Integration: one titled box per survey with its status badge, the sync lines and the buttons; "Sync History" box.
+    - The Reload all and Switch on / off pop-ups have Title Case titles.
+- **One survey:**
+  - "← Overview" link, the five surveys as a white switcher strip, the status badge and the survey tabs.
+  - Dashboard: survey name and last-sync line, filter pills, figure tiles (Submissions and the leads tile open their lists), the three KPI boxes, "Submissions Over Time", one box per question, "Enumerators", "Map" and "Data Quality" (each warning is a row with an icon).
+  - Submissions and Leads: all filters as pills (each answer filter, Search, "Include test entries", "Include deleted in Kobo", "Clear filters"); the "Showing: …" quality filter is a tinted chip with "Show all".
+    - The list sits in a "Submissions" box (Leads: the list's own title) with the count and the Excel / CSV buttons; "nothing here" card when empty.
+    - Leads: the lead lists as a switcher strip and the list's explanation as a white strip.
+    - The CRM verification cells are unchanged.
+  - One submission: back link, header card with the badges, Open in Google Maps and Mark as test, then the "Answers" box.
+  - Fields and history: survey name and line, "Form Fields" box with the form-version pill, the kind counts as chips, the field table, then "Sync History" and "Records with Problems".
+- **Display fixes:** long answers (e.g. a zone name), field names, answer choices and sync problems now wrap inside their column. Before, some ran over the next column or made the table scroll sideways.
+- **Changed (display only):**
+  - `src/app/(app)/surveys/`: `page.tsx`, `integration/page.tsx`, `[key]/page.tsx`, `[key]/submissions/page.tsx`, `[key]/submissions/[id]/page.tsx`, `[key]/leads/page.tsx`, `[key]/fields/page.tsx`, `[key]/fields/version-picker.tsx`, `parts.tsx`, `survey-filters.tsx`, `survey-kpis.tsx`, `survey-list.tsx`, `survey-parts.tsx`, `surveys-ui.tsx`.
+  - `src/components/dashboard/overview.tsx` (a tile's note can have two lines), `src/components/pill-select.tsx` (optional `pillClassName`; a long value shortens with "…").
+  - `messages/en.json` (Title Case survey titles; page-only `surveys.list.panelTitle` and `surveys.leads.panel`), `DECISIONS.md` (T-47).
+- **Not changed:**
+  - `src/server`, `src/app/api`, `src/lib`, `supabase`, `tests`, `verify-cells.tsx`.
+  - The KoboToolbox sync, stored submissions, queries, actions, permissions, figures, filters' addresses, and the download contents and headings.
+  - No SQL to paste.
+
+**Commands run (10 Dec 2026, local)**
+| Command | Result |
+|---|---|
+| `npm run lint`, `npm run typecheck` | clean |
+| `npm run check` | **43 files / 678 tests passed**, build OK (run again after the column fixes: same result) |
+| `npm run training:build` + `training:start` | training site rebuilt and running on port 3001 |
+| Browser (training site, staff account) | Checked at 1440 px:<ul><li>Overview: 6 submissions, the three KPI boxes, Surveys Compared (no side-scroll), both charts.</li><li>Integration: 5 survey boxes and Sync History (no side-scroll). The Reload all pop-up opened ("Reload Every Submission") and was closed with Close.</li><li>Hargeisa dashboard: 6 tiles, KPI boxes, 12 question boxes, Enumerators, Map, Data Quality with 3 warnings.</li><li>A Data Quality link opened Submissions with the "Showing: …" chip. Choosing a Customer type reloaded with the same address as before; "Clear filters" reset every pill.</li><li>One submission: header card and Answers. Mark as test was not pressed.</li><li>Hargeisa SME Leads: two lead lists, the zone now wraps.</li><li>Fields and history: version pill, chips, field table and Sync History (no side-scroll).</li><li>Phone 375: Overview, Integration, Dashboard, Submissions, one submission, Leads and Fields. The page never scrolls sideways.</li></ul>Nothing was saved, synced or downloaded. |
+
+**Next prompt (not executed):**
+> Proceed with Redesign R10 only: Payroll and Leave in the Sales Overview style.

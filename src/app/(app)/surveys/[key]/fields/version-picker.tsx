@@ -1,20 +1,17 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
+import { PillSelect } from "@/components/pill-select";
 import { t } from "@/lib/i18n";
 
-/** Choose which form version's field list to show. */
+/** Choose which form version's field list to show — a filter pill (redesign R9); same address as before (?v=). */
 export function VersionPicker({ value, options }: { value: string; options: { value: string; label: string }[] }) {
   const router = useRouter();
   const path = usePathname();
   return (
-    <div className="w-full space-y-1.5 sm:w-72">
-      <Label htmlFor="form-version">{t("surveys.fields.version")}</Label>
-      <NativeSelect id="form-version" value={value} onChange={(e) => router.push(`${path}?v=${encodeURIComponent(e.target.value)}`)}>
-        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-      </NativeSelect>
-    </div>
+    <PillSelect key={value} id="form-version" pillClassName="max-w-full shrink" label={t("surveys.fields.version")} display={options.find((o) => o.value === value)?.label ?? ""}
+      blank={options[0]?.value ?? ""} value={value} onChange={(e) => router.push(`${path}?v=${encodeURIComponent(e.target.value)}`)}>
+      {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+    </PillSelect>
   );
 }

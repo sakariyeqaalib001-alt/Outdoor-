@@ -52,7 +52,7 @@ export function ReloadAll({ project, name, disabled }: { project: string; name: 
         <Dialog open onOpenChange={(o) => !o && !pending && setOpen(false)}>
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
-              <DialogTitle className="brand-title text-lg">{t("surveys.reloadTitle")}</DialogTitle>
+              <DialogTitle className="normal-case">{t("surveys.reloadTitle")}</DialogTitle>
               <DialogDescription>{t("surveys.reloadText", { name })}</DialogDescription>
             </DialogHeader>
             {result ? <FormMessage error={result.error} notice={result.message} /> : null}
@@ -86,7 +86,7 @@ export function EnableToggle({ project, name, enabled }: { project: string; name
         <Dialog open onOpenChange={(o) => !o && setOpen(false)}>
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
-              <DialogTitle className="brand-title text-lg">{enabled ? t("surveys.switchOffTitle") : t("surveys.switchOnTitle")}</DialogTitle>
+              <DialogTitle className="normal-case">{enabled ? t("surveys.switchOffTitle") : t("surveys.switchOnTitle")}</DialogTitle>
               <DialogDescription>{enabled ? t("surveys.switchOffText", { name }) : t("surveys.switchOnText", { name })}</DialogDescription>
             </DialogHeader>
             {result?.error ? <FormMessage error={result.error} /> : null}
@@ -121,7 +121,7 @@ export function MarkTest({ project, id, test }: { project: string; id: string; t
   const [pending, start] = useTransition();
   return (
     <div className="grid gap-2">
-      <Button variant="outline" disabled={pending}
+      <Button variant="outline" className="h-11 md:h-9" disabled={pending}
         onClick={() => start(async () => { const r = await markSurveyTest(project, id, !test); setResult(r); router.refresh(); })}>
         <FlaskConical aria-hidden="true" />
         {test ? t("surveys.detail.unmarkTest") : t("surveys.detail.markTest")}

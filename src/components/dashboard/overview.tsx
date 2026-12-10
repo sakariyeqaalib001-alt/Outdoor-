@@ -37,7 +37,7 @@ export function OverviewKpi({
   label: string;
   value: string;
   zero: boolean;
-  note?: string;
+  note?: React.ReactNode;
   href?: string;
   /** Shown at the right of the label, e.g. the Submitted tag. */
   tag?: React.ReactNode;
