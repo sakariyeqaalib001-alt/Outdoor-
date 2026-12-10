@@ -1469,3 +1469,48 @@ Under each value: who changed it last and when; every change also goes to the ac
 
 **Next prompt (not executed):**
 > Proceed with Redesign R8 only: Audit and Reports in the Sales Overview style.
+
+## Redesign R8 — Audit and Reports — 10 Dec 2026
+
+**Status:** ⏳ **Awaiting owner acceptance.** User interface only; functions, logic, database and APIs unchanged. See T-46.
+
+- **Audit — Cases, Events, Rules:**
+  - The page frame matches the other restyled pages; the tabs show at once.
+  - Cases: the status filter is a pill (Open + under review, each status, All) with "Clear filters".
+    - The alert-email line is a white strip.
+    - The cases table sits in a "Cases" box with a count.
+    - The New Case window has a Title Case title.
+  - Events: the rule filter is a pill; the event cards sit in an "Events" box with a count.
+  - Rules: one titled box per rule, with its on/off badge in the header and its settings below. "Switched on" is a choice box. Two columns on wide screens.
+- **Audit case page:**
+  - Back link and a header card: case number, title, rule and status.
+  - "Case Details" and "Actions" side by side on wide screens.
+  - Then "Who and What", "Linked Sales" (with a count), "Events" and "History".
+- **Reports:**
+  - Report list: one white card per report, with an icon, a description, a download note and "Open →".
+  - One report:
+    - A header card with the name, description, downloads and the "Made at" line.
+    - The filters as pills: Period, Month and Year with All months, City, Branch, Product, Plan, Agent, Status, Rule, Group by, and Reset.
+    - "Totals" and "The Sales and Records Behind the Totals" boxes with a row count, and the "nothing here" card when empty.
+  - A refused period now shows its message inside the page, with the filters still there to fix it. Before, the whole page was replaced and you had to go back.
+  - Downloaded file headings are unchanged.
+- **Changed (display only):**
+  - `src/app/(app)/audit/`: `page.tsx`, `events/page.tsx`, `rules/page.tsx`, `rules/rules-editor.tsx`, `cases/[id]/page.tsx`, `audit-ui.tsx`, `case-forms.tsx`, new `audit-shell.tsx` and `audit-filters.tsx`.
+  - `src/app/(app)/reports/`: `page.tsx`, `[report]/page.tsx`, `report-filters.tsx`, `report-table.tsx`.
+  - `src/components/month-year-pills.tsx`: the pills can grey out future months for reports, as the boxes already did.
+  - `messages/en.json`, `DECISIONS.md` (T-46).
+- **Not changed:**
+  - `src/server`, `src/app/api`, `supabase`, `tests`.
+  - Queries, actions, permissions, audit rules, report numbers, and the download contents and headings.
+  - No SQL to paste.
+
+**Commands run (10 Dec 2026, local)**
+| Command | Result |
+|---|---|
+| `npm run lint`, `npm run typecheck` | clean |
+| `npm run check` | **43 files / 678 tests passed**, build OK |
+| `npm run training:build` + `training:start` | training site rebuilt and running on port 3001 |
+| Browser (training site, staff account) | Checked at 1440 px:<ul><li>Audit Cases with All: 2 cases, the email strip, and the pill with Clear filters. The New Case window opened ("Open an Audit Case") and was closed.</li><li>Case #2: header card, Case Details / Actions side by side, Who and What, Events, History. Nothing pressed.</li><li>Events: 1 event, rule pill with 13 choices.</li><li>Rules: 12 rule boxes in two columns, with the Switched on choice box.</li><li>Reports list: 10 cards.</li><li>Sales performance for October 2026: pills, Totals (3 units, $75.00) and 3 rows, downloads in the header.</li><li>A custom period with start after end shows the message with the filters still there and no downloads.</li><li>Phone 375: the report and Case #2. The page never scrolls sideways.</li></ul>Nothing was saved or downloaded. |
+
+**Next prompt (not executed):**
+> Proceed with Redesign R9 only: KoboToolbox Surveys in the Sales Overview style.

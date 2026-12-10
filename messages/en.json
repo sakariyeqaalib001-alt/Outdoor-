@@ -1071,12 +1071,12 @@
     "noCase": "No case (recorded for review only)",
     "matchedCustomer": "Matching customer: {name}",
     "openSale": "Open the sale",
-    "linkedTitle": "who and what",
+    "linkedTitle": "Who and What",
     "agents": "Agents",
     "customers": "Customers",
-    "salesTitle": "linked sales",
-    "eventsTitle": "events",
-    "historyTitle": "history",
+    "salesTitle": "Linked Sales",
+    "eventsTitle": "Events",
+    "historyTitle": "History",
     "onHold": "On hold",
     "ineligible": "Ineligible",
     "unassigned": "Not assigned",
@@ -1088,7 +1088,7 @@
     "readOnly": "Only Super Admin or the Auditor assigned to this case can change it.",
     "back": "Back to audit",
     "newCase": "New case",
-    "newCaseTitle": "open an audit case",
+    "newCaseTitle": "Open an Audit Case",
     "caseTitle": "Title",
     "openCase": "Open case",
     "openCaseForSale": "Open audit case",
@@ -1232,7 +1232,17 @@
       "threshold": "Check the numbers — they are outside the allowed range.",
       "notFound": "Case not found.",
       "forbidden": "You don't have access to this action."
-    }
+    },
+    "clearFilters": "Clear filters",
+    "detailsTitle": "Case Details",
+    "actionsTitle": "Actions",
+    "salesOne": "1 sale",
+    "salesCount": "{n} sales",
+    "eventsOne": "1 event",
+    "eventsListCount": "{n} events",
+    "casesTitle": "Cases",
+    "casesOne": "1 case",
+    "casesCount": "{n} cases"
   },
   "readiness": {
     "title": "pilot readiness",
@@ -1778,7 +1788,18 @@
     "pageOf": "Page {n} of {total}",
     "attached": "Attached",
     "missing": "Missing",
-    "none": "None"
+    "none": "None",
+    "open": "Open",
+    "resultsTitle": "Results",
+    "rowsCount": "{n} rows",
+    "rowsOne": "1 row",
+    "summaryBox": {
+      "sales": "Totals",
+      "free_month": "Totals",
+      "refunds": "By Status",
+      "leave": "Approved Leave by Type"
+    },
+    "rowsBox": "The Sales and Records Behind the Totals"
   },
   "payroll": {
     "title": "Payroll",

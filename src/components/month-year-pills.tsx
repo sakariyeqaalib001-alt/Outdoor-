@@ -28,28 +28,35 @@ function useMonthYear(value: string, max?: string) {
 /**
  * Month and Year as two separate filter pills (owner request, 10 Dec 2026; years 2026–2036). They still send one
  * value through a hidden field (default name "month"), so the page address keeps its shape. With allLabel the
- * Month pill offers "All months" first, which means every month of the chosen year (sent as "YYYY"). Give the
- * component key={value} so it resets when the page's value changes.
+ * Month pill offers "All months" first, which means every month of the chosen year (sent as "YYYY", or January of
+ * the year when allAs is "january" — a report's Year anchor). onPick gets the new month part ("all", "01"…"12"), or
+ * nothing when the year changed. With max ("YYYY-MM"), later months and years stay listed but cannot be picked.
+ * Give the component key={value} so it resets when the page's value changes.
  */
 export function MonthYearPills({
   value,
   current,
   monthLabel,
   allLabel,
+  allAs = "year",
   name = "month",
+  max,
   onPick,
 }: {
   value: string;
   current: string;
   monthLabel: string;
   allLabel?: string;
+  allAs?: "year" | "january";
   name?: string;
-  onPick: () => void;
+  max?: string;
+  onPick: (month?: string) => void;
 }) {
-  const s = useMonthYear(value);
+  const s = useMonthYear(value, max);
+  const sent = s.month === "all" && allAs === "january" ? `${s.year}-01` : s.sent;
   return (
     <>
-      <input type="hidden" name={name} value={s.sent} />
+      <input type="hidden" name={name} value={sent} />
       <PillSelect
         id="month"
         label={monthLabel}
@@ -58,12 +65,12 @@ export function MonthYearPills({
         value={s.month}
         onChange={(e) => {
           s.setMonth(e.target.value);
-          onPick();
+          onPick(e.target.value);
         }}
       >
         {allLabel ? <option value="all">{allLabel}</option> : null}
         {MONTH_NAMES.map((m) => (
-          <option key={m.value} value={m.value}>{m.name}</option>
+          <option key={m.value} value={m.value} disabled={Boolean(max && `${s.year}-${m.value}` > max)}>{m.name}</option>
         ))}
       </PillSelect>
       <PillSelect
@@ -78,7 +85,7 @@ export function MonthYearPills({
         }}
       >
         {pickerYears(current).map((y) => (
-          <option key={y} value={y}>{y}</option>
+          <option key={y} value={y} disabled={Boolean(max && y > max.slice(0, 4))}>{y}</option>
         ))}
       </PillSelect>
     </>

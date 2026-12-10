@@ -23,7 +23,7 @@ function NoteField({ id, value, onChange, label }: { id: string; value: string; 
         onChange={(e) => onChange(e.target.value)}
         maxLength={1000}
         rows={3}
-        className="min-h-20 rounded-md border border-input bg-white px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        className="min-h-20 w-full rounded-lg border border-input bg-white px-3 py-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/20 md:text-sm"
       />
     </div>
   );
@@ -51,11 +51,11 @@ export function NewCaseButton({ saleId = null, label }: { saleId?: string | null
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
-          <DialogHeader><DialogTitle>{t("audit.newCaseTitle")}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle className="normal-case">{t("audit.newCaseTitle")}</DialogTitle></DialogHeader>
           <div className="grid gap-4">
             <div className="grid gap-2">
               <Label htmlFor="case-title">{t("audit.caseTitle")}</Label>
-              <Input id="case-title" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} />
+              <Input id="case-title" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} className="h-11 md:h-9" />
             </div>
             <NoteField id="case-note" label={t("audit.note")} value={note} onChange={setNote} />
             {result?.error ? <FormMessage error={result.error} /> : null}
@@ -70,14 +70,16 @@ export function NewCaseButton({ saleId = null, label }: { saleId?: string | null
   );
 }
 
-/** Email queue status + "Send now" (Super Admin). */
+/** Email queue status + "Send now" (Super Admin), as a white strip with an icon tile (redesign R8). */
 export function EmailBox({ summary }: { summary: { pending: number; failed: number; sent: number } }) {
   const [result, setResult] = useState<ActionResult>();
   const [pending, start] = useTransition();
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-white p-3 text-sm">
-      <span className="flex items-center gap-2">
-        <Mail aria-hidden="true" className="size-4 text-muted-foreground" />
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-border bg-card px-4 py-3 text-[13.5px] text-muted-foreground">
+      <span className="flex items-center gap-2.5">
+        <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <Mail className="size-4 stroke-[1.9]" />
+        </span>
         {t("audit.email.summary", { pending: String(summary.pending), failed: String(summary.failed), sent: String(summary.sent) })}
       </span>
       <div className="flex flex-wrap items-center gap-3">
