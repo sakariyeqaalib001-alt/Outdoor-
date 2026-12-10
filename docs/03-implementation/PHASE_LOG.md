@@ -1708,3 +1708,40 @@ Under each value: who changed it last and when; every change also goes to the ac
 
 **Next prompt (not executed):**
 > Proceed with Phase 19 only: performance and recognition.
+
+> Proceed with Phase 19 only: performance and recognition.
+
+## Phase 19 — Performance and recognition — 10 Dec 2026
+
+**Status:** ⏳ **Awaiting owner acceptance.** The owner pasted the SQL on both sites (10 Dec 2026). Owner decisions before building: D-56 (keep today's permissions) and D-57 (Sales Agents only). Technical choices: T-53.
+
+- **Agent performance page** (`/performance`, the menu item is now open):
+  - Month and Year (with All months) and City filters; a line explaining how ranking works; a strip saying whether the month is **Final** (frozen with payroll) or **Provisional** (this month so far).
+  - Tiles: Best Agent (Your Place for agents), Agents Ranked, Top Product, Top Branch.
+  - **Leaderboard**: place, agent (team · city), eligible units, revenue, band, title (Best Agent / Hall of Fame / Champion; "provisional" before the month is final).
+  - **Recognition History**: the Best Agent of each of the last 12 finalized months with title and months in a row. All months shows the year's titles and tops.
+- **Ranking and titles** (FR-PERF-01…04, D-19): Sales Agents only (D-57); eligible units, then revenue, then the earlier approval of the last counted unit; agents with a Confirmed Issue case that month left out; titles frozen when payroll is finalized.
+- **Access** (D-56): agents see only themselves, Team Leaders their team, Auditor and Super Admin everyone — enforced in the database. **Fixed:** the frozen ranking table could be read in full by anyone with the performance permission; it now follows the scope.
+- **Payroll finalize** now freezes the ranking through `app.freeze_rankings` (with the full tie-break, the exclusions and the title); nothing else in payroll changed.
+- **Changed:**
+  - Database: `supabase/migrations/20261219090000_performance.sql` (+ `supabase/sql-editor/20261219090000_performance.sql`, `supabase/fresh-project/all_changes_in_order.sql`).
+  - App: new `src/app/(app)/performance/page.tsx`, `performance-filters.tsx`, `src/server/performance/queries.ts`; `src/lib/navigation.ts` (`COMPLETED_PHASE = 19`); `messages/en.json`.
+  - Tests: new `tests/db/performance.test.ts` (10).
+  - Docs: new `docs/06-operations/performance.md`; `docs/04-quality/traceability-matrix.md`; `DECISIONS.md` (D-56, D-57, T-53).
+
+**Commands run (10 Dec 2026, local)**
+| Command | Result |
+|---|---|
+| `npx vitest run tests/db/performance.test.ts tests/db/payroll.test.ts` | 10 + 25 passed (payroll finalize still passes with the new freeze) |
+| `npm run db:sql-editor` | paste file written: `supabase/sql-editor/20261219090000_performance.sql` |
+| `npm run check` | **46 files / 702 tests passed**, build OK |
+| `npm run training:build` + `training:start` | training site rebuilt and running on port 3001 |
+| Browser (training site, before the SQL paste) | The menu shows **Agent performance** (no longer greyed out); other pages open normally. The page itself needs the SQL paste. |
+| Browser (training site, after the owner's paste, Super Admin) | Checked at 1440 px:<ul><li>December 2026: no eligible sales yet — empty cards, no error.</li><li>October 2026 (payroll not finalized): "Provisional" strip; farhan adan #1 with 2 eligible units and "Best Agent · provisional"; Andi Cige (Team Leader and agent) left out (D-57); Top Product FTTA, Top Branch Adna.</li><li>City = Berbera reloaded with `?month=2026-10&city=…` and showed no ranked agent.</li><li>All months 2026: "Titles in 2026" (no finalized month yet) and the year's top product and branch.</li><li>Phone 375: the page never scrolls sideways.</li></ul>After the first look: "1 eligible unit" (singular) and a clearer provisional note for past months not yet finalized; `npm run check` again — 46 files / 702 tests, build OK; training rebuilt. Not checked in the browser: an agent's and a Team Leader's own view (needs their sign-in; covered by the scope tests) and a finalized month (no month finalized on the training site; covered by the freeze tests). |
+
+**UAT evidence (tests/db/performance.test.ts):** UAT-39 streak fixture — #1 for 1, 2, 3, 4, 5 months then not #1 gives Best Agent, Best Agent, Hall of Fame, Champion, Champion, reset; UAT-27 — ties decided by revenue then the earlier last approval, Team Leader and Confirmed-Issue agent left out, scope (agent / Team Leader / Super Admin), refusals (no permission, anon, future month), provisional current month.
+
+**Owner steps:** paste `supabase/sql-editor/20261219090000_performance.sql` into the SQL Editor of **Outdoor** and of **Outdoor Training**; then the page can be checked in the browser.
+
+**Next prompt (not executed):**
+> Proceed with Phase 20 only: QA, security review, UAT and production cutover.

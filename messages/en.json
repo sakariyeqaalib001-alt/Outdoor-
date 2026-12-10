@@ -2601,5 +2601,52 @@
   "picker": {
     "year": "Year",
     "allMonths": "All months"
+  },
+  "performance": {
+    "title": "Agent Performance",
+    "month": "Month",
+    "city": "City",
+    "allCities": "All cities",
+    "clearFilters": "Clear filters",
+    "basis": "Sales Agents are ranked by eligible units. Ties go to higher revenue, then to the earlier approval of the last counted unit. Agents with a Confirmed Issue case that month are left out.",
+    "frozen": "Final — frozen when the {month} payroll was finalized.",
+    "provisionalNote": "Provisional — the {month} payroll is not finalized yet, so places can still change. They become final when it is.",
+    "provisional": "provisional",
+    "bestAgent": "Best Agent",
+    "yourPlace": "Your Place",
+    "notRanked": "Not ranked this month",
+    "agentsRanked": "Agents Ranked",
+    "topProduct": "Top Product",
+    "topBranch": "Top Branch",
+    "unitsNote": "{n} eligible units",
+    "leaderboard": "Leaderboard — {month}",
+    "rankedOne": "1 agent ranked.",
+    "rankedMany": "{n} agents ranked.",
+    "none": "No Sales Agent has eligible sales in this month yet.",
+    "noneMine": "You have no eligible sales in this month yet.",
+    "history": "Recognition History",
+    "historyBody": "The Best Agent of each finalized month in the last 12 months, with their title.",
+    "titlesOfYear": "Titles in {year}",
+    "titlesOfYearBody": "Leaderboards are monthly. This is the Best Agent of each finalized month of the year, with their title.",
+    "monthsWithTitles": "Months with a Best Agent",
+    "noTitles": "No finalized month with a Best Agent yet. Titles are given when a month's payroll is finalized.",
+    "streakOne": "1 month",
+    "streakMany": "{n} months in a row",
+    "titles": {
+      "best_agent": "Best Agent",
+      "hall_of_fame": "Hall of Fame",
+      "champion": "Champion"
+    },
+    "col": {
+      "rank": "#",
+      "agent": "Agent",
+      "units": "Eligible units",
+      "revenue": "Revenue",
+      "band": "Band",
+      "title": "Title",
+      "month": "Month",
+      "streak": "At #1"
+    },
+    "unitsNoteOne": "1 eligible unit"
   }
 }
