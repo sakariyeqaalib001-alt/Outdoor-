@@ -1646,7 +1646,7 @@ Under each value: who changed it last and when; every change also goes to the ac
 
 ## Redesign R11 — Administration — 10 Dec 2026
 
-**Status:** ⏳ **Awaiting owner acceptance.** User interface only; functions, logic, database and APIs unchanged. See T-51.
+**Status:** ✅ **PASSED — accepted by the owner on 10 Dec 2026 (commit 3a3d417, CI green).** User interface only; functions, logic, database and APIs unchanged. See T-51.
 
 - **Users, Teams, Roles & permissions:**
   - The page frame matches the other restyled pages; the three tabs show at once.
