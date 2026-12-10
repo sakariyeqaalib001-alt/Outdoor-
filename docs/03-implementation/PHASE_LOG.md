@@ -1310,7 +1310,7 @@ Under each value: who changed it last and when; every change also goes to the ac
 
 ## Redesign R5 — Approvals, Product Switch, Refunds and Notifications — 10 Dec 2026
 
-**Status:** ⏳ **Built — awaiting owner review.** User interface only; functions, logic, database and APIs unchanged. See T-42.
+**Status:** ✅ **PASSED — accepted by the owner on 10 Dec 2026 (commit e51828a, CI green).** User interface only (plus the read-only plan-price reading the owner asked for); actions, checks, database and APIs unchanged. See T-42.
 
 - **Approvals:**
   - Figure tiles at the top: "Sales waiting", "Switches waiting", and for Super Admins "Refunds waiting". The refunds tile opens the Refunds page, as the old text link did. The counts are worked out from the cards already on the page.
