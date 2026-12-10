@@ -112,25 +112,37 @@ export async function listPending(): Promise<{ rows: PendingRow[]; items: StockI
   };
 }
 
-export type SwitchFormData = { myCity: string | null; canOverrideCity: boolean; cities: Named[]; branches: (Named & { city_id: string })[]; products: { id: string; code: string }[]; plans: { id: string; product_id: string; name: string }[] };
+export type SwitchFormData = { myCity: string | null; canOverrideCity: boolean; cities: Named[]; branches: (Named & { city_id: string })[]; products: { id: string; code: string }[];
+  /** Price in force today (display only, owner request 10 Dec 2026); null when the plan has none. */
+  plans: { id: string; product_id: string; name: string; recharge: number | null; installation: number | null }[];
+};
 
 export async function getSwitchFormData(canOverrideCity: boolean): Promise<SwitchFormData> {
   const supabase = await client();
+  const today = businessToday();
   const ids = await getSessionId(supabase);
-  const [me, cities, branches, products, plans] = await Promise.all([
+  const [me, cities, branches, products, plans, prices] = await Promise.all([
     supabase.from("user_profiles").select("city_id").eq("id", ids?.userId ?? "").maybeSingle(),
     supabase.from("cities").select("id, name").eq("is_active", true).order("name"),
     supabase.from("branches").select("id, name, city_id").eq("is_active", true).order("name"),
     supabase.from("products").select("id, code").in("code", ["FTTA", "FTTH"]).eq("is_active", true).order("sort_order"),
     supabase.from("plans").select("id, product_id, name").eq("is_active", true).order("sort_order"),
+    // Same "price in force today" reading as the sales form; shown next to each plan name only.
+    supabase.from("plan_prices").select("plan_id, recharge_amount, installation_fee, effective_from, effective_to").lte("effective_from", today),
   ]);
+  type RawPrice = { plan_id: string; recharge_amount: number; installation_fee: number; effective_from: string; effective_to: string | null };
+  const current = new Map<string, RawPrice>();
+  for (const p of (prices.data ?? []) as RawPrice[]) if (!p.effective_to || p.effective_to >= today) current.set(p.plan_id, p);
   return {
     myCity: (me.data as { city_id: string | null } | null)?.city_id ?? null,
     canOverrideCity,
     cities: (cities.data ?? []) as Named[],
     branches: (branches.data ?? []) as (Named & { city_id: string })[],
     products: (products.data ?? []) as { id: string; code: string }[],
-    plans: (plans.data ?? []) as { id: string; product_id: string; name: string }[],
+    plans: ((plans.data ?? []) as { id: string; product_id: string; name: string }[]).map((p) => {
+      const price = current.get(p.id);
+      return { ...p, recharge: price ? Number(price.recharge_amount) : null, installation: price ? Number(price.installation_fee) : null };
+    }),
   };
 }
 

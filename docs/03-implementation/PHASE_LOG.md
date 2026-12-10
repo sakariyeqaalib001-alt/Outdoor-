@@ -1307,3 +1307,46 @@ Under each value: who changed it last and when; every change also goes to the ac
 
 **Next prompt (not executed):**
 > Proceed with Redesign R5 only: Approvals, Product Switch, Refunds and Notifications in the Sales Overview style.
+
+## Redesign R5 — Approvals, Product Switch, Refunds and Notifications — 10 Dec 2026
+
+**Status:** ⏳ **Built — awaiting owner review.** User interface only; functions, logic, database and APIs unchanged. See T-42.
+
+- **Approvals:**
+  - Figure tiles at the top: "Sales waiting", "Switches waiting", and for Super Admins "Refunds waiting". The refunds tile opens the Refunds page, as the old text link did. The counts are worked out from the cards already on the page.
+  - Each waiting sale or switch is a white card: customer with the Sale / Product switch and New / Retention chips, plan and amount, then agent, team and time.
+  - The device (WiFi Router, PDCOM or CALIX, with "N in team") is picked from choice boxes; they are the same radio buttons with the same one-device rule.
+  - Reject and Approve sit along the bottom. The Reject pop-up has a Title Case title and the customer's name.
+  - Cards are two per row on wide screens. "Nothing is waiting" is the empty-state card.
+- **Product Switch:**
+  - On wide screens the "New Switch" form and "My Switches" (with a count) sit side by side.
+  - The read-only "To product" box now has the same height and label style as the fields next to it.
+  - Super Admins see the notice card. The form, its checks and the request id are unchanged.
+  - **Owner request during review (10 Dec 2026):** the New plan list now shows each plan's price from the system, the same way New Sale does ("SO-Home — $25.00"). Under the list it shows "$X per month · installation $Y".
+    - To get the prices, `getSwitchFormData` in `src/server/approvals/queries.ts` also reads today's prices from `plan_prices`, as the sales form does. This is read-only, and every active user may already read that table.
+    - Which plans can be chosen and how a switch is checked and saved are unchanged.
+    - New plan has its own full-width row under From / To so the name and price fit.
+- **Refunds:**
+  - "How to ask for a refund" is an information strip with the Go to Sales link.
+  - "Waiting for Decision" and "Decided" are titled boxes with counts and empty-state cards; the columns are unchanged.
+  - The Request / Approve / Reject Refund pop-ups have Title Case titles. Request Refund also opens from Sale detail.
+- **Notifications:**
+  - One "Your Notifications" box shows "N unread" (or "All read"), with Mark all as read in its header.
+  - Each row is the message and its time. Unread rows have a green dot, bold text and an "Unread" label for screen readers. Same links and same read marking.
+- **Shared:** `page-skeleton.tsx` gained `CardsSkeleton` and `PanelsSkeleton`, and `ListSkeleton` can leave out the pills.
+- **Changed (display only):**
+  - Pages: `src/app/(app)/approvals/{page,approvals-list}.tsx`, `switches/{page,switch-form}.tsx`, `refunds/{page,refund-ui}.tsx`, `notifications/page.tsx`.
+  - Components: `src/components/page-skeleton.tsx`.
+  - Text and docs: `messages/en.json` (Title Case titles; tile labels, counts, "All read", "Unread"), `DECISIONS.md` (T-42).
+- **Not changed:** `supabase`, `tests`, actions, permissions, routes, and every server query except the plan-price reading above. No SQL to paste.
+
+**Commands run (10 Dec 2026, local)**
+| Command | Result |
+|---|---|
+| `npm run lint`, `npm run typecheck` | clean |
+| `npm run check` (run four times: after the build, after the "To product" label fix, after the plan prices, after the full-width plan row) | **43 files / 674 tests passed**, build OK |
+| `npm run training:build` + `training:start` (four times) | training site rebuilt and running on port 3001 |
+| Browser (training site, signed in by the owner) | Checked: <ul><li>Approvals at 1440 px and phone 375 (tiles and empty state).</li><li>Product Switch at 1440: form and My Switches side by side; "To product" lined up after the fix; New plan list shows SO-Prime $60, SO-Basic $35, SO-Home $25, SO-Home Basic $20; picking SO-Home Basic shows the full name and price and "$20.00 per month · installation $0.00"; nothing submitted.</li><li>Refunds at 1440 (empty Waiting box; Decided table with one refund).</li><li>Notifications at 1440 and phone (3 unread with dots; Mark all as read not pressed).</li><li>Request Refund pop-up opened from an approved sale and closed with Cancel; nothing sent.</li></ul>**Not seen:** a filled approval card, because nothing is waiting for approval on the training site. |
+
+**Next prompt (not executed):**
+> Proceed with Redesign R6 only: Follow-up and Targets in the Sales Overview style.

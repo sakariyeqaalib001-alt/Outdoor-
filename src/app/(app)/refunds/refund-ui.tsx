@@ -53,7 +53,7 @@ export function RequestRefundButton({ saleId, collected }: { saleId: string; col
         <Dialog open onOpenChange={(o) => !o && setOpen(false)}>
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
-              <DialogTitle className="brand-title text-lg">{t("refunds.requestTitle")}</DialogTitle>
+              <DialogTitle className="normal-case">{t("refunds.requestTitle")}</DialogTitle>
               <DialogDescription>{t("refunds.requestIntro")}</DialogDescription>
             </DialogHeader>
             <div className="grid gap-4">
@@ -112,7 +112,7 @@ export function DecideRefund({ id }: { id: string }) {
         <Dialog open onOpenChange={(o) => !o && setMode(null)}>
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
-              <DialogTitle className="brand-title text-lg">{t(mode === "approve" ? "refunds.approveTitle" : "refunds.rejectTitle")}</DialogTitle>
+              <DialogTitle className="normal-case">{t(mode === "approve" ? "refunds.approveTitle" : "refunds.rejectTitle")}</DialogTitle>
               {mode === "approve" ? <DialogDescription>{t("refunds.approveText")}</DialogDescription> : null}
             </DialogHeader>
             <div className="space-y-1.5">

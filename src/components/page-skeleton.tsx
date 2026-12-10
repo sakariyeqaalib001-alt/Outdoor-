@@ -17,11 +17,13 @@ function Loading({ className, children }: { className?: string; children: React.
 export function ListSkeleton({ pills = 2, tiles = 4 }: { pills?: number; tiles?: number }) {
   return (
     <Loading>
-      <div className="flex flex-wrap gap-2">
-        {Array.from({ length: pills }).map((_, i) => (
-          <Skeleton key={i} className="h-[34px] w-36 rounded-lg" />
-        ))}
-      </div>
+      {pills ? (
+        <div className="flex flex-wrap gap-2">
+          {Array.from({ length: pills }).map((_, i) => (
+            <Skeleton key={i} className="h-[34px] w-36 rounded-lg" />
+          ))}
+        </div>
+      ) : null}
       {tiles ? (
         <div className="grid grid-cols-2 gap-3 md:gap-3.5 xl:grid-cols-4 xl:gap-4">
           {Array.from({ length: tiles }).map((_, i) => (
@@ -57,6 +59,39 @@ export function DetailSkeleton() {
       <div className="grid gap-4 lg:grid-cols-2">
         {Array.from({ length: 4 }).map((_, i) => (
           <Skeleton key={i} className="h-44 rounded-[12px]" />
+        ))}
+      </div>
+    </Loading>
+  );
+}
+
+/** Intro line, figure tiles and the waiting cards in two columns on wide screens (Approvals). */
+export function CardsSkeleton({ tiles = 2 }: { tiles?: number }) {
+  return (
+    <Loading>
+      <Skeleton className="h-5 w-3/4 rounded-md" />
+      <div className="grid grid-cols-2 gap-3 md:gap-3.5 lg:grid-cols-3 xl:gap-4">
+        {Array.from({ length: tiles }).map((_, i) => (
+          <Skeleton key={i} className="h-[104px] rounded-[12px]" />
+        ))}
+      </div>
+      <div className="grid gap-3 md:gap-3.5 xl:grid-cols-2 xl:gap-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <Skeleton key={i} className="h-56 rounded-[12px]" />
+        ))}
+      </div>
+    </Loading>
+  );
+}
+
+/** Intro line and titled panels, side by side on wide screens when `columns` (Product Switch, Refunds, Notifications). */
+export function PanelsSkeleton({ count = 2, columns = false, intro = true }: { count?: number; columns?: boolean; intro?: boolean }) {
+  return (
+    <Loading>
+      {intro ? <Skeleton className="h-5 w-3/4 rounded-md" /> : null}
+      <div className={cn("grid items-start gap-4 md:gap-[18px] xl:gap-5", columns && "xl:grid-cols-2")}>
+        {Array.from({ length: count }).map((_, i) => (
+          <Skeleton key={i} className={cn("rounded-[12px]", i === 0 && columns ? "h-[460px]" : "h-72")} />
         ))}
       </div>
     </Loading>

@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
+import { ReceiptText } from "lucide-react";
 import { AccessDenied } from "@/components/access-denied";
-import { AppHeader } from "@/components/layout/app-header";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Empty, formatCount } from "@/components/dashboard/parts";
+import { InfoStrip } from "@/components/info-strip";
+import { PageShell } from "@/components/layout/page-shell";
+import { PanelsSkeleton } from "@/components/page-skeleton";
+import { Panel } from "@/components/panel";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatBusinessDateTime, formatMonthLabel } from "@/lib/dates";
 import { t } from "@/lib/i18n";
@@ -35,7 +37,7 @@ function Equipment({ row }: { row: RefundRow }) {
 function Customer({ row }: { row: RefundRow }) {
   return (
     <>
-      <Link href={`/sales/${row.sale_id}`} className="font-semibold text-brand-link underline">{row.customer_name}</Link>
+      <Link href={`/sales/${row.sale_id}`} className="font-semibold text-brand-link underline-offset-4 hover:underline">{row.customer_name}</Link>
       <span className="block text-xs text-muted-foreground">{`${row.product} · ${row.branch}`}</span>
     </>
   );
@@ -68,20 +70,21 @@ async function Refunds() {
   const { waiting, decided } = await listRefunds();
 
   return (
-    <div className="mx-auto grid w-full max-w-6xl gap-4">
-      <p className="text-sm text-muted-foreground">{t("refunds.intro")}</p>
+    <div className="flex flex-col gap-4 md:gap-[18px] xl:gap-5">
+      <p className="max-w-4xl text-sm text-muted-foreground">{t("refunds.intro")}</p>
       {can(access, "refunds.submit") ? (
-        <p className="rounded-lg border bg-white p-4 text-sm">
-          {t("refunds.howTo")}{" "}
-          <Link href="/sales" className="font-semibold text-brand-link underline">{t("refunds.goToSales")}</Link>
-        </p>
+        <InfoStrip icon={ReceiptText}>
+          <span>
+            {t("refunds.howTo")}{" "}
+            <Link href="/sales" className="font-semibold text-brand-link underline-offset-4 hover:underline">{t("refunds.goToSales")}</Link>
+          </span>
+        </InfoStrip>
       ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="brand-title text-base">{t("refunds.waiting")}</CardTitle>
-        </CardHeader>
-        <CardContent className="-mb-4 overflow-x-auto border-t px-0">
+      <Panel title={t("refunds.waiting")} description={t("refunds.waitingCount", { n: formatCount(waiting.length) })}>
+        {waiting.length === 0 ? (
+          <Empty text={t("refunds.noneWaiting")} />
+        ) : (
           <Table>
             <TableHeader>
               <TableRow>
@@ -95,41 +98,34 @@ async function Refunds() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {waiting.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={7} className="py-8 text-center text-muted-foreground">{t("refunds.noneWaiting")}</TableCell>
+              {waiting.map((r) => (
+                <TableRow key={r.id}>
+                  <TableCell className="whitespace-nowrap tabular-nums">{formatBusinessDateTime(new Date(r.requested_at))}</TableCell>
+                  <TableCell><Customer row={r} /></TableCell>
+                  <TableCell className="text-right tabular-nums"><Amount row={r} /></TableCell>
+                  <TableCell className="max-w-56"><Reason row={r} /></TableCell>
+                  <TableCell>{r.agent}</TableCell>
+                  <TableCell>{r.requester}</TableCell>
+                  <TableCell>
+                    {!decides ? (
+                      <RefundStatusBadge status="pending" />
+                    ) : r.requested_by === me || r.agent_id === me ? (
+                      <span className="block max-w-48 text-right text-xs text-muted-foreground">{t("refunds.ownRequest")}</span>
+                    ) : (
+                      <DecideRefund id={r.id} />
+                    )}
+                  </TableCell>
                 </TableRow>
-              ) : (
-                waiting.map((r) => (
-                  <TableRow key={r.id}>
-                    <TableCell className="whitespace-nowrap tabular-nums">{formatBusinessDateTime(new Date(r.requested_at))}</TableCell>
-                    <TableCell><Customer row={r} /></TableCell>
-                    <TableCell className="text-right tabular-nums"><Amount row={r} /></TableCell>
-                    <TableCell className="max-w-56"><Reason row={r} /></TableCell>
-                    <TableCell>{r.agent}</TableCell>
-                    <TableCell>{r.requester}</TableCell>
-                    <TableCell>
-                      {!decides ? (
-                        <RefundStatusBadge status="pending" />
-                      ) : r.requested_by === me || r.agent_id === me ? (
-                        <span className="block max-w-48 text-right text-xs text-muted-foreground">{t("refunds.ownRequest")}</span>
-                      ) : (
-                        <DecideRefund id={r.id} />
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
+              ))}
             </TableBody>
           </Table>
-        </CardContent>
-      </Card>
+        )}
+      </Panel>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="brand-title text-base">{t("refunds.history")}</CardTitle>
-        </CardHeader>
-        <CardContent className="-mb-4 overflow-x-auto border-t px-0">
+      <Panel title={t("refunds.history")} description={t("refunds.decidedCount", { n: formatCount(decided.length) })}>
+        {decided.length === 0 ? (
+          <Empty text={t("refunds.noneDecided")} />
+        ) : (
           <Table>
             <TableHeader>
               <TableRow>
@@ -143,54 +139,43 @@ async function Refunds() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {decided.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={7} className="py-8 text-center text-muted-foreground">{t("refunds.noneDecided")}</TableCell>
+              {decided.map((r) => (
+                <TableRow key={r.id}>
+                  <TableCell className="whitespace-nowrap tabular-nums">
+                    {formatBusinessDateTime(new Date(r.requested_at))}
+                    <span className="block text-xs text-muted-foreground">{r.requester}</span>
+                  </TableCell>
+                  <TableCell><Customer row={r} /></TableCell>
+                  <TableCell className="text-right tabular-nums"><Amount row={r} /></TableCell>
+                  <TableCell className="max-w-56"><Reason row={r} /></TableCell>
+                  <TableCell><RefundStatusBadge status={r.status} /></TableCell>
+                  <TableCell className="max-w-64">
+                    <span className="block">{r.decider ?? "—"}</span>
+                    {r.decided_at ? <span className="block text-xs text-muted-foreground tabular-nums">{formatBusinessDateTime(new Date(r.decided_at))}</span> : null}
+                    {r.decision_note ? <span className="block text-xs text-muted-foreground">{r.decision_note}</span> : null}
+                    {r.counting_month ? (
+                      <span className="block text-xs text-muted-foreground">
+                        {r.payroll_effect === "adjustment"
+                          ? t("refunds.payrollAdjustment", { month: month(r.counting_month) })
+                          : t("refunds.payrollExcluded", { month: month(r.counting_month) })}
+                      </span>
+                    ) : null}
+                  </TableCell>
+                  <TableCell>{r.status === "approved" ? <Equipment row={r} /> : "—"}</TableCell>
                 </TableRow>
-              ) : (
-                decided.map((r) => (
-                  <TableRow key={r.id}>
-                    <TableCell className="whitespace-nowrap tabular-nums">
-                      {formatBusinessDateTime(new Date(r.requested_at))}
-                      <span className="block text-xs text-muted-foreground">{r.requester}</span>
-                    </TableCell>
-                    <TableCell><Customer row={r} /></TableCell>
-                    <TableCell className="text-right tabular-nums"><Amount row={r} /></TableCell>
-                    <TableCell className="max-w-56"><Reason row={r} /></TableCell>
-                    <TableCell><RefundStatusBadge status={r.status} /></TableCell>
-                    <TableCell className="max-w-64">
-                      <span className="block">{r.decider ?? "—"}</span>
-                      {r.decided_at ? <span className="block text-xs text-muted-foreground tabular-nums">{formatBusinessDateTime(new Date(r.decided_at))}</span> : null}
-                      {r.decision_note ? <span className="block text-xs text-muted-foreground">{r.decision_note}</span> : null}
-                      {r.counting_month ? (
-                        <span className="block text-xs text-muted-foreground">
-                          {r.payroll_effect === "adjustment"
-                            ? t("refunds.payrollAdjustment", { month: month(r.counting_month) })
-                            : t("refunds.payrollExcluded", { month: month(r.counting_month) })}
-                        </span>
-                      ) : null}
-                    </TableCell>
-                    <TableCell>{r.status === "approved" ? <Equipment row={r} /> : "—"}</TableCell>
-                  </TableRow>
-                ))
-              )}
+              ))}
             </TableBody>
           </Table>
-        </CardContent>
-      </Card>
+        )}
+      </Panel>
     </div>
   );
 }
 
 export default function RefundsPage() {
   return (
-    <>
-      <AppHeader title={t("refunds.title")} />
-      <div className="p-4 md:p-6">
-        <Suspense fallback={<Skeleton className="mx-auto h-96 w-full max-w-6xl" />}>
-          <Refunds />
-        </Suspense>
-      </div>
-    </>
+    <PageShell title={t("refunds.title")} fallback={<PanelsSkeleton />}>
+      <Refunds />
+    </PageShell>
   );
 }
