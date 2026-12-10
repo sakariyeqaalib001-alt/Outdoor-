@@ -6,7 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { businessMonth, formatBusinessDate, formatMonthLabel } from "@/lib/dates";
 import { t, type MessageKey } from "@/lib/i18n";
 import { formatUSD } from "@/lib/money";
-import { monthStart, recentMonths } from "@/lib/sales";
+import { monthStart } from "@/lib/sales";
 import { can, getAccess } from "@/server/auth/access";
 import { getGroups, getPayrollPeople } from "@/server/payroll/queries";
 import { PayrollShell } from "../payroll-shell";
@@ -20,12 +20,6 @@ async function Profiles() {
   const manage = can(access, "settings.manage");
   if (!manage && access.permissions["payroll.read"] !== "all") return <AccessDenied />;
   const current = businessMonth(new Date());
-  const [y, m] = current.split("-").map(Number);
-  const ahead = [2, 1].map((i) => {
-    const d = new Date(Date.UTC(y, m - 1 + i, 1));
-    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
-  });
-  const months = [...ahead, ...recentMonths(current, 12)];
   const [people, groups] = await Promise.all([getPayrollPeople(monthStart(current)), getGroups()]);
   const missing = people.filter((p) => p.is_active && !p.profile_id).length;
 
@@ -65,7 +59,7 @@ async function Profiles() {
                   {formatBusinessDate(new Date(`${p.start_date}T12:00:00Z`))}{p.end_date ? ` – ${formatBusinessDate(new Date(`${p.end_date}T12:00:00Z`))}` : ""}
                 </TableCell>
                 <TableCell className="text-sm">{p.effective_month ? formatMonthLabel(p.effective_month.slice(0, 7)) : "—"}</TableCell>
-                {manage ? <TableCell><ProfileDialog person={p} groups={groups} months={months} month={current} /></TableCell> : null}
+                {manage ? <TableCell><ProfileDialog person={p} groups={groups} month={current} /></TableCell> : null}
               </TableRow>
             ))}
           </TableBody>

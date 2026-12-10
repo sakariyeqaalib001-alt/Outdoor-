@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
+import { CalendarDays } from "lucide-react";
 import { AccessDenied } from "@/components/access-denied";
 import { FigureList } from "@/components/dashboard/overview";
 import { BandBadge, Empty, TargetBar } from "@/components/dashboard/parts";
+import { InfoStrip } from "@/components/info-strip";
 import { PageShell } from "@/components/layout/page-shell";
 import { ListSkeleton } from "@/components/page-skeleton";
 import { CARD, PAD, Panel } from "@/components/panel";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { businessMonth, formatMonthLabel, pickedMonth } from "@/lib/dates";
+import { businessMonth, formatMonthLabel, formatPickLabel, isWholeYear, MONTH_NAMES, pickedMonth } from "@/lib/dates";
 import { t } from "@/lib/i18n";
 import { formatUSD } from "@/lib/money";
-import { monthStart, recentMonths } from "@/lib/sales";
+import { monthStart } from "@/lib/sales";
 import { cn } from "@/lib/utils";
 import { DB_BAND, monthsIn, progressOf } from "@/lib/targets";
 import { can, getAccess } from "@/server/auth/access";
@@ -22,14 +24,12 @@ export const metadata: Metadata = { title: t("nav.targets") };
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
 
-/** Current month, the 12 before it and the next 3 (targets can be set ahead), newest first. */
-function monthChoices(current: string): string[] {
-  const [y, m] = current.split("-").map(Number);
-  const ahead = [3, 2, 1].map((i) => {
-    const d = new Date(Date.UTC(y, m - 1 + i, 1));
-    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
-  });
-  return [...ahead, ...recentMonths(current, 12)];
+/** Every target that includes a month of the year, once each (its achieved figure covers its whole period). */
+async function targetsOfYear(year: string): Promise<TargetRow[]> {
+  const lists = await Promise.all(MONTH_NAMES.map((m) => listTargetProgress(`${year}-${m.value}-01`)));
+  const seen = new Map<string, TargetRow>();
+  for (const row of lists.flat()) if (!seen.has(row.id)) seen.set(row.id, row);
+  return [...seen.values()];
 }
 
 const fmt = (kpi: TargetRow["kpi"], v: number) => (kpi === "revenue" ? formatUSD(v) : String(Math.round(v)));
@@ -68,22 +68,25 @@ async function Targets({ searchParams }: { searchParams: Search }) {
   if (!can(access, ["targets.read", "targets.manage"])) return <AccessDenied />;
   const params = await searchParams;
   const current = businessMonth(new Date());
-  const months = monthChoices(current);
-  const month = pickedMonth(params.month, current);
-  // The add/change pop-up keeps its own month list; it starts on the viewed month only when that month is in it.
-  const dialogMonth = months.includes(month) ? month : current;
+  // Any month from 2026 to 2036, or All months of a year (owner request, 10 Dec 2026).
+  const month = pickedMonth(params.month, current, { wholeYear: true });
+  const wholeYear = isWholeYear(month);
+  // The add pop-up starts on the viewed month (this month when a whole year is shown).
+  const dialogMonth = wholeYear ? current : month;
   const manage = access.permissions["targets.manage"] === "all";
   const supabase = await createSupabaseServerClient();
 
+  // A whole year lists every target that includes one of its months; bands are worked out per month, so they show
+  // only for a single month.
   const [targets, bands, settings, owners, ids, limits] = await Promise.all([
-    listTargetProgress(monthStart(month)),
-    listBands(monthStart(month)),
+    wholeYear ? targetsOfYear(month) : listTargetProgress(monthStart(month)),
+    wholeYear ? Promise.resolve([]) : listBands(monthStart(month)),
     getPerformanceSettings(),
     manage ? getTargetOwners() : Promise.resolve({ people: [], teams: [] }),
     supabase ? getSessionId(supabase) : null,
-    getPersonBands(monthStart(month)),
+    wholeYear ? Promise.resolve(new Map()) : getPersonBands(monthStart(month)),
   ]);
-  const monthName = formatMonthLabel(month);
+  const monthName = formatPickLabel(month);
   const me = bands.find((b) => b.agent_id === ids?.userId);
   const others = bands.filter((b) => b.agent_id !== ids?.userId);
   const under = bands.filter((b) => b.band === "underperforming" && b.is_active);
@@ -93,6 +96,7 @@ async function Targets({ searchParams }: { searchParams: Search }) {
     <div className="flex flex-col gap-4 md:gap-[18px] xl:gap-5">
       <p className="max-w-4xl text-sm text-muted-foreground">{t("targets.intro")}</p>
       <MonthPicker month={month} current={current} />
+      {wholeYear ? <InfoStrip icon={CalendarDays}>{t("targets.yearBandsNote")}</InfoStrip> : null}
 
       {me ? <MyMonth row={me} target={limits.get(me.agent_id)?.target ?? settings.target_units} baseline={limits.get(me.agent_id)?.baseline ?? settings.baseline_units} monthName={monthName} /> : null}
 
@@ -156,7 +160,7 @@ async function Targets({ searchParams }: { searchParams: Search }) {
       <Panel
         title={t("targets.targetsTitle")}
         description={t("targets.targetsBody", { month: monthName })}
-        action={manage ? <TargetDialog months={months} month={dialogMonth} people={owners.people} teams={owners.teams} /> : undefined}
+        action={manage ? <TargetDialog current={current} month={dialogMonth} people={owners.people} teams={owners.teams} /> : undefined}
       >
         {targets.length === 0 ? (
           <Empty text={t("targets.none")} />
@@ -203,7 +207,7 @@ async function Targets({ searchParams }: { searchParams: Search }) {
                     </TableCell>
                     {manage ? (
                       <TableCell className="text-right whitespace-nowrap">
-                        <TargetDialog row={r} months={months} month={dialogMonth} people={owners.people} teams={owners.teams} />
+                        <TargetDialog row={r} current={current} month={dialogMonth} people={owners.people} teams={owners.teams} />
                         <DeleteTargetButton id={r.id} label={`${ownerLabel(r)} · ${t(`targets.kpis.${r.kpi}`)} · ${period}`} />
                       </TableCell>
                     ) : null}

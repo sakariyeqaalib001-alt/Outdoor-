@@ -3,22 +3,22 @@
 import { useState, useTransition } from "react";
 import { Pencil, Plus } from "lucide-react";
 import { FormMessage } from "@/components/auth/form-message";
+import { MonthYearSelect } from "@/components/month-year-pills";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
-import { formatMonthLabel } from "@/lib/dates";
 import { t, type MessageKey } from "@/lib/i18n";
 import { saveGroup, saveRule, type ActionResult } from "@/server/payroll/actions";
 import type { Group, RuleVersion } from "@/server/payroll/queries";
 
 /** Super Admin: change a pay rule from a month on (D-46). Finalized payroll keeps the values it was paid with. */
-export function RuleDialog({ rule, months }: { rule: RuleVersion; months: string[] }) {
+export function RuleDialog({ rule, current, next }: { rule: RuleVersion; current: string; next: string }) {
   const [open, setOpen] = useState(false);
+  // Starts on next month, as before; any month from 2026 to 2036 can be chosen (owner request, 10 Dec 2026).
   const [v, setV] = useState({
-    effective: months[0], salary: String(rule.base_salary), threshold: String(rule.threshold), rate: String(rule.rate),
+    effective: next, salary: String(rule.base_salary), threshold: String(rule.threshold), rate: String(rule.rate),
     target: String(rule.band_target), baseline: String(rule.band_baseline),
   });
   const [result, setResult] = useState<ActionResult>();
@@ -50,11 +50,8 @@ export function RuleDialog({ rule, months }: { rule: RuleVersion; months: string
               <DialogDescription>{t(`payroll.rules.${rule.code}` as MessageKey)} — {t("payroll.ruleIntro")}</DialogDescription>
             </DialogHeader>
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="r-from">{t("payroll.effectiveFrom")}</Label>
-                <NativeSelect id="r-from" value={v.effective} onChange={(e) => set({ effective: e.target.value })}>
-                  {months.map((m) => <option key={m} value={m}>{formatMonthLabel(m)}</option>)}
-                </NativeSelect>
+              <div className="sm:col-span-2">
+                <MonthYearSelect id="r-from" label={t("payroll.effectiveFrom")} value={v.effective} current={current} onChange={(effective) => set({ effective })} />
               </div>
               {field("salary", "payroll.ruleSalaryLabel", rule.code === "permanent")}
               {field("threshold", "payroll.thresholdLabel", rule.code === "regional")}

@@ -71,17 +71,23 @@ export function ReportFilterBar({
           <Button type="submit" variant="outline" className="h-11 md:h-9">{t("reports.apply")}</Button>
         </>
       ) : (
+        // Month and Year boxes (owner request, 10 Dec 2026). For Month / Year periods the Month box offers All months:
+        // choosing it shows the Year report, and choosing a month from there shows that month.
         <MonthYearFields
-          key={filters.at ?? current}
+          key={`${filters.period}-${filters.at ?? current}`}
           name="at"
-          value={filters.at ?? current}
+          value={period === "year" ? (filters.at ?? current).slice(0, 4) : (filters.at ?? current)}
           current={current}
           max={current}
-          monthLabel={t(`reports.anchor.${period}` as MessageKey)}
-          yearLabel={period === "year" ? t("reports.anchor.year") : undefined}
-          hideMonth={period === "year"}
+          monthLabel={t(period === "year" ? "reports.anchor.month" : (`reports.anchor.${period}` as MessageKey))}
+          allLabel={period === "month" || period === "year" ? t("picker.allMonths") : undefined}
+          allAs="january"
           fieldClassName="sm:w-40"
-          onPick={submit}
+          onPick={(picked) => {
+            if (picked === "all") setPeriod("year");
+            else if (picked && period === "year") setPeriod("month");
+            submit();
+          }}
         />
       )}
       {has("city_id") ? (

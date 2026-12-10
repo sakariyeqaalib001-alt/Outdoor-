@@ -4,12 +4,14 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarPlus, Download, Pencil, Upload } from "lucide-react";
 import { FormMessage } from "@/components/auth/form-message";
+import { MonthYearFields } from "@/components/month-year-pills";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
+import { pickerYears } from "@/lib/dates";
 import { t } from "@/lib/i18n";
 import { DOCUMENT_ACCEPT, LEAVE_BADGE, LEAVE_STATUSES, LEAVE_TYPES, MAX_DOCUMENT_BYTES, type LeaveStatus, type LeaveType } from "@/lib/leave";
 import { cancelLeave, decideLeave, previewDays, setEntitlement, type ActionResult } from "@/server/leave/actions";
@@ -18,18 +20,34 @@ export function LeaveStatusBadge({ status }: { status: LeaveStatus }) {
   return <StatusBadge status={LEAVE_BADGE[status]} label={t(`leave.statuses.${status}`)} />;
 }
 
-/** Year (and, for Super Admin, status) filter: changes apply at once. */
-export function LeaveFilters({ years, year, status }: { years: number[]; year: number; status?: string | null }) {
+/**
+ * Month (or All months) and Year filters, 2026–2036 (owner request, 10 Dec 2026), and for Super Admin the status;
+ * changes apply at once. yearOnly keeps just the Year (yearly entitlements).
+ */
+export function LeaveFilters({ value, current, status, yearOnly = false }: { value: string; current: string; status?: string | null; yearOnly?: boolean }) {
   const form = useRef<HTMLFormElement>(null);
   const submit = () => requestAnimationFrame(() => form.current?.requestSubmit());
   return (
     <form ref={form} className="flex flex-wrap items-end gap-3">
-      <div className="w-full space-y-1.5 sm:w-36">
-        <Label htmlFor="year">{t("leave.year")}</Label>
-        <NativeSelect id="year" name="year" defaultValue={String(year)} onChange={submit}>
-          {years.map((y) => <option key={y} value={y}>{y}</option>)}
-        </NativeSelect>
-      </div>
+      {yearOnly ? (
+        <div className="w-full space-y-1.5 sm:w-36">
+          <Label htmlFor="year">{t("leave.year")}</Label>
+          <NativeSelect id="year" name="year" defaultValue={value} onChange={submit}>
+            {pickerYears(current).map((y) => <option key={y} value={y}>{y}</option>)}
+          </NativeSelect>
+        </div>
+      ) : (
+        <MonthYearFields
+          key={value}
+          value={value}
+          current={current}
+          monthLabel={t("sales.month")}
+          yearLabel={t("leave.year")}
+          allLabel={t("picker.allMonths")}
+          fieldClassName="w-[calc(50%-0.375rem)] sm:w-40"
+          onPick={submit}
+        />
+      )}
       {status !== undefined ? (
         <div className="w-full space-y-1.5 sm:w-44">
           <Label htmlFor="status">{t("leave.status")}</Label>

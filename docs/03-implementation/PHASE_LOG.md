@@ -1389,34 +1389,33 @@ Under each value: who changed it last and when; every change also goes to the ac
 **Next prompt (not executed):**
 > Proceed with Redesign R7 only: Stock in the Sales Overview style.
 
-## Month and Year filters, with All months (owner request, before R7) — 10 Dec 2026
+## Month and Year everywhere, with All months (owner request, before R7) — 10 Dec 2026
 
-**Status:** ⏳ **Awaiting owner acceptance.** User interface only: no change to `src/server`, `supabase`, queries, actions or permissions. See T-44.
+**Status:** ⏳ **Awaiting owner acceptance.** First part pushed as a9174a3 (Sales, Free Month, Follow-up, Targets, Payroll and Reports filters); the rest is in the working tree. User interface only: no change to `src/server`, `supabase`, queries, actions or permissions. See T-44.
 
-- **Every month filter is now separate Month and Year (2026–2036):**
-  - As filter pills on the restyled pages: My Sales, Free-Month Sales, Customer Follow-up and Targets and KPIs.
-  - As labelled boxes on Payroll and Reports, which are not restyled yet.
-  - Each filter still sends one value (`month`, or `at` on Reports), so the address keeps its shape.
-- **"All months" = the whole chosen year** (owner's choice) on My Sales, Free-Month Sales and Follow-up. The Year pill stays.
-  - **Sales:** loads each month of that year (up to now) through the existing one-month list, so the scope is exactly as before. The figure tiles and "N sales in 2026" cover the year. The table shows the newest 1,000 rows, with a note if there are more, and the figures count them all.
-  - **Follow-up:** uses the existing all-months list filtered to that year and adds the "Follow-up month" column. The line under the filters says "Follow-up months January to December 2026: customers sold from December 2025 to November 2026."
-  - This replaces Follow-up's old "All months = every month ever" (D-44).
-- **No All months on Targets, Payroll or Reports** (owner's choice):
-  - Targets: bands are worked out per month.
-  - Payroll: one payroll per month. It still opens on last month, and a future month can be viewed but the database still refuses to calculate it.
-  - Reports: already has a Year period, and "Year of" shows only the Year box. Months and years that have not started are listed but greyed out, because the database refuses future periods, and a refused period hides the filters.
-- **Other behaviour:**
-  - The pages accept any month from January 2026 to December 2036, not only the last 12 months. Any other value falls back as before.
-  - My Sales shows the "past months are read-only" strip only when the period starts before this month.
-  - The Targets add/change pop-up keeps its own month list.
-  - Month boxes inside forms (targets, pay rules, pay profiles) are unchanged (owner's choice).
+- **Every month or year choice is now Month + Year (2026–2036):**
+  - Filter pills: My Sales, Free-Month Sales, Customer Follow-up, Targets and KPIs.
+  - Labelled boxes: Payroll, Reports, Leave (My Leave, Review), Leave entitlements (Year only, because entitlements are yearly).
+  - Form windows: Add / Change Target "From month" and "To month"; pay rule and pay profile "From month". These open on the same month as before: next month for a rule; for a profile, this month or the month the person joined.
+- **"All months" (whole chosen year) on every filter:**
+  - Sales / Free Month: the year's sales; the table shows the newest 1,000, and the figures count them all.
+  - Follow-up: the year's follow-up months, with a month column. This replaces D-44's "every month ever".
+  - Targets: every target that includes a month of the year. A note says bands are per month.
+  - Payroll: "Payroll in 2026", one row per started month with status, people, units, revenue, incentives, salaries and gross, plus a year total. Each month links to its own page for calculate / review / finalize / export.
+  - Reports: All months turns a Month report into the Year report, and picking a month from the Year report goes back to that month.
+  - Leave: All months is the default, with the same list as before; picking a month narrows the request list to leave starting that month. The balance stays for the whole year.
+- **What the database still checks:**
+  - A target period must stay within 12 months; the form now also shows that message while To is before From.
+  - Payroll is not calculated for a future month.
+  - Reports cannot cover a future period, so their months and years that have not started are greyed out.
+- **No All months in forms**, because a form needs one month.
+- **Unchanged:** native date boxes (custom dates on the dashboard and reports, leave dates, stock history, product prices, holidays, user start date).
+- **Fix found by the owner:** Follow-up showed "something went wrong" for a single month. It is fixed (it was in a9174a3's working state before that commit).
 - **Changed:**
-  - New: `src/components/month-year-pills.tsx` (`MonthYearPills`, `MonthYearFields`), `src/app/(app)/sales/sales-period.ts`.
-  - `src/lib/dates.ts`.
-  - Sales, Free Month, Follow-up and Targets pages and filters.
-  - `payroll/page.tsx`, `payroll/payroll-ui.tsx`, `reports/report-filters.tsx`, `reports/[report]/page.tsx`.
-  - `messages/en.json` (`picker.*`, `sales.listCapped`, `followUp.yearLine` / `noneYear`; removed `followUp.allMonthsLine`).
-  - `tests/unit/format.test.ts` (4 new tests), `DECISIONS.md` (T-44).
+  - `src/components/month-year-pills.tsx` (`MonthYearPills`, `MonthYearFields`, `MonthYearSelect`), `src/lib/dates.ts`, `src/app/(app)/sales/sales-period.ts`.
+  - Sales, Free Month, Follow-up, Targets (page, picker, target window).
+  - Payroll (`page.tsx`, `payroll-ui.tsx`, `profiles/`, `rules/`), Reports (`report-filters.tsx`, `[report]/page.tsx`), Leave (`page.tsx`, `leave-ui.tsx`, `entitlements/page.tsx`).
+  - `messages/en.json` (`picker.*`, `sales.listCapped`, `followUp.yearLine` / `noneYear`, `targets.yearBandsNote`, `payroll.year*`), `tests/unit/format.test.ts`, `DECISIONS.md` (T-44).
 - No SQL to paste on either site.
 
 **Commands run (10 Dec 2026, local)**
@@ -1424,9 +1423,8 @@ Under each value: who changed it last and when; every change also goes to the ac
 |---|---|
 | `npm run lint`, `npm run typecheck` | clean |
 | `npm run check` | **43 files / 678 tests passed**, build OK |
-| `npm run training:build` + `training:start` | training site rebuilt and running on port 3001 |
-| Fix found by the owner | Follow-up showed "something went wrong" on both sites when one month was chosen: the page built the whole-year sentence for every month, and a month such as 2026-12 made an invalid date. Now it builds that sentence only for All months. Rechecked: `npm run check` (678 tests) passed; training rebuilt; Follow-up, Sales, Free Month, Targets, Payroll and Reports open at their plain addresses and with a month, a whole year and future months; no server errors. |
-| Browser (training site, staff account) | Checked: <ul><li>My Sales: Month has All months then January–December; Year 2026–2036. Year 2030 is empty. March 2026 shows the read-only strip. Clear filters resets both. All months 2026 shows the 5 training sales, with year totals and "5 sales in 2026". Picking All months from October reloaded to the whole year by itself.</li><li>Follow-up: All months 2026 with Show: All shows 3 rows with a Follow-up month column and the year line; February 2027 shows "sold in January 2027".</li><li>Targets: June 2032.</li><li>Payroll: opens on November 2026 with Payroll month and Year boxes.</li><li>Reports (sales performance): Month and Year for Month; only "Year of" for Year; 2027–2036 greyed out.</li><li>Layout at 1440 px and on a phone 375.</li></ul>Nothing was saved. |
+| `npm run training:build` + `training:start` | training site rebuilt and running on port 3001; no server errors in its log |
+| Browser (training site, staff account) | Checked: <ul><li>My Sales: All months 2026 shows the 5 training sales with year figures; picking All months from October reloaded to the year by itself; 2030 is empty; March 2026 shows the read-only strip.</li><li>Follow-up: December 2026 opens (the owner's crash is fixed); All months 2026 shows 3 rows with the month column and the year line.</li><li>Targets: All months 2026 shows the bands note and "Targets that include 2026". The Add Target window has From / To as Month + Year 2026–2036 (Cancel).</li><li>Payroll: opens on November 2026. All months 2026 lists the 12 months, with October and November Draft and their totals, plus the year total. Pay rule window: From month January 2027, years to 2036 (Cancel). Pay profile window: December 2026, years to 2036 (Cancel).</li><li>Reports (sales performance): Month report → All months → Year report; Year shows "All months"; Quarter shows "Quarter of" without All months; 2027–2036 greyed out.</li><li>Leave: All months 2026 by default with years to 2036; November 2026 shows "leave requests in November 2026"; Entitlements Year 2026–2036.</li></ul>Nothing was saved. |
 
 **Next prompt (not executed):**
 > Proceed with Redesign R7 only: Stock in the Sales Overview style.

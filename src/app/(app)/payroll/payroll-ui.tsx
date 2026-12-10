@@ -17,7 +17,7 @@ import { sheetTotals, type RunStatus } from "@/lib/payroll";
 import { calculatePayroll, finalizePayroll, setReview, type ActionResult } from "@/server/payroll/actions";
 import type { Adjustment, Line } from "@/server/payroll/queries";
 
-/** Month and Year selectors (separate, owner request 10 Dec 2026) that apply as soon as one changes. */
+/** Month (or All months) and Year selectors (separate, owner request 10 Dec 2026) that apply as soon as one changes. */
 export function PayrollMonthPicker({ month, current }: { month: string; current: string }) {
   const form = useRef<HTMLFormElement>(null);
   return (
@@ -27,6 +27,7 @@ export function PayrollMonthPicker({ month, current }: { month: string; current:
         value={month}
         current={current}
         monthLabel={t("payroll.month")}
+        allLabel={t("picker.allMonths")}
         fieldClassName="sm:w-44"
         onPick={() => requestAnimationFrame(() => form.current?.requestSubmit())}
       />

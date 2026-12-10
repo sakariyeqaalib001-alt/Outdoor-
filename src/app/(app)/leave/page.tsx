@@ -5,7 +5,7 @@ import { Section } from "@/components/dashboard/parts";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { businessToday, formatBusinessDateTime } from "@/lib/dates";
+import { businessToday, formatBusinessDateTime, formatPickLabel, pickedMonth } from "@/lib/dates";
 import { t } from "@/lib/i18n";
 import { dateRange, LEAVE_STATUSES, type LeaveStatus } from "@/lib/leave";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -20,10 +20,6 @@ export const metadata: Metadata = { title: t("nav.leave") };
 type Search = Promise<Record<string, string | string[] | undefined>>;
 
 const reviewer = (a: Access) => a.permissions["leave.review"] === "all";
-
-function yearChoices(current: number): number[] {
-  return [current + 1, current, current - 1, current - 2];
-}
 
 function Decision({ row }: { row: LeaveRow }) {
   return (
@@ -48,11 +44,13 @@ function What({ row }: { row: LeaveRow }) {
 }
 
 /** An employee's own leave: balance, request button and history. */
-async function MyLeave({ userId, year, years }: { userId: string; year: number; years: number[] }) {
+async function MyLeave({ userId, pick, current }: { userId: string; pick: string; current: string }) {
+  const year = Number(pick.slice(0, 4));
   const today = businessToday();
   const [rows, balance, types] = await Promise.all([getMyRequests(userId), getBalance(null, year), getEnabledTypes()]);
   const showSick = types.includes("sick") || rows.some((r) => r.leave_type === "sick" && r.start_date.startsWith(String(year)));
-  const shown = rows.filter((r) => r.start_date.startsWith(String(year)));
+  // The list follows the Month (or All months) and Year filters; the balance is always for the whole year.
+  const shown = rows.filter((r) => r.start_date.startsWith(pick));
   const thisYear = year === Number(today.slice(0, 4));
   const tiles: [string, string][] = [
     [t("leave.entitlement"), balance?.entitlement === null || balance?.entitlement === undefined ? t("leave.notSet") : String(balance.entitlement)],
@@ -70,7 +68,7 @@ async function MyLeave({ userId, year, years }: { userId: string; year: number; 
     <div className="mx-auto grid w-full max-w-5xl gap-4">
       <p className="text-sm text-muted-foreground">{t("leave.myIntro")}</p>
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <LeaveFilters years={years} year={year} />
+        <LeaveFilters value={pick} current={current} />
         <RequestLeaveDialog
           today={today}
           remaining={thisYear && balance && balance.entitlement !== null ? balance.remaining - balance.pending : null}
@@ -138,9 +136,11 @@ async function MyLeave({ userId, year, years }: { userId: string; year: number; 
 }
 
 /** Super Admin: waiting requests and every request of a year (FR-LEAVE-01, 04, 05). */
-async function Review({ year, years, status }: { year: number; years: number[]; status: LeaveStatus | null }) {
+async function Review({ pick, current, status }: { pick: string; current: string; status: LeaveStatus | null }) {
   const today = businessToday();
-  const [waiting, rows] = await Promise.all([getWaiting(), getRequests({ year, status: status ?? undefined })]);
+  const year = Number(pick.slice(0, 4));
+  const [waiting, yearRows] = await Promise.all([getWaiting(), getRequests({ year, status: status ?? undefined })]);
+  const rows = yearRows.filter((r) => r.start_date.startsWith(pick));
   const balances = await getBalances(waiting.filter((w) => w.leave_type !== "maternity").map((w) => ({ user_id: w.user_id, year: Number(w.start_date.slice(0, 4)) })));
   const overNow = (w: LeaveRow) => {
     if (w.leave_type !== "annual") return false;
@@ -205,7 +205,7 @@ async function Review({ year, years, status }: { year: number; years: number[]; 
         </div>
       </Section>
 
-      <Section title={t("leave.allTitle", { year })} action={<LeaveFilters years={years} year={year} status={status} />}>
+      <Section title={t("leave.allTitle", { year: formatPickLabel(pick) })} action={<LeaveFilters value={pick} current={current} status={status} />}>
         <div className="-mx-4 -mb-4 overflow-x-auto border-t">
           <Table className="min-w-[980px]">
             <TableHeader>
@@ -257,15 +257,15 @@ async function Leave({ searchParams }: { searchParams: Search }) {
   const supabase = await createSupabaseServerClient();
   const [access, ids] = await Promise.all([getAccess(supabase), supabase ? getSessionId(supabase) : null]);
   const params = await searchParams;
-  const current = Number(businessToday().slice(0, 4));
-  const years = yearChoices(current);
-  const year = years.includes(Number(params.year)) ? Number(params.year) : current;
+  // Month (or All months, the default) and Year, 2026–2036 (owner request, 10 Dec 2026). The old ?year= address still works.
+  const current = businessToday().slice(0, 7);
+  const pick = pickedMonth(params.month ?? params.year, current, { wholeYear: true, fallback: current.slice(0, 4) });
   if (reviewer(access)) {
     const status = typeof params.status === "string" && (LEAVE_STATUSES as readonly string[]).includes(params.status) ? (params.status as LeaveStatus) : null;
-    return <Review year={year} years={years} status={status} />;
+    return <Review pick={pick} current={current} status={status} />;
   }
   if (!can(access, "leave.request") || !ids) return <AccessDenied />;
-  return <MyLeave userId={ids.userId} year={year} years={years} />;
+  return <MyLeave userId={ids.userId} pick={pick} current={current} />;
 }
 
 async function Tabs({ children }: { children: React.ReactNode }) {

@@ -3,24 +3,26 @@
 import { useState, useTransition } from "react";
 import { Pencil } from "lucide-react";
 import { FormMessage } from "@/components/auth/form-message";
+import { MonthYearSelect } from "@/components/month-year-pills";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
-import { formatMonthLabel } from "@/lib/dates";
+import { pickerYears } from "@/lib/dates";
 import { t, type MessageKey } from "@/lib/i18n";
 import { PAY_RULES, type PayRule } from "@/lib/payroll";
 import { saveProfile, type ActionResult } from "@/server/payroll/actions";
 import type { Group, PayrollPerson } from "@/server/payroll/queries";
 
 /** Super Admin: set a person's payroll profile from a month on (earlier months and finalized payroll keep theirs). */
-export function ProfileDialog({ person, groups, months, month }: { person: PayrollPerson; groups: Group[]; months: string[]; month: string }) {
+export function ProfileDialog({ person, groups, month }: { person: PayrollPerson; groups: Group[]; month: string }) {
   const [open, setOpen] = useState(false);
   // First profile: start from the month the person joined (or the earliest month offered), so their first payroll is covered.
+  // Months are offered from January 2026 to December 2036 as Month and Year boxes (owner request, 10 Dec 2026).
   const started = person.start_date.slice(0, 7);
-  const earliest = months[months.length - 1];
-  const firstMonth = months.includes(started) ? started : started < earliest ? earliest : month;
+  const earliest = `${pickerYears(month)[0]}-01`;
+  const firstMonth = started < earliest ? earliest : started;
   const [v, setV] = useState({
     effective: person.profile_id ? month : firstMonth, rule: (person.pay_rule ?? "hargeisa") as PayRule, group: person.group_id ?? groups[0]?.id ?? "",
     salary: person.base_salary === null ? "" : String(person.base_salary), zaad: person.zaad_number ?? "",
@@ -52,12 +54,7 @@ export function ProfileDialog({ person, groups, months, month }: { person: Payro
               <DialogDescription>{person.full_name} — {t("payroll.profileIntro")}</DialogDescription>
             </DialogHeader>
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="p-from">{t("payroll.effectiveFrom")}</Label>
-                <NativeSelect id="p-from" value={v.effective} onChange={(e) => set({ effective: e.target.value })}>
-                  {months.map((m) => <option key={m} value={m}>{formatMonthLabel(m)}</option>)}
-                </NativeSelect>
-              </div>
+              <MonthYearSelect id="p-from" label={t("payroll.effectiveFrom")} value={v.effective} current={month} onChange={(effective) => set({ effective })} />
               <div className="space-y-1.5">
                 <Label htmlFor="p-rule">{t("payroll.rule")}</Label>
                 <NativeSelect id="p-rule" value={v.rule} onChange={(e) => set({ rule: e.target.value as PayRule })}>

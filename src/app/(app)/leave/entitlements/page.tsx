@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { AccessDenied } from "@/components/access-denied";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { businessToday } from "@/lib/dates";
+import { businessToday, pickerYears } from "@/lib/dates";
 import { t } from "@/lib/i18n";
 import { getAccess } from "@/server/auth/access";
 import { getLeavePeople } from "@/server/leave/queries";
@@ -20,16 +20,17 @@ async function Entitlements({ searchParams }: { searchParams: Search }) {
   const edit = access.permissions["leave.assign"] === "all";
   if (!edit && access.permissions["leave.review"] !== "all") return <AccessDenied />;
   const params = await searchParams;
-  const current = Number(businessToday().slice(0, 4));
-  const years = [current + 1, current, current - 1, current - 2];
-  const year = years.includes(Number(params.year)) ? Number(params.year) : current;
+  // Entitlements are yearly, so this page keeps a Year filter only (2026–2036, owner request 10 Dec 2026).
+  const current = businessToday().slice(0, 7);
+  const years = pickerYears(current);
+  const year = typeof params.year === "string" && years.includes(params.year) ? Number(params.year) : Number(current.slice(0, 4));
   const people = await getLeavePeople(year);
   const missing = people.filter((p) => p.is_active && p.entitlement === null).length;
 
   return (
     <div className="grid gap-4">
       <p className="text-sm text-muted-foreground">{t("leave.entitlementsIntro")}</p>
-      <LeaveFilters years={years} year={year} />
+      <LeaveFilters value={String(year)} current={current} yearOnly />
       {missing ? <p className="rounded-lg border border-[#F3A843] bg-white p-3 text-sm">{t("leave.missingEntitlements", { n: missing, year })}</p> : null}
       <div className="overflow-x-auto rounded-lg border bg-white">
         <Table className="min-w-[760px]">

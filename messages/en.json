@@ -1549,7 +1549,8 @@
       "owner": "Choose an active Sales Agent, Team Leader or team.",
       "invalid": "Check the fields and try again.",
       "notFound": "This target no longer exists. Refresh the page."
-    }
+    },
+    "yearBandsNote": "Performance bands are worked out per month. Choose a month to see them."
   },
   "reports": {
     "title": "Reports",
@@ -1928,7 +1929,12 @@
       "group": "Write a name of at least 2 characters.",
       "groupExists": "A group with this name already exists.",
       "notFound": "Not found. Refresh the page."
-    }
+    },
+    "yearTitle": "Payroll in {year}",
+    "yearIntro": "Each month's payroll status and totals. Open a month to calculate, review, finalize or export it.",
+    "yearStatus": "Status",
+    "yearTotal": "Total {year}",
+    "yearNotStarted": "No month of {year} has started yet."
   },
   "leave": {
     "title": "Leave",

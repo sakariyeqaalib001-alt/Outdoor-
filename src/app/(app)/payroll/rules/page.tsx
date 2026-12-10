@@ -8,7 +8,6 @@ import { businessMonth, formatMonthLabel } from "@/lib/dates";
 import { t, type MessageKey } from "@/lib/i18n";
 import { formatUSD } from "@/lib/money";
 import { PAY_RULES } from "@/lib/payroll";
-import { recentMonths } from "@/lib/sales";
 import { can, getAccess } from "@/server/auth/access";
 import { getGroups, getRules } from "@/server/payroll/queries";
 import { explainIncentive } from "@/server/payroll/sheet";
@@ -25,7 +24,7 @@ async function Rules() {
   const current = businessMonth(new Date());
   const [y, m] = current.split("-").map(Number);
   const next = new Date(Date.UTC(y, m, 1));
-  const months = [`${next.getUTCFullYear()}-${String(next.getUTCMonth() + 1).padStart(2, "0")}`, ...recentMonths(current, 12)];
+  const nextMonth = `${next.getUTCFullYear()}-${String(next.getUTCMonth() + 1).padStart(2, "0")}`;
   const [rules, groups] = await Promise.all([getRules(), getGroups()]);
   const now = `${current}-01`;
 
@@ -57,7 +56,7 @@ async function Rules() {
                   <TableCell className="text-sm">{t(`payroll.modes.${r.incentive_mode}` as MessageKey, { thr: r.threshold, rate: formatUSD(r.rate) })} <span className="text-muted-foreground">({explainIncentive({ incentive_mode: r.incentive_mode, threshold: r.threshold, rate: r.rate, grand_total: 16 })})</span></TableCell>
                   <TableCell className="text-right tabular-nums">{r.band_target}</TableCell>
                   <TableCell className="text-right tabular-nums">{r.band_baseline}</TableCell>
-                  {manage ? <TableCell>{r.id === active?.id ? <RuleDialog rule={r} months={months} /> : null}</TableCell> : null}
+                  {manage ? <TableCell>{r.id === active?.id ? <RuleDialog rule={r} current={current} next={nextMonth} /> : null}</TableCell> : null}
                 </TableRow>
               ));
             })}

@@ -4,13 +4,12 @@ import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { FormMessage } from "@/components/auth/form-message";
-import { MonthYearPills } from "@/components/month-year-pills";
+import { MonthYearPills, MonthYearSelect } from "@/components/month-year-pills";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
-import { formatMonthLabel } from "@/lib/dates";
 import { t } from "@/lib/i18n";
 import { TARGET_KPIS, type TargetKpi, type TargetScope } from "@/lib/targets";
 import { deleteTarget, saveTarget, type ActionResult } from "@/server/targets/actions";
@@ -29,6 +28,7 @@ export function MonthPicker({ month, current }: { month: string; current: string
         value={month}
         current={current}
         monthLabel={t("targets.month")}
+        allLabel={t("picker.allMonths")}
         onPick={() => requestAnimationFrame(() => form.current?.requestSubmit())}
       />
       <noscript>
@@ -48,13 +48,13 @@ type Draft = { id?: string; scope: TargetScope; owner: string; kpi: TargetKpi; s
 /** Super Admin: add or change a target (FR-CONF-02, FR-CONF-04). The database checks permission, owner, overlap and values. */
 export function TargetDialog({
   row,
-  months,
+  current,
   month,
   people,
   teams,
 }: {
   row?: TargetRow;
-  months: string[];
+  current: string;
   month: string;
   people: Owner[];
   teams: Owner[];
@@ -79,8 +79,6 @@ export function TargetDialog({
   const owners = d.scope === "agent" ? people : teams;
   const value = Number(d.value);
   const ready = d.owner && d.value.trim() !== "" && Number.isFinite(value) && value >= 0 && d.end >= d.start;
-  // Months for the period: the page's months plus any month already on the target.
-  const choices = [...new Set([...months, d.start, d.end])].sort().reverse();
 
   const set = (patch: Partial<Draft>) => setD((x) => ({ ...x, ...patch }));
   const openDialog = () => {
@@ -151,23 +149,16 @@ export function TargetDialog({
                 </NativeSelect>
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="t-start">{t("targets.startMonth")}</Label>
-                  <NativeSelect id="t-start" value={d.start} onChange={(e) => set({ start: e.target.value, end: e.target.value > d.end ? e.target.value : d.end })}>
-                    {choices.map((m) => (
-                      <option key={m} value={m}>{formatMonthLabel(m)}</option>
-                    ))}
-                  </NativeSelect>
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="t-end">{t("targets.endMonth")}</Label>
-                  <NativeSelect id="t-end" value={d.end} onChange={(e) => set({ end: e.target.value })}>
-                    {choices.filter((m) => m >= d.start).map((m) => (
-                      <option key={m} value={m}>{formatMonthLabel(m)}</option>
-                    ))}
-                  </NativeSelect>
-                </div>
+                <MonthYearSelect
+                  id="t-start"
+                  label={t("targets.startMonth")}
+                  value={d.start}
+                  current={current}
+                  onChange={(v) => set({ start: v, end: v > d.end ? v : d.end })}
+                />
+                <MonthYearSelect id="t-end" label={t("targets.endMonth")} value={d.end} current={current} onChange={(v) => set({ end: v })} />
               </div>
+              {d.end < d.start ? <p className="text-xs text-destructive">{t("targets.errors.period")}</p> : null}
               <div className="space-y-1.5">
                 <Label htmlFor="t-value">{t(d.kpi === "revenue" ? "targets.valueRevenue" : "targets.valueUnits")}</Label>
                 <Input id="t-value" inputMode="decimal" value={d.value} onChange={(e) => set({ value: e.target.value })} className="h-11 tabular-nums md:h-9" aria-describedby="t-value-hint" />
