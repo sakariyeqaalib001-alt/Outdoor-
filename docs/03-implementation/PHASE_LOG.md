@@ -1353,7 +1353,7 @@ Under each value: who changed it last and when; every change also goes to the ac
 
 ## Redesign R6 — Customer Follow-up and Targets and KPIs — 10 Dec 2026
 
-**Status:** ⏳ **Built — awaiting owner review.** User interface only; functions, logic, database and APIs unchanged. See T-43.
+**Status:** ✅ **PASSED — accepted by the owner on 10 Dec 2026 (commit 2f8292e, CI green).** User interface only; functions, logic, database and APIs unchanged. See T-43.
 
 - **Customer Follow-up (Due list and Overdue tabs):**
   - The page frame matches the other restyled pages. The two tabs show at once, while the list loads.
