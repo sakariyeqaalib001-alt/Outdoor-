@@ -1262,7 +1262,7 @@ Under each value: who changed it last and when; every change also goes to the ac
 
 ## Redesign R4 — Sales, New Sale, Sale detail, Free-month and Customers — 10 Dec 2026
 
-**Status:** ⏳ **Built — awaiting owner review.** User interface only; functions, logic, database and APIs unchanged. See T-41.
+**Status:** ✅ **PASSED — accepted by the owner on 10 Dec 2026 (commit 39e4d1c, CI green).** User interface only; functions, logic, database and APIs unchanged. See T-41.
 
 - **My Sales and Free-Month Sales:**
   - Month and Agent filters are now the Dashboard's filter pills. Picking a value reloads the same `?month=` / `?agent=` address the Show button used (the button is kept for browsers without JavaScript); "Clear filters" appears when a filter is set.
