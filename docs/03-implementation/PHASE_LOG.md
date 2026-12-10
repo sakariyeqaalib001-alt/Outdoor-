@@ -1713,7 +1713,7 @@ Under each value: who changed it last and when; every change also goes to the ac
 
 ## Phase 19 — Performance and recognition — 10 Dec 2026
 
-**Status:** ⏳ **Awaiting owner acceptance.** The owner pasted the SQL on both sites (10 Dec 2026). Owner decisions before building: D-56 (keep today's permissions) and D-57 (Sales Agents only). Technical choices: T-53.
+**Status:** ✅ **PASSED — accepted by the owner on 10 Dec 2026 (commit 4bba486, CI green). The owner pasted the SQL on both sites.** Owner decisions before building: D-56 (keep today's permissions) and D-57 (Sales Agents only). Technical choices: T-53.
 
 - **Agent performance page** (`/performance`, the menu item is now open):
   - Month and Year (with All months) and City filters; a line explaining how ranking works; a strip saying whether the month is **Final** (frozen with payroll) or **Provisional** (this month so far).
