@@ -1472,7 +1472,7 @@ Under each value: who changed it last and when; every change also goes to the ac
 
 ## Redesign R8 — Audit and Reports — 10 Dec 2026
 
-**Status:** ⏳ **Awaiting owner acceptance.** User interface only; functions, logic, database and APIs unchanged. See T-46.
+**Status:** ✅ **PASSED — accepted by the owner on 10 Dec 2026 (commit b00532b, CI green).** User interface only; functions, logic, database and APIs unchanged. See T-46.
 
 - **Audit — Cases, Events, Rules:**
   - The page frame matches the other restyled pages; the tabs show at once.
