@@ -1684,7 +1684,7 @@ Under each value: who changed it last and when; every change also goes to the ac
 
 ## Redesign R12 — Sign-in and system screens — 10 Dec 2026
 
-**Status:** ⏳ **Awaiting owner acceptance.** User interface only; functions, logic, database and APIs unchanged. See T-52. This is the last redesign phase.
+**Status:** ✅ **PASSED — accepted by the owner on 10 Dec 2026 (commit fab1347, CI green).** User interface only; functions, logic, database and APIs unchanged. See T-52. This was the last redesign phase: R1–R12 are all accepted.
 
 - **Sign-in steps:** Sign in, Verify (SMS code) and Change password share one frame: the brand strip and a white card with the logo, on the app's light-grey page background.
   - Title Case titles: "Sign In", "Enter Your Code", "Choose a New Password".
