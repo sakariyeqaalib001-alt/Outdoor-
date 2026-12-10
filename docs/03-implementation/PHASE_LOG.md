@@ -1431,7 +1431,7 @@ Under each value: who changed it last and when; every change also goes to the ac
 
 ## Redesign R7 — Stock — 10 Dec 2026
 
-**Status:** ⏳ **Awaiting owner acceptance.** User interface only; functions, logic, database and APIs unchanged. See T-45.
+**Status:** ✅ **PASSED — accepted by the owner on 10 Dec 2026 (commit c545d1a, CI green).** User interface only; functions, logic, database and APIs unchanged. See T-45.
 
 - **All four tabs:**
   - Same page frame as the other restyled pages; the tabs show at once while the tab loads.
