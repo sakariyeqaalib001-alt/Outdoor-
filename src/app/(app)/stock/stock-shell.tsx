@@ -1,8 +1,8 @@
-import { Suspense, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { AccessDenied } from "@/components/access-denied";
-import { AppHeader } from "@/components/layout/app-header";
+import { PageShell } from "@/components/layout/page-shell";
+import { PanelsSkeleton } from "@/components/page-skeleton";
 import { PageTabs } from "@/components/page-tabs";
-import { Skeleton } from "@/components/ui/skeleton";
 import { t } from "@/lib/i18n";
 import { can, getAccess } from "@/server/auth/access";
 
@@ -12,12 +12,16 @@ async function Guarded({ children }: { children: ReactNode }) {
   return children;
 }
 
-/** Header, tabs and the stock.read check shared by every Stock page; the database checks every action again. */
+/**
+ * Header, tabs and the stock.read check shared by every Stock page; the database checks every action again.
+ * Same page frame as the other restyled pages (redesign R7): the tabs show at once, above the loading placeholder.
+ */
 export function StockShell({ children }: { children: ReactNode }) {
   return (
-    <>
-      <AppHeader title={t("stock.title")} />
-      <div className="flex flex-col gap-4 p-4 md:p-6">
+    <PageShell
+      title={t("stock.title")}
+      fallback={<PanelsSkeleton count={2} />}
+      before={
         <PageTabs
           label="nav.stock"
           tabs={[
@@ -27,10 +31,9 @@ export function StockShell({ children }: { children: ReactNode }) {
             { href: "/stock/history", label: "stock.tabHistory" },
           ]}
         />
-        <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-          <Guarded>{children}</Guarded>
-        </Suspense>
-      </div>
-    </>
+      }
+    >
+      <Guarded>{children}</Guarded>
+    </PageShell>
   );
 }

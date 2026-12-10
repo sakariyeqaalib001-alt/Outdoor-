@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { PackagePlus, Send } from "lucide-react";
+import { Empty, formatCount } from "@/components/dashboard/parts";
+import { Panel } from "@/components/panel";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -28,6 +29,7 @@ function NoteField() {
   );
 }
 
+/** Issue & receive (redesign R7): the two actions in the box header, then every issue to a Supervisor. */
 async function Deliveries() {
   const supabase = await createSupabaseServerClient();
   const [{ items, locations, supervisors }, transfers, access, ids] = await Promise.all([
@@ -42,47 +44,54 @@ async function Deliveries() {
   const itemName = Object.fromEntries(items.map((i) => [i.id, i.display_name]));
   const locationById = Object.fromEntries(locations.map((l) => [l.id, l]));
 
-  return (
-    <div className="grid gap-4">
-      {canReceive || canSend ? (
-        <div className="flex flex-wrap justify-end gap-2">
-          {canReceive ? (
-            <ActionDialog
-              title="stock.receive"
-              description="stock.receiveIntro"
-              action={receiveStock}
-              trigger={<Button className="h-11 md:h-9"><PackagePlus aria-hidden="true" />{t("stock.receive")}</Button>}
-            >
-              <QuantityFields items={items} />
-              <NoteField />
-            </ActionDialog>
-          ) : null}
-          {canSend ? (
-            <ActionDialog
-              title="stock.send"
-              description="stock.sendIntro"
-              action={sendStock}
-              trigger={<Button className="h-11 md:h-9"><Send aria-hidden="true" />{t("stock.send")}</Button>}
-            >
-              <div className="space-y-1.5">
-                <Label htmlFor="teamId">{t("stock.supervisor")}</Label>
-                <NativeSelect id="teamId" name="teamId" required>
-                  {supervisors.map((tm) => (
-                    <option key={tm.id} value={tm.id}>{tm.name}</option>
-                  ))}
-                </NativeSelect>
-                {supervisors.length === 0 ? <p className="text-xs text-muted-foreground">{t("stock.noSupervisor")}</p> : null}
-              </div>
-              <QuantityFields items={items} />
-              <NoteField />
-            </ActionDialog>
-          ) : null}
-        </div>
-      ) : null}
+  const actions =
+    canReceive || canSend ? (
+      <div className="flex flex-wrap gap-2">
+        {canReceive ? (
+          <ActionDialog
+            title="stock.receiveTitle"
+            description="stock.receiveIntro"
+            action={receiveStock}
+            trigger={<Button className="h-11 md:h-9"><PackagePlus aria-hidden="true" />{t("stock.receive")}</Button>}
+          >
+            <QuantityFields items={items} />
+            <NoteField />
+          </ActionDialog>
+        ) : null}
+        {canSend ? (
+          <ActionDialog
+            title="stock.sendTitle"
+            description="stock.sendIntro"
+            action={sendStock}
+            trigger={<Button className="h-11 md:h-9"><Send aria-hidden="true" />{t("stock.send")}</Button>}
+          >
+            <div className="space-y-1.5">
+              <Label htmlFor="teamId">{t("stock.supervisor")}</Label>
+              <NativeSelect id="teamId" name="teamId" required>
+                {supervisors.map((tm) => (
+                  <option key={tm.id} value={tm.id}>{tm.name}</option>
+                ))}
+              </NativeSelect>
+              {supervisors.length === 0 ? <p className="text-xs text-muted-foreground">{t("stock.noSupervisor")}</p> : null}
+            </div>
+            <QuantityFields items={items} />
+            <NoteField />
+          </ActionDialog>
+        ) : null}
+      </div>
+    ) : undefined;
 
-      <Card>
-        <CardContent className="-my-4 overflow-x-auto px-0">
-          <Table>
+  return (
+    <div className="flex flex-col gap-4 md:gap-[18px] xl:gap-5">
+      <Panel
+        title={t("stock.deliveriesTitle")}
+        description={t(transfers.length === 1 ? "stock.issuesOne" : "stock.issuesCount", { n: formatCount(transfers.length) })}
+        action={actions}
+      >
+        {transfers.length === 0 ? (
+          <Empty text={t("stock.noDeliveries")} />
+        ) : (
+          <Table className="min-w-[860px]">
             <TableHeader>
               <TableRow>
                 <TableHead>{t("stock.sentAt")}</TableHead>
@@ -94,36 +103,30 @@ async function Deliveries() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {transfers.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">{t("stock.noDeliveries")}</TableCell>
-                </TableRow>
-              ) : (
-                transfers.map((tr) => {
-                  const mayAccept = tr.status === "sent" && (isSuperAdmin || (ids && locationById[tr.to_location_id]?.leader_id === ids.userId));
-                  return (
-                    <TableRow key={tr.id}>
-                      <TableCell className="whitespace-nowrap tabular-nums">{formatBusinessDateTime(new Date(tr.sent_at))}</TableCell>
-                      <TableCell className="font-semibold">{locationById[tr.to_location_id]?.label}</TableCell>
-                      <TableCell>{linesText(tr.lines, itemName)}</TableCell>
-                      <TableCell><TransferStatus status={tr.status} /></TableCell>
-                      <TableCell className="max-w-48 truncate text-muted-foreground">{tr.note}</TableCell>
-                      <TableCell>
-                        <div className="flex justify-end gap-2">
-                          {mayAccept ? <ActionButton label="stock.accept" run={acceptTransfer.bind(null, tr.id)} /> : null}
-                          {canSend && tr.status === "sent" ? (
-                            <ActionButton label="stock.cancel" variant="outline" ask="stock.cancelReason" run={cancelTransfer.bind(null, tr.id)} />
-                          ) : null}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })
-              )}
+              {transfers.map((tr) => {
+                const mayAccept = tr.status === "sent" && (isSuperAdmin || (ids && locationById[tr.to_location_id]?.leader_id === ids.userId));
+                return (
+                  <TableRow key={tr.id}>
+                    <TableCell className="whitespace-nowrap tabular-nums">{formatBusinessDateTime(new Date(tr.sent_at))}</TableCell>
+                    <TableCell className="font-semibold">{locationById[tr.to_location_id]?.label}</TableCell>
+                    <TableCell>{linesText(tr.lines, itemName)}</TableCell>
+                    <TableCell><TransferStatus status={tr.status} /></TableCell>
+                    <TableCell className="max-w-48 truncate text-muted-foreground">{tr.note}</TableCell>
+                    <TableCell>
+                      <div className="flex justify-end gap-2">
+                        {mayAccept ? <ActionButton label="stock.accept" run={acceptTransfer.bind(null, tr.id)} /> : null}
+                        {canSend && tr.status === "sent" ? (
+                          <ActionButton label="stock.cancel" title="stock.cancelTitle" variant="outline" ask="stock.cancelReason" run={cancelTransfer.bind(null, tr.id)} />
+                        ) : null}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
-        </CardContent>
-      </Card>
+        )}
+      </Panel>
     </div>
   );
 }

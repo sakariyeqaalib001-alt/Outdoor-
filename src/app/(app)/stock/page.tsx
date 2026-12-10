@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Empty, formatCount } from "@/components/dashboard/parts";
+import { Panel } from "@/components/panel";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { businessToday, formatBusinessDateTime } from "@/lib/dates";
+import { businessToday, formatBusinessDateTime, formatDateOnly } from "@/lib/dates";
 import { t } from "@/lib/i18n";
 import { linesText } from "@/lib/stock";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -9,11 +10,13 @@ import { acceptTransfer } from "@/server/stock/actions";
 import { getAccess } from "@/server/auth/access";
 import { getSessionId } from "@/server/auth/session";
 import { getReport, getStockContext, listTransfers } from "@/server/stock/queries";
+import { LocationTable } from "./stock-parts";
 import { StockShell } from "./stock-shell";
 import { ActionButton } from "./stock-ui";
 
 export const metadata: Metadata = { title: t("nav.stock") };
 
+/** Stock Overview (redesign R7): stock waiting for acceptance, then today's stock per location. */
 async function Overview() {
   const today = businessToday();
   const supabase = await createSupabaseServerClient();
@@ -34,80 +37,43 @@ async function Overview() {
   );
 
   return (
-    <div className="grid gap-4">
-      <p className="text-sm text-muted-foreground">{t("stock.overviewIntro")}</p>
+    <div className="flex flex-col gap-4 md:gap-[18px] xl:gap-5">
+      <p className="max-w-4xl text-sm text-muted-foreground">{t("stock.overviewIntro")}</p>
 
       {toAccept.length > 0 ? (
-        <Card className="border-brand-highlight">
-          <CardHeader>
-            <CardTitle className="brand-title text-base">{t("stock.toAccept")}</CardTitle>
-            <CardDescription>{t("stock.toAcceptIntro")}</CardDescription>
-          </CardHeader>
-          <CardContent className="-mb-4 overflow-x-auto border-t px-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t("stock.sentAt")}</TableHead>
-                  <TableHead>{t("stock.supervisor")}</TableHead>
-                  <TableHead>{t("stock.items")}</TableHead>
-                  <TableHead className="w-28"><span className="sr-only">{t("stock.accept")}</span></TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {toAccept.map((tr) => (
-                  <TableRow key={tr.id}>
-                    <TableCell className="whitespace-nowrap tabular-nums">{formatBusinessDateTime(new Date(tr.sent_at))}</TableCell>
-                    <TableCell className="font-semibold">{locationById[tr.to_location_id]?.label}</TableCell>
-                    <TableCell>{linesText(tr.lines, itemName)}</TableCell>
-                    <TableCell>
-                      <ActionButton label="stock.accept" run={acceptTransfer.bind(null, tr.id)} />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      ) : null}
-
-      <Card>
-        <CardContent className="-my-4 overflow-x-auto px-0">
-          <Table>
+        <Panel
+          title={t("stock.toAccept")}
+          description={`${t("stock.toAcceptIntro")} ${t(toAccept.length === 1 ? "stock.waitingOne" : "stock.waitingCount", { n: formatCount(toAccept.length) })}`}
+          className="border-brand-highlight/55"
+        >
+          <Table className="min-w-[620px]">
             <TableHeader>
               <TableRow>
-                <TableHead>{t("stock.location")}</TableHead>
-                {items.map((i) => (
-                  <TableHead key={i.id} className="text-right">{i.display_name}</TableHead>
-                ))}
+                <TableHead>{t("stock.sentAt")}</TableHead>
+                <TableHead>{t("stock.supervisor")}</TableHead>
+                <TableHead>{t("stock.items")}</TableHead>
+                <TableHead className="w-28"><span className="sr-only">{t("stock.accept")}</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {shownLocations.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={items.length + 1} className="py-10 text-center text-muted-foreground">{t("stock.noStock")}</TableCell>
+              {toAccept.map((tr) => (
+                <TableRow key={tr.id}>
+                  <TableCell className="whitespace-nowrap tabular-nums">{formatBusinessDateTime(new Date(tr.sent_at))}</TableCell>
+                  <TableCell className="font-semibold">{locationById[tr.to_location_id]?.label}</TableCell>
+                  <TableCell>{linesText(tr.lines, itemName)}</TableCell>
+                  <TableCell>
+                    <ActionButton label="stock.accept" run={acceptTransfer.bind(null, tr.id)} />
+                  </TableCell>
                 </TableRow>
-              ) : (
-                shownLocations.map((loc) => (
-                  <TableRow key={loc.id}>
-                    <TableCell className="font-semibold">{loc.label}</TableCell>
-                    {items.map((i) => {
-                      const c = cell(loc.id, i.id);
-                      return (
-                        <TableCell key={i.id} className="text-right tabular-nums">
-                          <span className="text-base font-semibold">{c?.closing ?? 0}</span>
-                          {c && c.in_transit > 0 ? (
-                            <span className="block text-xs text-muted-foreground">+{c.in_transit} {t("stock.inTransit")}</span>
-                          ) : null}
-                        </TableCell>
-                      );
-                    })}
-                  </TableRow>
-                ))
-              )}
+              ))}
             </TableBody>
           </Table>
-        </CardContent>
-      </Card>
+        </Panel>
+      ) : null}
+
+      <Panel title={t("stock.byLocation")} description={t("stock.byLocationIntro", { date: formatDateOnly(today) })}>
+        {shownLocations.length === 0 ? <Empty text={t("stock.noStock")} /> : <LocationTable items={items} locations={shownLocations} cell={cell} />}
+      </Panel>
     </div>
   );
 }

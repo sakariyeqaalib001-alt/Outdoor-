@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { Plus, Undo2 } from "lucide-react";
+import { Empty, formatCount } from "@/components/dashboard/parts";
+import { Panel } from "@/components/panel";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -16,6 +17,7 @@ import { recordRefundReturn } from "@/server/refunds/actions";
 import { refundsToCollect, type CollectRow } from "@/server/refunds/queries";
 import { decideAdjustment, recordReturn, requestAdjustment } from "@/server/stock/actions";
 import { getStockContext, listAdjustments, namesOf, type StockItem } from "@/server/stock/queries";
+import { ChoiceCheckbox } from "../stock-parts";
 import { StockShell } from "../stock-shell";
 import { ActionButton, ActionDialog } from "../stock-ui";
 
@@ -45,13 +47,15 @@ const ADJ_STATUS = {
 /** Approved refunds whose devices have not all come back (FR-REF-08): the Stock Officer records each one here. */
 function RefundCollect({ rows }: { rows: CollectRow[] }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="brand-title text-base">{t("refunds.collectTitle")}</CardTitle>
-        <CardDescription>{t("refunds.collectIntro")}</CardDescription>
-      </CardHeader>
-      <CardContent className="-mb-4 overflow-x-auto border-t px-0">
-        <Table>
+    <Panel
+      title={t("refunds.collectTitle")}
+      description={`${t("refunds.collectIntro")} ${t(rows.length === 1 ? "stock.toCollectOne" : "stock.toCollectCount", { n: formatCount(rows.length) })}`}
+      className={rows.length > 0 ? "border-brand-highlight/55" : undefined}
+    >
+      {rows.length === 0 ? (
+        <Empty text={t("refunds.collectNone")} />
+      ) : (
+        <Table className="min-w-[860px]">
           <TableHeader>
             <TableRow>
               <TableHead>{t("refunds.decidedAt")}</TableHead>
@@ -63,52 +67,44 @@ function RefundCollect({ rows }: { rows: CollectRow[] }) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">{t("refunds.collectNone")}</TableCell>
+            {rows.map((r) => (
+              <TableRow key={`${r.refund_id}-${r.item_id}`}>
+                <TableCell className="whitespace-nowrap tabular-nums">{formatBusinessDateTime(new Date(r.decided_at))}</TableCell>
+                <TableCell className="font-semibold">{r.customer_name}<span className="block text-xs font-normal text-muted-foreground">{r.agent ?? "—"}</span></TableCell>
+                <TableCell>{r.team ?? "—"}</TableCell>
+                <TableCell>{r.item}</TableCell>
+                <TableCell className="tabular-nums">{t("refunds.outstanding", { returned: String(r.returned), given: String(r.given) })}</TableCell>
+                <TableCell className="text-right">
+                  <ActionDialog
+                    title="refunds.returnTitle"
+                    description="refunds.collectIntro"
+                    action={recordRefundReturn}
+                    trigger={<Button size="sm"><Undo2 aria-hidden="true" />{t("refunds.recordReturn")}</Button>}
+                  >
+                    <input type="hidden" name="refundId" value={r.refund_id} />
+                    <input type="hidden" name="itemId" value={r.item_id} />
+                    <p className="text-sm"><span className="font-semibold">{r.customer_name}</span> · {r.item}</p>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="quantity">{t("refunds.quantity")}</Label>
+                      <Input id="quantity" name="quantity" required inputMode="numeric" pattern="\d+" defaultValue={String(r.given - r.returned)} className="h-11 tabular-nums md:h-9" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="note">{t("refunds.returnNote")}</Label>
+                      <Input id="note" name="note" maxLength={500} className="h-11 md:h-9" />
+                    </div>
+                    <ChoiceCheckbox name="faulty" label={t("refunds.faulty")} />
+                  </ActionDialog>
+                </TableCell>
               </TableRow>
-            ) : (
-              rows.map((r) => (
-                <TableRow key={`${r.refund_id}-${r.item_id}`}>
-                  <TableCell className="whitespace-nowrap tabular-nums">{formatBusinessDateTime(new Date(r.decided_at))}</TableCell>
-                  <TableCell className="font-semibold">{r.customer_name}<span className="block text-xs font-normal text-muted-foreground">{r.agent ?? "—"}</span></TableCell>
-                  <TableCell>{r.team ?? "—"}</TableCell>
-                  <TableCell>{r.item}</TableCell>
-                  <TableCell className="tabular-nums">{t("refunds.outstanding", { returned: String(r.returned), given: String(r.given) })}</TableCell>
-                  <TableCell className="text-right">
-                    <ActionDialog
-                      title="refunds.returnTitle"
-                      description="refunds.collectIntro"
-                      action={recordRefundReturn}
-                      trigger={<Button size="sm"><Undo2 aria-hidden="true" />{t("refunds.recordReturn")}</Button>}
-                    >
-                      <input type="hidden" name="refundId" value={r.refund_id} />
-                      <input type="hidden" name="itemId" value={r.item_id} />
-                      <p className="text-sm"><span className="font-semibold">{r.customer_name}</span> · {r.item}</p>
-                      <div className="space-y-1.5">
-                        <Label htmlFor="quantity">{t("refunds.quantity")}</Label>
-                        <Input id="quantity" name="quantity" required inputMode="numeric" pattern="\d+" defaultValue={String(r.given - r.returned)} className="h-11 tabular-nums md:h-9" />
-                      </div>
-                      <div className="space-y-1.5">
-                        <Label htmlFor="note">{t("refunds.returnNote")}</Label>
-                        <Input id="note" name="note" maxLength={500} className="h-11 md:h-9" />
-                      </div>
-                      <label className="flex items-center gap-2 text-sm">
-                        <input type="checkbox" name="faulty" value="true" className="size-4 accent-[#047B95]" />
-                        {t("refunds.faulty")}
-                      </label>
-                    </ActionDialog>
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
+            ))}
           </TableBody>
         </Table>
-      </CardContent>
-    </Card>
+      )}
+    </Panel>
   );
 }
 
+/** Returns & adjustments (redesign R7): refund devices to collect, recording a return, and adjustments. */
 async function Returns() {
   const supabase = await createSupabaseServerClient();
   const [{ items, locations, teams }, adjustments, access, ids] = await Promise.all([
@@ -126,17 +122,15 @@ async function Returns() {
   const locationLabel = Object.fromEntries(locations.map((l) => [l.id, l.label]));
 
   return (
-    <div className="grid gap-4">
+    <div className="flex flex-col gap-4 md:gap-[18px] xl:gap-5">
       {collect ? <RefundCollect rows={collect} /> : null}
       {canReturn ? (
-        <Card>
-          <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
-            <div className="space-y-1.5">
-              <CardTitle className="brand-title text-base">{t("stock.recordReturn")}</CardTitle>
-              <CardDescription>{t("stock.returnIntro")}</CardDescription>
-            </div>
+        <Panel
+          title={t("stock.returnTitle")}
+          description={t("stock.returnIntro")}
+          action={
             <ActionDialog
-              title="stock.recordReturn"
+              title="stock.returnTitle"
               description="stock.returnIntro"
               action={recordReturn}
               trigger={<Button className="h-11 md:h-9"><Undo2 aria-hidden="true" />{t("stock.recordReturn")}</Button>}
@@ -170,24 +164,21 @@ async function Returns() {
                 <Input id="note" name="note" maxLength={500} className="h-11 md:h-9" aria-describedby="note-hint" />
                 <p id="note-hint" className="text-xs text-muted-foreground">{t("stock.returnNoteHint")}</p>
               </div>
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" name="faulty" value="true" className="size-4 accent-[#047B95]" />
-                {t("stock.markFaulty")}
-              </label>
+              <ChoiceCheckbox name="faulty" label={t("stock.markFaulty")} />
             </ActionDialog>
-          </CardHeader>
-        </Card>
+          }
+        >
+          {null}
+        </Panel>
       ) : null}
 
-      <Card>
-        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1.5">
-            <CardTitle className="brand-title text-base">{t("stock.adjustments")}</CardTitle>
-            <CardDescription>{t("stock.adjustmentsIntro")}</CardDescription>
-          </div>
-          {canRequest ? (
+      <Panel
+        title={t("stock.adjustments")}
+        description={`${t("stock.adjustmentsIntro")} ${t(adjustments.length === 1 ? "stock.adjustmentsOne" : "stock.adjustmentsCount", { n: formatCount(adjustments.length) })}`}
+        action={
+          canRequest ? (
             <ActionDialog
-              title="stock.requestAdjustment"
+              title="stock.requestAdjustmentTitle"
               description="stock.adjustmentsIntro"
               action={requestAdjustment}
               trigger={<Button className="h-11 md:h-9"><Plus aria-hidden="true" />{t("stock.requestAdjustment")}</Button>}
@@ -213,10 +204,13 @@ async function Returns() {
                 <Input id="reason" name="reason" required minLength={3} maxLength={500} className="h-11 md:h-9" />
               </div>
             </ActionDialog>
-          ) : null}
-        </CardHeader>
-        <CardContent className="-mb-4 overflow-x-auto border-t px-0">
-          <Table>
+          ) : undefined
+        }
+      >
+        {adjustments.length === 0 ? (
+          <Empty text={t("stock.noAdjustments")} />
+        ) : (
+          <Table className="min-w-[960px]">
             <TableHeader>
               <TableRow>
                 <TableHead>{t("stock.requestedAt")}</TableHead>
@@ -230,35 +224,29 @@ async function Returns() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {adjustments.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={8} className="py-10 text-center text-muted-foreground">{t("stock.noAdjustments")}</TableCell>
+              {adjustments.map((a) => (
+                <TableRow key={a.id}>
+                  <TableCell className="whitespace-nowrap tabular-nums">{formatBusinessDateTime(new Date(a.requested_at))}</TableCell>
+                  <TableCell>{locationLabel[a.location_id]}</TableCell>
+                  <TableCell>{itemName[a.item_id]}</TableCell>
+                  <TableCell className="text-right font-semibold tabular-nums">{a.quantity_change > 0 ? `+${a.quantity_change}` : `−${-a.quantity_change}`}</TableCell>
+                  <TableCell className="max-w-56">{a.reason}{a.decision_note ? <span className="block text-xs text-muted-foreground">{a.decision_note}</span> : null}</TableCell>
+                  <TableCell>{a.requested_by ? names[a.requested_by] ?? "—" : "—"}</TableCell>
+                  <TableCell><StatusBadge status={ADJ_STATUS[a.status].badge} label={t(ADJ_STATUS[a.status].label)} /></TableCell>
+                  <TableCell>
+                    {canApprove && a.status === "requested" && a.requested_by !== ids?.userId ? (
+                      <div className="flex justify-end gap-2">
+                        <ActionButton label="stock.approve" title="stock.approveTitle" ask="stock.decisionNote" run={decideAdjustment.bind(null, a.id, true)} />
+                        <ActionButton label="stock.reject" title="stock.rejectTitle" variant="outline" ask="stock.decisionNote" run={decideAdjustment.bind(null, a.id, false)} />
+                      </div>
+                    ) : null}
+                  </TableCell>
                 </TableRow>
-              ) : (
-                adjustments.map((a) => (
-                  <TableRow key={a.id}>
-                    <TableCell className="whitespace-nowrap tabular-nums">{formatBusinessDateTime(new Date(a.requested_at))}</TableCell>
-                    <TableCell>{locationLabel[a.location_id]}</TableCell>
-                    <TableCell>{itemName[a.item_id]}</TableCell>
-                    <TableCell className="text-right font-semibold tabular-nums">{a.quantity_change > 0 ? `+${a.quantity_change}` : `−${-a.quantity_change}`}</TableCell>
-                    <TableCell className="max-w-56">{a.reason}{a.decision_note ? <span className="block text-xs text-muted-foreground">{a.decision_note}</span> : null}</TableCell>
-                    <TableCell>{a.requested_by ? names[a.requested_by] ?? "—" : "—"}</TableCell>
-                    <TableCell><StatusBadge status={ADJ_STATUS[a.status].badge} label={t(ADJ_STATUS[a.status].label)} /></TableCell>
-                    <TableCell>
-                      {canApprove && a.status === "requested" && a.requested_by !== ids?.userId ? (
-                        <div className="flex justify-end gap-2">
-                          <ActionButton label="stock.approve" ask="stock.decisionNote" run={decideAdjustment.bind(null, a.id, true)} />
-                          <ActionButton label="stock.reject" variant="outline" ask="stock.decisionNote" run={decideAdjustment.bind(null, a.id, false)} />
-                        </div>
-                      ) : null}
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
+              ))}
             </TableBody>
           </Table>
-        </CardContent>
-      </Card>
+        )}
+      </Panel>
     </div>
   );
 }

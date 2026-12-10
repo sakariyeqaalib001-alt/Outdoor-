@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ChevronDown } from "lucide-react";
+import { Empty } from "@/components/dashboard/parts";
+import { CARD, PAD, Panel } from "@/components/panel";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { businessToday, formatBusinessDateTime, formatDateOnly } from "@/lib/dates";
 import { t } from "@/lib/i18n";
 import { linesText } from "@/lib/stock";
+import { cn } from "@/lib/utils";
 import {
   getReport,
   getStockContext,
@@ -14,32 +14,22 @@ import {
   listMovementsBetween,
   listTransfersBetween,
   namesOf,
-  type StockItem,
 } from "@/server/stock/queries";
+import { ItemTotals, LocationTable } from "../stock-parts";
 import { StockShell } from "../stock-shell";
+import { DateRangeFilter, TransferStatus } from "../stock-ui";
 
 export const metadata: Metadata = { title: t("stock.tabHistory") };
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 
-/** "3 WiFi Router · 2 PDCOM" — per-item totals shown above a list. */
-function Totals({ items, totals }: { items: StockItem[]; totals: Record<string, number> }) {
-  return (
-    <div className="flex flex-wrap gap-2">
-      {items.map((i) => (
-        <span key={i.id} className="rounded-md border bg-white px-3 py-1.5 text-sm">
-          <span className="text-base font-semibold tabular-nums">{totals[i.id] ?? 0}</span> {i.display_name}
-        </span>
-      ))}
-    </div>
-  );
-}
-
+/** Report & history (redesign R7): dates as filter pills, the stock report, received / issued, stock by location and the movement history. */
 async function History({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams;
   const today = businessToday();
-  const from = typeof params.from === "string" && DATE.test(params.from) ? params.from : `${today.slice(0, 8)}01`;
+  const monthStart = `${today.slice(0, 8)}01`;
+  const from = typeof params.from === "string" && DATE.test(params.from) ? params.from : monthStart;
   const to = typeof params.to === "string" && DATE.test(params.to) && params.to >= from ? params.to : today;
 
   const [{ items, locations }, report, receivedRows, issuedRows, movements] = await Promise.all([
@@ -91,58 +81,41 @@ async function History({ searchParams }: { searchParams: Promise<Record<string, 
   const cell = (loc: string, item: string) => report.find((r) => r.location_id === loc && r.item_id === item);
 
   return (
-    <div className="grid gap-4">
-      <Card>
-        <CardHeader>
-          <CardTitle className="brand-title text-base">{t("stock.report")}</CardTitle>
-          <CardDescription>{t("stock.reportIntro", { from: formatDateOnly(from), to: formatDateOnly(to) })}</CardDescription>
-          <form className="flex flex-wrap items-end gap-3 pt-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="from">{t("stock.dateFrom")}</Label>
-              <Input id="from" name="from" type="date" defaultValue={from} className="h-11 md:h-9" />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="to">{t("stock.dateTo")}</Label>
-              <Input id="to" name="to" type="date" defaultValue={to} className="h-11 md:h-9" />
-            </div>
-            <Button type="submit" variant="outline" className="h-11 md:h-9">{t("stock.show")}</Button>
-          </form>
-        </CardHeader>
-        <CardContent className="-mb-4 overflow-x-auto border-t px-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead />
-                {items.map((i) => (
-                  <TableHead key={i.id} className="text-right">{i.display_name}</TableHead>
-                ))}
-                <TableHead className="text-right">{t("stock.total")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {summary.map((row) => (
-                <TableRow key={row.key} className={row.strong ? "bg-muted/50" : undefined}>
-                  <TableCell className={row.strong ? "font-semibold" : row.muted ? "text-muted-foreground" : undefined}>{row.label}</TableCell>
-                  {items.map((i) => (
-                    <TableCell key={i.id} className={`text-right tabular-nums ${row.strong ? "text-base font-semibold" : ""}`}>{row.values[i.id]}</TableCell>
-                  ))}
-                  <TableCell className="text-right font-semibold tabular-nums">{sum(items.map((i) => row.values[i.id]))}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+    <div className="flex flex-col gap-4 md:gap-[18px] xl:gap-5">
+      <DateRangeFilter from={from} to={to} changed={from !== monthStart || to !== today} />
 
-      <div className="grid gap-4 xl:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="brand-title text-base">{t("stock.receivedTitle")}</CardTitle>
-            <CardDescription>{t("stock.receivedIntro")}</CardDescription>
-            <Totals items={items} totals={receivedTotal} />
-          </CardHeader>
-          <CardContent className="-mb-4 overflow-x-auto border-t px-0">
-            <Table>
+      <Panel title={t("stock.report")} description={t("stock.reportIntro", { from: formatDateOnly(from), to: formatDateOnly(to) })}>
+        <Table className="min-w-[560px]">
+          <TableHeader>
+            <TableRow>
+              <TableHead />
+              {items.map((i) => (
+                <TableHead key={i.id} className="text-right">{i.display_name}</TableHead>
+              ))}
+              <TableHead className="text-right">{t("stock.total")}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {summary.map((row) => (
+              <TableRow key={row.key} className={row.strong ? "bg-muted/50" : undefined}>
+                <TableCell className={row.strong ? "font-semibold text-foreground" : row.muted ? "text-muted-foreground" : undefined}>{row.label}</TableCell>
+                {items.map((i) => (
+                  <TableCell key={i.id} className={cn("text-right tabular-nums", row.strong && "text-base font-semibold text-foreground")}>{row.values[i.id]}</TableCell>
+                ))}
+                <TableCell className="text-right font-semibold tabular-nums">{sum(items.map((i) => row.values[i.id]))}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </Panel>
+
+      <div className="grid items-start gap-4 md:gap-[18px] xl:gap-5 2xl:grid-cols-2">
+        <Panel title={t("stock.receivedTitle")} description={t("stock.receivedIntro")}>
+          <ItemTotals items={items} totals={receivedTotal} />
+          {receivedRows.length === 0 ? (
+            <Empty text={t("stock.noneReceived")} />
+          ) : (
+            <Table className="min-w-[620px]">
               <TableHeader>
                 <TableRow>
                   <TableHead>{t("stock.when")}</TableHead>
@@ -154,125 +127,71 @@ async function History({ searchParams }: { searchParams: Promise<Record<string, 
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {receivedRows.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">{t("stock.noneReceived")}</TableCell>
+                {receivedRows.map((m) => (
+                  <TableRow key={m.id}>
+                    <TableCell className="whitespace-nowrap tabular-nums">{formatBusinessDateTime(new Date(m.occurred_at))}</TableCell>
+                    <TableCell>{itemName[m.item_id] ?? "—"}</TableCell>
+                    <TableCell className="text-right font-semibold tabular-nums">{m.quantity}</TableCell>
+                    <TableCell>
+                      {m.movement_type === "receipt" ? t("stock.supplier") : m.from_location_id ? label(m.from_location_id) : t("stock.fromCustomer")}
+                      {m.reason ? <span className="block max-w-48 text-xs text-muted-foreground">{m.reason}</span> : null}
+                    </TableCell>
+                    <TableCell>{label(m.to_location_id)}</TableCell>
+                    <TableCell>{m.actor_id ? names[m.actor_id] ?? "—" : "—"}</TableCell>
                   </TableRow>
-                ) : (
-                  receivedRows.map((m) => (
-                    <TableRow key={m.id}>
-                      <TableCell className="whitespace-nowrap tabular-nums">{formatBusinessDateTime(new Date(m.occurred_at))}</TableCell>
-                      <TableCell>{itemName[m.item_id] ?? "—"}</TableCell>
-                      <TableCell className="text-right font-semibold tabular-nums">{m.quantity}</TableCell>
-                      <TableCell>
-                        {m.movement_type === "receipt" ? t("stock.supplier") : m.from_location_id ? label(m.from_location_id) : t("stock.fromCustomer")}
-                        {m.reason ? <span className="block max-w-48 text-xs text-muted-foreground">{m.reason}</span> : null}
-                      </TableCell>
-                      <TableCell>{label(m.to_location_id)}</TableCell>
-                      <TableCell>{m.actor_id ? names[m.actor_id] ?? "—" : "—"}</TableCell>
-                    </TableRow>
-                  ))
-                )}
+                ))}
               </TableBody>
             </Table>
-          </CardContent>
-        </Card>
+          )}
+        </Panel>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="brand-title text-base">{t("stock.issuedTitle")}</CardTitle>
-            <CardDescription>{t("stock.issuedIntro")}</CardDescription>
-            <Totals items={items} totals={issuedTotal} />
-          </CardHeader>
-          <CardContent className="-mb-4 overflow-x-auto border-t px-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t("stock.sentAt")}</TableHead>
-                  <TableHead>{t("stock.supervisor")}</TableHead>
-                  <TableHead>{t("stock.items")}</TableHead>
-                  <TableHead>{t("stock.status")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {issuedRows.length === 0 ? (
+        <Panel title={t("stock.issuedTitle")} description={t("stock.issuedIntro")}>
+          <ItemTotals items={items} totals={issuedTotal} />
+          {issuedRows.length === 0 ? (
+            <Empty text={t("stock.noneIssued")} />
+          ) : (
+            <>
+              <Table className="min-w-[520px]">
+                <TableHeader>
                   <TableRow>
-                    <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">{t("stock.noneIssued")}</TableCell>
+                    <TableHead>{t("stock.sentAt")}</TableHead>
+                    <TableHead>{t("stock.supervisor")}</TableHead>
+                    <TableHead>{t("stock.items")}</TableHead>
+                    <TableHead>{t("stock.status")}</TableHead>
                   </TableRow>
-                ) : (
-                  issuedRows.map((tr) => (
+                </TableHeader>
+                <TableBody>
+                  {issuedRows.map((tr) => (
                     <TableRow key={tr.id} className={tr.status === "cancelled" ? "text-muted-foreground line-through" : undefined}>
                       <TableCell className="whitespace-nowrap tabular-nums">{formatBusinessDateTime(new Date(tr.sent_at))}</TableCell>
                       <TableCell className="font-semibold">{label(tr.to_location_id)}</TableCell>
                       <TableCell>{linesText(tr.lines, itemName)}</TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        {tr.status === "sent" ? t("stock.statusSent") : tr.status === "accepted" ? t("stock.statusAccepted") : t("stock.statusCancelled")}
-                      </TableCell>
+                      <TableCell className="whitespace-nowrap"><TransferStatus status={tr.status} /></TableCell>
                     </TableRow>
-                  ))
-                )}
-              </TableBody>
-              {issuedRows.some((tr) => tr.status === "cancelled") ? (
-                <TableFooter>
-                  <TableRow>
-                    <TableCell colSpan={4} className="text-xs font-normal text-muted-foreground">{t("stock.cancelledNotCounted")}</TableCell>
-                  </TableRow>
-                </TableFooter>
-              ) : null}
-            </Table>
-          </CardContent>
-        </Card>
+                  ))}
+                </TableBody>
+              </Table>
+              {issuedRows.some((tr) => tr.status === "cancelled") ? <p className="text-xs text-muted-foreground">{t("stock.cancelledNotCounted")}</p> : null}
+            </>
+          )}
+        </Panel>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="brand-title text-base">{t("stock.byLocation")}</CardTitle>
-          <CardDescription>{t("stock.byLocationIntro", { date: formatDateOnly(to) })}</CardDescription>
-        </CardHeader>
-        <CardContent className="-mb-4 overflow-x-auto border-t px-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("stock.location")}</TableHead>
-                {items.map((i) => (
-                  <TableHead key={i.id} className="text-right">{i.display_name}</TableHead>
-                ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {shownLocations.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={items.length + 1} className="py-8 text-center text-muted-foreground">{t("stock.noStock")}</TableCell>
-                </TableRow>
-              ) : (
-                shownLocations.map((loc) => (
-                  <TableRow key={loc.id}>
-                    <TableCell className="font-semibold">{loc.label}</TableCell>
-                    {items.map((i) => {
-                      const c = cell(loc.id, i.id);
-                      return (
-                        <TableCell key={i.id} className="text-right tabular-nums">
-                          <span className="font-semibold">{c?.closing ?? 0}</span>
-                          {c && c.in_transit > 0 ? <span className="block text-xs text-muted-foreground">+{c.in_transit} {t("stock.inTransit")}</span> : null}
-                        </TableCell>
-                      );
-                    })}
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+      <Panel title={t("stock.byLocation")} description={t("stock.byLocationIntro", { date: formatDateOnly(to) })}>
+        {shownLocations.length === 0 ? <Empty text={t("stock.noStock")} /> : <LocationTable items={items} locations={shownLocations} cell={cell} />}
+      </Panel>
 
-      <Card>
-        <details>
-          <summary className="cursor-pointer list-none p-6">
-            <span className="brand-title text-base font-semibold">{t("stock.history")}</span>
-            <span className="block text-sm text-muted-foreground">{t("stock.historyIntro")}</span>
-          </summary>
-          <CardContent className="-mb-4 overflow-x-auto border-t px-0">
-            <Table>
+      <details className={cn(CARD, PAD, "group")}>
+        <summary className="grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-0.5 [&::-webkit-details-marker]:hidden">
+          <h2 className="text-base leading-snug text-foreground normal-case">{t("stock.history")}</h2>
+          <ChevronDown aria-hidden="true" className="row-span-2 mt-0.5 size-4 text-muted-foreground transition-transform group-open:rotate-180" />
+          <span className="text-[13px] text-muted-foreground">{t("stock.historyIntro")}</span>
+        </summary>
+        <div className="mt-[18px]">
+          {movements.length === 0 ? (
+            <Empty text={t("stock.noMovements")} />
+          ) : (
+            <Table className="min-w-[960px]">
               <TableHeader>
                 <TableRow>
                   <TableHead>{t("stock.when")}</TableHead>
@@ -286,29 +205,23 @@ async function History({ searchParams }: { searchParams: Promise<Record<string, 
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {movements.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={8} className="py-10 text-center text-muted-foreground">{t("stock.noMovements")}</TableCell>
+                {movements.map((m) => (
+                  <TableRow key={m.id}>
+                    <TableCell className="whitespace-nowrap tabular-nums">{formatBusinessDateTime(new Date(m.occurred_at))}</TableCell>
+                    <TableCell>{t(`stock.types.${m.movement_type as "receipt"}`)}</TableCell>
+                    <TableCell>{itemName[m.item_id] ?? "—"}</TableCell>
+                    <TableCell className="text-right tabular-nums">{m.quantity}</TableCell>
+                    <TableCell>{label(m.from_location_id)}</TableCell>
+                    <TableCell>{label(m.to_location_id)}</TableCell>
+                    <TableCell className="max-w-56 text-muted-foreground">{m.reason}</TableCell>
+                    <TableCell>{m.actor_id ? names[m.actor_id] ?? "—" : "—"}</TableCell>
                   </TableRow>
-                ) : (
-                  movements.map((m) => (
-                    <TableRow key={m.id}>
-                      <TableCell className="whitespace-nowrap tabular-nums">{formatBusinessDateTime(new Date(m.occurred_at))}</TableCell>
-                      <TableCell>{t(`stock.types.${m.movement_type as "receipt"}`)}</TableCell>
-                      <TableCell>{itemName[m.item_id] ?? "—"}</TableCell>
-                      <TableCell className="text-right tabular-nums">{m.quantity}</TableCell>
-                      <TableCell>{label(m.from_location_id)}</TableCell>
-                      <TableCell>{label(m.to_location_id)}</TableCell>
-                      <TableCell className="max-w-56 text-muted-foreground">{m.reason}</TableCell>
-                      <TableCell>{m.actor_id ? names[m.actor_id] ?? "—" : "—"}</TableCell>
-                    </TableRow>
-                  ))
-                )}
+                ))}
               </TableBody>
             </Table>
-          </CardContent>
-        </details>
-      </Card>
+          )}
+        </div>
+      </details>
     </div>
   );
 }

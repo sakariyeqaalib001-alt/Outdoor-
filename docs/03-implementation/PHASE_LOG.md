@@ -1428,3 +1428,44 @@ Under each value: who changed it last and when; every change also goes to the ac
 
 **Next prompt (not executed):**
 > Proceed with Redesign R7 only: Stock in the Sales Overview style.
+
+## Redesign R7 — Stock — 10 Dec 2026
+
+**Status:** ⏳ **Awaiting owner acceptance.** User interface only; functions, logic, database and APIs unchanged. See T-45.
+
+- **All four tabs:**
+  - Same page frame as the other restyled pages; the tabs show at once while the tab loads.
+  - Titled white boxes with counts.
+  - Empty lists show the "nothing here" card.
+  - Windows have Title Case titles: Receive Stock, Issue Stock, Cancel Issue, Record a Return, Record Refund Return, Request Adjustment, Approve / Reject Adjustment.
+- **Overview:**
+  - "Stock Waiting for Your Acceptance" is highlighted, with a count, and shows only when something is waiting, as before.
+  - "Stock by Location" shows today's quantities, with "+n in transit".
+- **Issue & receive:** "Stock Issued to Supervisors", with Receive stock and Issue stock in the box header and a count of issues.
+- **Returns & adjustments:**
+  - "Refund Devices to Collect" (highlighted while any are waiting) and "Record a Return".
+  - "Adjustments" with Request adjustment in its header and a count.
+  - The "faulty" checkboxes are choice boxes.
+- **Report & history:**
+  - From / To are filter pills with Show, plus "Back to this month" when changed. Same `from` / `to` address, still calendar dates.
+  - "Stock Report".
+  - "Received" and "Issued" with item chips; issued status as badges, and cancelled issues still crossed out.
+  - "Stock by Location" on the end date.
+  - A collapsible "Movement History" box.
+  - Received / Issued sit side by side only on very wide screens, so their tables fit at 1440 px.
+- **Changed (display only):**
+  - `src/app/(app)/stock/`: `stock-shell.tsx`, `page.tsx`, `deliveries/page.tsx`, `returns/page.tsx`, `history/page.tsx`, `stock-ui.tsx` (window titles, date filter pills), new `stock-parts.tsx`.
+  - `messages/en.json`: Title Case box and window titles, counts, "Back to this month"; `refunds.collectTitle` / `returnTitle` in Title Case.
+  - `DECISIONS.md` (T-45).
+- **Not changed:** `src/server`, `supabase`, `tests`, queries, actions, permissions, routes, stock rules (no stock below zero, acceptance, adjustments approval). No SQL to paste.
+
+**Commands run (10 Dec 2026, local)**
+| Command | Result |
+|---|---|
+| `npm run lint`, `npm run typecheck` | clean |
+| `npm run check` | **43 files / 678 tests passed**, build OK |
+| `npm run training:build` + `training:start` | training site rebuilt and running on port 3001 |
+| Browser (training site, staff account) | Checked: <ul><li>Overview at 1440 px: Stock by Location shows Central Store and Andi Cige.</li><li>Issue & receive: 1 issue, Accepted badge, both buttons in the header. The Issue Stock window opened with a Title Case title and was closed.</li><li>Returns & adjustments: Refund Devices to Collect (1 to collect), Record a Return, Adjustments (0, with the "nothing here" card). The Record a Return window opened with the faulty choice box and was closed.</li><li>Report & history for this month (pills, empty Received / Issued cards) and for 01/10–10/12/2026: received 10 of each, issued 5 of each, Back to this month, Movement History opened with 13 rows. No box scrolls sideways at 1440 px.</li><li>Phone 375 (Returns, History) and tablet 834 (Issue & receive): the page never scrolls sideways.</li></ul>Nothing was saved. |
+
+**Next prompt (not executed):**
+> Proceed with Redesign R8 only: Audit and Reports in the Sales Overview style.
