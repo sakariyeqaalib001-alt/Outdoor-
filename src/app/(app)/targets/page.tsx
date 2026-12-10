@@ -6,7 +6,7 @@ import { PageShell } from "@/components/layout/page-shell";
 import { ListSkeleton } from "@/components/page-skeleton";
 import { CARD, PAD, Panel } from "@/components/panel";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { businessMonth, formatMonthLabel } from "@/lib/dates";
+import { businessMonth, formatMonthLabel, pickedMonth } from "@/lib/dates";
 import { t } from "@/lib/i18n";
 import { formatUSD } from "@/lib/money";
 import { monthStart, recentMonths } from "@/lib/sales";
@@ -69,7 +69,9 @@ async function Targets({ searchParams }: { searchParams: Search }) {
   const params = await searchParams;
   const current = businessMonth(new Date());
   const months = monthChoices(current);
-  const month = typeof params.month === "string" && months.includes(params.month) ? params.month : current;
+  const month = pickedMonth(params.month, current);
+  // The add/change pop-up keeps its own month list; it starts on the viewed month only when that month is in it.
+  const dialogMonth = months.includes(month) ? month : current;
   const manage = access.permissions["targets.manage"] === "all";
   const supabase = await createSupabaseServerClient();
 
@@ -90,7 +92,7 @@ async function Targets({ searchParams }: { searchParams: Search }) {
   return (
     <div className="flex flex-col gap-4 md:gap-[18px] xl:gap-5">
       <p className="max-w-4xl text-sm text-muted-foreground">{t("targets.intro")}</p>
-      <MonthPicker months={months} month={month} current={current} />
+      <MonthPicker month={month} current={current} />
 
       {me ? <MyMonth row={me} target={limits.get(me.agent_id)?.target ?? settings.target_units} baseline={limits.get(me.agent_id)?.baseline ?? settings.baseline_units} monthName={monthName} /> : null}
 
@@ -154,7 +156,7 @@ async function Targets({ searchParams }: { searchParams: Search }) {
       <Panel
         title={t("targets.targetsTitle")}
         description={t("targets.targetsBody", { month: monthName })}
-        action={manage ? <TargetDialog months={months} month={month} people={owners.people} teams={owners.teams} /> : undefined}
+        action={manage ? <TargetDialog months={months} month={dialogMonth} people={owners.people} teams={owners.teams} /> : undefined}
       >
         {targets.length === 0 ? (
           <Empty text={t("targets.none")} />
@@ -201,7 +203,7 @@ async function Targets({ searchParams }: { searchParams: Search }) {
                     </TableCell>
                     {manage ? (
                       <TableCell className="text-right whitespace-nowrap">
-                        <TargetDialog row={r} months={months} month={month} people={owners.people} teams={owners.teams} />
+                        <TargetDialog row={r} months={months} month={dialogMonth} people={owners.people} teams={owners.teams} />
                         <DeleteTargetButton id={r.id} label={`${ownerLabel(r)} · ${t(`targets.kpis.${r.kpi}`)} · ${period}`} />
                       </TableCell>
                     ) : null}

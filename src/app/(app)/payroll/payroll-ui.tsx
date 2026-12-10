@@ -3,11 +3,11 @@
 import { Fragment, useMemo, useRef, useState, useTransition } from "react";
 import { ChevronDown, ChevronRight, Download, Search } from "lucide-react";
 import { FormMessage } from "@/components/auth/form-message";
+import { MonthYearFields } from "@/components/month-year-pills";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatMonthLabel } from "@/lib/dates";
@@ -17,15 +17,19 @@ import { sheetTotals, type RunStatus } from "@/lib/payroll";
 import { calculatePayroll, finalizePayroll, setReview, type ActionResult } from "@/server/payroll/actions";
 import type { Adjustment, Line } from "@/server/payroll/queries";
 
-/** Month selector that applies as soon as it changes. */
-export function PayrollMonthPicker({ months, month }: { months: string[]; month: string }) {
+/** Month and Year selectors (separate, owner request 10 Dec 2026) that apply as soon as one changes. */
+export function PayrollMonthPicker({ month, current }: { month: string; current: string }) {
   const form = useRef<HTMLFormElement>(null);
   return (
-    <form ref={form} className="w-full space-y-1.5 sm:w-48">
-      <Label htmlFor="month">{t("payroll.month")}</Label>
-      <NativeSelect id="month" name="month" defaultValue={month} onChange={() => requestAnimationFrame(() => form.current?.requestSubmit())}>
-        {months.map((m) => <option key={m} value={m}>{formatMonthLabel(m)}</option>)}
-      </NativeSelect>
+    <form ref={form} className="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto">
+      <MonthYearFields
+        key={month}
+        value={month}
+        current={current}
+        monthLabel={t("payroll.month")}
+        fieldClassName="sm:w-44"
+        onPick={() => requestAnimationFrame(() => form.current?.requestSubmit())}
+      />
     </form>
   );
 }

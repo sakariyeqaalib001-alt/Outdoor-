@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { MonthYearFields } from "@/components/month-year-pills";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
-import { formatMonthLabel } from "@/lib/dates";
 import { t, type MessageKey } from "@/lib/i18n";
 import { REPORT_FILTERS, statusChoices, REPORT_PERIODS, SALES_GROUPS, type ReportFilters, type ReportKey } from "@/lib/reports";
 
@@ -19,13 +19,13 @@ type Option = { id: string; name: string; city_id?: string | null; product_id?: 
 export function ReportFilterBar({
   report,
   filters,
-  months,
+  current,
   today,
   options,
 }: {
   report: ReportKey;
   filters: ReportFilters;
-  months: string[];
+  current: string;
   today: string;
   options: { cities: Option[]; branches: Option[]; products: Option[]; plans: Option[]; people: Option[]; rules: Option[] };
 }) {
@@ -71,14 +71,18 @@ export function ReportFilterBar({
           <Button type="submit" variant="outline" className="h-11 md:h-9">{t("reports.apply")}</Button>
         </>
       ) : (
-        <div className="space-y-1.5 sm:w-44">
-          <Label htmlFor="at">{t(`reports.anchor.${period}` as MessageKey)}</Label>
-          <NativeSelect id="at" name="at" defaultValue={filters.at ?? months[0]} onChange={submit}>
-            {months.map((m) => (
-              <option key={m} value={m}>{formatMonthLabel(m)}</option>
-            ))}
-          </NativeSelect>
-        </div>
+        <MonthYearFields
+          key={filters.at ?? current}
+          name="at"
+          value={filters.at ?? current}
+          current={current}
+          max={current}
+          monthLabel={t(`reports.anchor.${period}` as MessageKey)}
+          yearLabel={period === "year" ? t("reports.anchor.year") : undefined}
+          hideMonth={period === "year"}
+          fieldClassName="sm:w-40"
+          onPick={submit}
+        />
       )}
       {has("city_id") ? (
         <div className="space-y-1.5 sm:w-40">

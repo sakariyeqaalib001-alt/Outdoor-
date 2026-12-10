@@ -9,7 +9,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { businessMonth, formatBusinessDateTime } from "@/lib/dates";
 import { t, type MessageKey } from "@/lib/i18n";
 import { isReport, parseReportFilters, reportQuery, type ReportKey } from "@/lib/reports";
-import { recentMonths } from "@/lib/sales";
 import { getCatalogue, getReportOptions, loadReport } from "@/server/reports/data";
 import { ReportFilterBar } from "../report-filters";
 import { ReportTable } from "../report-table";
@@ -29,7 +28,6 @@ async function Report({ params, searchParams }: Props) {
   if (!entry) return <AccessDenied />;
   const filters = parseReportFilters(report, query);
   const now = new Date();
-  const months = recentMonths(businessMonth(now), 24);
 
   let loaded;
   try {
@@ -64,7 +62,7 @@ async function Report({ params, searchParams }: Props) {
           </div>
         ) : null}
       </div>
-      <ReportFilterBar report={report as ReportKey} filters={filters} months={months} today={today} options={options} />
+      <ReportFilterBar report={report as ReportKey} filters={filters} current={businessMonth(now)} today={today} options={options} />
       <p className="text-xs text-muted-foreground">
         {t("reports.generatedLine", { at: formatBusinessDateTime(now) })} · {t(`reports.basis.${report}` as MessageKey)}
       </p>

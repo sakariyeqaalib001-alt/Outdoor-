@@ -6,7 +6,7 @@ import { KpiCard, formatCount } from "@/components/dashboard/parts";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { businessMonth, formatBusinessDateTime, formatMonthLabel } from "@/lib/dates";
+import { businessMonth, formatBusinessDateTime, formatMonthLabel, pickedMonth } from "@/lib/dates";
 import { t, type MessageKey } from "@/lib/i18n";
 import { formatUSD } from "@/lib/money";
 import { sheetTotals } from "@/lib/payroll";
@@ -75,8 +75,8 @@ async function Payroll({ searchParams }: { searchParams: Search }) {
   if (access.permissions["payroll.read"] !== "all") return <MyPayslips />;
   const params = await searchParams;
   const current = businessMonth(new Date());
-  const months = recentMonths(current, 12);
-  const month = typeof params.month === "string" && months.includes(params.month) ? params.month : months[1];
+  // Opens on last month, as before; any month from 2026 to 2036 can be picked (owner request, 10 Dec 2026).
+  const month = pickedMonth(params.month, current, { fallback: recentMonths(current, 1)[1] });
   const m = monthStart(month);
   const run = await getRun(m);
   const [lines, adjustments] = run ? await Promise.all([getLines(run.id), getAdjustments(run.id)]) : [[], []];
@@ -91,7 +91,7 @@ async function Payroll({ searchParams }: { searchParams: Search }) {
       <p className="text-sm text-muted-foreground">{t("payroll.intro")}</p>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-wrap items-end gap-4">
-          <PayrollMonthPicker months={months} month={month} />
+          <PayrollMonthPicker month={month} current={current} />
           <div className="grid gap-1 pb-1">
             <RunStatusBadge status={run?.status ?? null} />
             {run?.calculated_at ? <span className="text-xs text-muted-foreground">{t("payroll.calculatedAt", { at: formatBusinessDateTime(new Date(run.calculated_at)) })}</span> : null}

@@ -1388,3 +1388,45 @@ Under each value: who changed it last and when; every change also goes to the ac
 
 **Next prompt (not executed):**
 > Proceed with Redesign R7 only: Stock in the Sales Overview style.
+
+## Month and Year filters, with All months (owner request, before R7) — 10 Dec 2026
+
+**Status:** ⏳ **Awaiting owner acceptance.** User interface only: no change to `src/server`, `supabase`, queries, actions or permissions. See T-44.
+
+- **Every month filter is now separate Month and Year (2026–2036):**
+  - As filter pills on the restyled pages: My Sales, Free-Month Sales, Customer Follow-up and Targets and KPIs.
+  - As labelled boxes on Payroll and Reports, which are not restyled yet.
+  - Each filter still sends one value (`month`, or `at` on Reports), so the address keeps its shape.
+- **"All months" = the whole chosen year** (owner's choice) on My Sales, Free-Month Sales and Follow-up. The Year pill stays.
+  - **Sales:** loads each month of that year (up to now) through the existing one-month list, so the scope is exactly as before. The figure tiles and "N sales in 2026" cover the year. The table shows the newest 1,000 rows, with a note if there are more, and the figures count them all.
+  - **Follow-up:** uses the existing all-months list filtered to that year and adds the "Follow-up month" column. The line under the filters says "Follow-up months January to December 2026: customers sold from December 2025 to November 2026."
+  - This replaces Follow-up's old "All months = every month ever" (D-44).
+- **No All months on Targets, Payroll or Reports** (owner's choice):
+  - Targets: bands are worked out per month.
+  - Payroll: one payroll per month. It still opens on last month, and a future month can be viewed but the database still refuses to calculate it.
+  - Reports: already has a Year period, and "Year of" shows only the Year box. Months and years that have not started are listed but greyed out, because the database refuses future periods, and a refused period hides the filters.
+- **Other behaviour:**
+  - The pages accept any month from January 2026 to December 2036, not only the last 12 months. Any other value falls back as before.
+  - My Sales shows the "past months are read-only" strip only when the period starts before this month.
+  - The Targets add/change pop-up keeps its own month list.
+  - Month boxes inside forms (targets, pay rules, pay profiles) are unchanged (owner's choice).
+- **Changed:**
+  - New: `src/components/month-year-pills.tsx` (`MonthYearPills`, `MonthYearFields`), `src/app/(app)/sales/sales-period.ts`.
+  - `src/lib/dates.ts`.
+  - Sales, Free Month, Follow-up and Targets pages and filters.
+  - `payroll/page.tsx`, `payroll/payroll-ui.tsx`, `reports/report-filters.tsx`, `reports/[report]/page.tsx`.
+  - `messages/en.json` (`picker.*`, `sales.listCapped`, `followUp.yearLine` / `noneYear`; removed `followUp.allMonthsLine`).
+  - `tests/unit/format.test.ts` (4 new tests), `DECISIONS.md` (T-44).
+- No SQL to paste on either site.
+
+**Commands run (10 Dec 2026, local)**
+| Command | Result |
+|---|---|
+| `npm run lint`, `npm run typecheck` | clean |
+| `npm run check` | **43 files / 678 tests passed**, build OK |
+| `npm run training:build` + `training:start` | training site rebuilt and running on port 3001 |
+| Fix found by the owner | Follow-up showed "something went wrong" on both sites when one month was chosen: the page built the whole-year sentence for every month, and a month such as 2026-12 made an invalid date. Now it builds that sentence only for All months. Rechecked: `npm run check` (678 tests) passed; training rebuilt; Follow-up, Sales, Free Month, Targets, Payroll and Reports open at their plain addresses and with a month, a whole year and future months; no server errors. |
+| Browser (training site, staff account) | Checked: <ul><li>My Sales: Month has All months then January–December; Year 2026–2036. Year 2030 is empty. March 2026 shows the read-only strip. Clear filters resets both. All months 2026 shows the 5 training sales, with year totals and "5 sales in 2026". Picking All months from October reloaded to the whole year by itself.</li><li>Follow-up: All months 2026 with Show: All shows 3 rows with a Follow-up month column and the year line; February 2027 shows "sold in January 2027".</li><li>Targets: June 2032.</li><li>Payroll: opens on November 2026 with Payroll month and Year boxes.</li><li>Reports (sales performance): Month and Year for Month; only "Year of" for Year; 2027–2036 greyed out.</li><li>Layout at 1440 px and on a phone 375.</li></ul>Nothing was saved. |
+
+**Next prompt (not executed):**
+> Proceed with Redesign R7 only: Stock in the Sales Overview style.

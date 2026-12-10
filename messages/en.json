@@ -897,7 +897,8 @@
     },
     "decisions": "Decisions",
     "decisionApproved": "Approved by {by}",
-    "decisionRejected": "Rejected by {by}: {reason}"
+    "decisionRejected": "Rejected by {by}: {reason}",
+    "listCapped": "Showing the newest {shown} of {n} sales. The figures above count all of them."
   },
   "customers": {
     "title": "Customers",
@@ -1478,8 +1479,9 @@
     "overdueIntroOne": "1 customer had no outcome by the end of their follow-up month. They count as Not Reviewed until an outcome is recorded.",
     "overdueWhereRecorded": "Once you record a customer here, they leave this list. Find them on the Due list for their month (Show: Done or All).",
     "allMonths": "All months",
-    "allMonthsLine": "All follow-up months together, newest first.",
-    "soldIn": "Sold in"
+    "soldIn": "Sold in",
+    "yearLine": "Follow-up months January to December {year}: customers sold from {from} to {to}.",
+    "noneYear": "No customers are due in {year}."
   },
   "targets": {
     "title": "Targets and KPIs",
@@ -2427,5 +2429,9 @@
       "indexUsed": "This Index Number is also on {n} other submission(s).",
       "indexCustomer": "A customer in this system already has this Index Number."
     }
+  },
+  "picker": {
+    "year": "Year",
+    "allMonths": "All months"
   }
 }

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { FormMessage } from "@/components/auth/form-message";
-import { PillSelect } from "@/components/pill-select";
+import { MonthYearPills } from "@/components/month-year-pills";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -16,24 +16,21 @@ import { TARGET_KPIS, type TargetKpi, type TargetScope } from "@/lib/targets";
 import { deleteTarget, saveTarget, type ActionResult } from "@/server/targets/actions";
 import type { Owner, TargetRow } from "@/server/targets/queries";
 
-/** Month selector that applies as soon as it changes (plain GET form), shown as a filter pill (redesign R6). */
-export function MonthPicker({ months, month, current }: { months: string[]; month: string; current: string }) {
+/**
+ * Month and Year selectors that apply as soon as they change (plain GET form), shown as filter pills (redesign R6;
+ * separate Month and Year, owner request 10 Dec 2026).
+ */
+export function MonthPicker({ month, current }: { month: string; current: string }) {
   const form = useRef<HTMLFormElement>(null);
   return (
     <form ref={form} className="relative z-20 flex flex-wrap items-center gap-2">
-      <PillSelect
-        id="month"
-        name="month"
-        label={t("targets.month")}
-        display={formatMonthLabel(month)}
-        blank={current}
-        defaultValue={month}
-        onChange={() => requestAnimationFrame(() => form.current?.requestSubmit())}
-      >
-        {months.map((m) => (
-          <option key={m} value={m}>{formatMonthLabel(m)}</option>
-        ))}
-      </PillSelect>
+      <MonthYearPills
+        key={month}
+        value={month}
+        current={current}
+        monthLabel={t("targets.month")}
+        onPick={() => requestAnimationFrame(() => form.current?.requestSubmit())}
+      />
       <noscript>
         <Button type="submit" variant="outline" className="h-[34px]">{t("stock.show")}</Button>
       </noscript>

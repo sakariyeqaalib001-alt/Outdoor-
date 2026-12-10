@@ -2,29 +2,25 @@
 
 import Link from "next/link";
 import { useRef } from "react";
+import { MonthYearPills } from "@/components/month-year-pills";
 import { PillSelect } from "@/components/pill-select";
 import { Button } from "@/components/ui/button";
-import { formatMonthLabel } from "@/lib/dates";
 import { t } from "@/lib/i18n";
 import type { Option } from "@/server/sales/queries";
 
 /**
  * Month (and, for Team Leaders / Super Admin, agent) selector — a plain GET form, so the URL can be shared.
  * Shown as the dashboard's filter pills (redesign R4): choosing a value reloads the page with the same
- * `month` / `agent` address as the old Show button (kept for browsers without JavaScript).
+ * `month` / `agent` address as the old Show button (kept for browsers without JavaScript). Month and Year are
+ * separate pills; "All months" shows the whole chosen year (owner request, 10 Dec 2026).
  */
-export function MonthFilter({ path, months, month, sellers, agent }: { path: string; months: string[]; month: string; sellers?: Option[]; agent?: string }) {
+export function MonthFilter({ path, current, month, sellers, agent }: { path: string; current: string; month: string; sellers?: Option[]; agent?: string }) {
   const form = useRef<HTMLFormElement>(null);
   const submit = () => requestAnimationFrame(() => form.current?.requestSubmit());
-  const current = months[0];
   const changed = month !== current || Boolean(agent);
   return (
     <form ref={form} action={path} className="relative z-20 flex flex-wrap items-center gap-2">
-      <PillSelect id="month" name="month" label={t("sales.month")} display={formatMonthLabel(month)} blank={current} defaultValue={month} onChange={submit}>
-        {months.map((m) => (
-          <option key={m} value={m}>{formatMonthLabel(m)}</option>
-        ))}
-      </PillSelect>
+      <MonthYearPills key={month} value={month} current={current} monthLabel={t("sales.month")} allLabel={t("picker.allMonths")} onPick={submit} />
       {sellers ? (
         <PillSelect
           id="agent"
