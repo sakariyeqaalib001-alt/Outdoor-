@@ -27,7 +27,7 @@ export function VerifyForm() {
             maxLength={6}
             required
             autoFocus
-            className="h-12 text-center text-2xl tracking-[0.5em] tabular-nums"
+            className="h-12 text-center text-2xl font-semibold tracking-[0.5em] tabular-nums"
           />
         </div>
         <FormMessage error={message?.error} notice={message?.notice} />
@@ -36,7 +36,7 @@ export function VerifyForm() {
         </Button>
       </form>
       <form action={resendAction}>
-        <Button type="submit" variant="link" className="w-full" disabled={resending}>
+        <Button type="submit" variant="link" className="h-11 w-full text-brand-link" disabled={resending}>
           {t("auth.resend")}
         </Button>
       </form>

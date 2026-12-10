@@ -1681,3 +1681,30 @@ Under each value: who changed it last and when; every change also goes to the ac
 
 **Next prompt (not executed):**
 > Proceed with Redesign R12 only: sign-in, verify, change password, loading, error, not-found and no-access pages in the Sales Overview style.
+
+## Redesign R12 — Sign-in and system screens — 10 Dec 2026
+
+**Status:** ⏳ **Awaiting owner acceptance.** User interface only; functions, logic, database and APIs unchanged. See T-52. This is the last redesign phase.
+
+- **Sign-in steps:** Sign in, Verify (SMS code) and Change password share one frame: the brand strip and a white card with the logo, on the app's light-grey page background.
+  - Title Case titles: "Sign In", "Enter Your Code", "Choose a New Password".
+  - Verify and Change password have an icon tile above the title; the code box is bolder; "Send a new code" is a full-width link button.
+- **System screens:**
+  - Page not found and Something went wrong use the same card, with an icon tile, the Title Case title and the button (Back to dashboard / Try again).
+  - Loading: the top bar and a placeholder with the same shape and spacing as the restyled pages.
+  - No access: unchanged (already the notice card since R2).
+- **Changed (display only):** new `src/components/layout/centered-card.tsx`; `src/app/(auth)/layout.tsx`, `login/page.tsx`, `verify/page.tsx`, `verify/verify-form.tsx`, `change-password/page.tsx`; `src/app/not-found.tsx`, `src/app/error.tsx`, `src/app/(app)/loading.tsx`; `messages/en.json`; `DECISIONS.md` (T-52).
+- **Not changed:** `src/server`, `src/app/api`, `src/lib`, `supabase`, `tests`; sign-in, passwords, SMS codes, code expiry and retries, the forced password change, sign-out and access. No SQL to paste.
+
+**Commands run (10 Dec 2026, local)**
+| Command | Result |
+|---|---|
+| `npm run lint`, `npm run typecheck` | clean |
+| `npm run check` | **45 files / 692 tests passed**, build OK (again after the grey background: same) |
+| `npm run training:build` + `training:start` | training site rebuilt and running on port 3001 |
+| Browser | Page not found (training site, a wrong address, status 404): the card with "Page Not Found" and Back to dashboard, at 1440 px and 375 px. Sign In (local Outdoor dev site, signed out): the card with "Sign In", both boxes 44 px high, at 1440 px and 375 px; nothing typed. A signed-in page still opens normally. The page never scrolls sideways. Not checked in the browser: Verify and Change password (they need a real sign-in, which only the owner does), Something went wrong (needs a failing page) and the loading placeholder (shows only while a page loads); all are built and type-checked. |
+
+**Owner step:** sign in once on the training site to see Verify (and Change password if that account must change its password).
+
+**Next prompt (not executed):**
+> Proceed with Phase 19 only: performance and recognition.

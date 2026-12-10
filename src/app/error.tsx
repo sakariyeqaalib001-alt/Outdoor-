@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
-import { AlertTriangle } from "lucide-react";
+import { TriangleAlert } from "lucide-react";
+import { CardHeading, CenteredCard } from "@/components/layout/centered-card";
 import { Button } from "@/components/ui/button";
 import { t } from "@/lib/i18n";
 
+/** Something failed while showing a page: one white card on the page background (redesign R12) with Try again. */
 export default function Error({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
     // Phase 20 connects an error-reporting service; never log personal data here.
@@ -12,11 +14,9 @@ export default function Error({ error, retry }: { error: unknown; retry: () => v
   }, [error]);
 
   return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 p-6 text-center">
-      <AlertTriangle className="size-10 text-destructive" aria-hidden="true" />
-      <h2 className="text-2xl">{t("states.errorTitle")}</h2>
-      <p className="max-w-md text-muted-foreground">{t("states.errorBody")}</p>
-      <Button onClick={() => retry()}>{t("states.retry")}</Button>
-    </div>
+    <CenteredCard>
+      <CardHeading icon={TriangleAlert} tone="accent" title={t("states.errorTitle")} intro={t("states.errorBody")} />
+      <Button size="lg" className="h-11 w-full text-base" onClick={() => retry()}>{t("states.retry")}</Button>
+    </CenteredCard>
   );
 }

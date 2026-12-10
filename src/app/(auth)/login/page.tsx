@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { FormMessage } from "@/components/auth/form-message";
+import { CardHeading } from "@/components/layout/centered-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { t } from "@/lib/i18n";
 import { getSupabasePublicEnv } from "@/lib/supabase/env";
@@ -12,8 +13,7 @@ export default function LoginPage() {
   const configured = getSupabasePublicEnv() !== null;
   return (
     <>
-      <h1 className="text-center text-2xl">{t("auth.signInTitle")}</h1>
-      <p className="mt-1 mb-6 text-center text-sm text-muted-foreground">{t("auth.signInIntro")}</p>
+      <CardHeading title={t("auth.signInTitle")} intro={t("auth.signInIntro")} />
       {configured ? (
         <Suspense fallback={<Skeleton className="h-64 w-full" />}>
           <LoginForm />

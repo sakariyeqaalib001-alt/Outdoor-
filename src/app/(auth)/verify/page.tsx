@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { MessageSquareText } from "lucide-react";
 import { SignOutButton } from "@/components/auth/sign-out-button";
+import { CardHeading } from "@/components/layout/centered-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { t } from "@/lib/i18n";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -16,21 +18,26 @@ async function VerifyIntro() {
   const text = info?.phone_hint
     ? t("auth.verifyIntro", { phone: info.phone_hint })
     : t("auth.verifyIntroNoPhone");
-  return <p className="mt-1 mb-6 text-center text-sm text-muted-foreground">{text}</p>;
+  return <>{text}</>;
 }
 
 export default function VerifyPage() {
   return (
     <>
-      <h1 className="text-center text-2xl">{t("auth.verifyTitle")}</h1>
-      <Suspense fallback={<Skeleton className="mx-auto mt-2 mb-6 h-10 w-full" />}>
-        <VerifyIntro />
-      </Suspense>
+      <CardHeading
+        icon={MessageSquareText}
+        title={t("auth.verifyTitle")}
+        intro={
+          <Suspense fallback={<Skeleton className="mx-auto h-10 w-64 max-w-full" />}>
+            <VerifyIntro />
+          </Suspense>
+        }
+      />
       <Suspense fallback={null}>
         <SmsNotice />
       </Suspense>
       <VerifyForm />
-      <div className="mt-4 flex justify-center border-t pt-4">
+      <div className="mt-5 flex justify-center border-t border-border/60 pt-4">
         <SignOutButton label="auth.useAnotherAccount" variant="link" />
       </div>
     </>
