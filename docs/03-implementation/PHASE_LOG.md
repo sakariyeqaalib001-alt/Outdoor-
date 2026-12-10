@@ -1391,7 +1391,7 @@ Under each value: who changed it last and when; every change also goes to the ac
 
 ## Month and Year everywhere, with All months (owner request, before R7) — 10 Dec 2026
 
-**Status:** ⏳ **Awaiting owner acceptance.** First part pushed as a9174a3 (Sales, Free Month, Follow-up, Targets, Payroll and Reports filters); the rest is in the working tree. User interface only: no change to `src/server`, `supabase`, queries, actions or permissions. See T-44.
+**Status:** ✅ **PASSED — accepted by the owner on 10 Dec 2026 (commits a9174a3 and 95ef1f1, CI green).** User interface only: no change to `src/server`, `supabase`, queries, actions or permissions. See T-44.
 
 - **Every month or year choice is now Month + Year (2026–2036):**
   - Filter pills: My Sales, Free-Month Sales, Customer Follow-up, Targets and KPIs.
