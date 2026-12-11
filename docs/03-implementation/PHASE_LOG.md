@@ -1747,3 +1747,33 @@ Under each value: who changed it last and when; every change also goes to the ac
 
 **Next prompt (not executed):**
 > Proceed with Phase 20 only: QA, security review, UAT and production cutover.
+
+> Owner: "let's start with this first" — Voucher Management, step V1 (campaigns and generation).
+
+## Voucher Management V1 — Campaigns and vouchers — 11 Dec 2026
+
+**Status:** ✅ **Accepted by owner 11 Dec 2026** ("Accept V1"); both SQL files pasted on Outdoor and Outdoor Training. CI result to be confirmed. Decisions: D-58 (spec answers, incl. sale from a redeemed voucher for V4), T-54.
+
+- **New campaign:** name, **Total number of vouchers** (required), customer type (New / Existing / Expired customers), voucher type (offer), start and expiry dates. Creating it generates exactly that many vouchers, each with a unique voucher code (e.g. SG-7KQ4M-X2PHD) and a unique QR identity.
+- **Never more than approved:** generation refuses to go past the approved quantity. **Raise quantity** needs Super Admin, a new higher total and a reason; it is recorded (Quantity Changes) and the extra vouchers are generated at once.
+- **Campaign page:** counters — Generated, In stock (unallocated), With agents (allocated), With customers (distributed), Redeemed, Expired, Active, Remaining — the quantity history and the voucher list (code and status). Name and dates can be edited any time; customer type and offer only while all vouchers are still in stock.
+- **All customers (owner, 11 Dec 2026):** a campaign can also be for All customers (new, existing and expired) — migration `20261220100000_voucher_all_customers`.
+- **Redesign style (owner, 11 Dec 2026):** New and Edit campaign are full pages laid out like New Sale (sections on the left; customer type and offer as choice cards; a sticky summary with the vouchers to generate, offer, validity and the main button). Raise Quantity shows Approved now → New total. All new screens follow the R1–R12 style.
+- **Vouchers list page** (new menu item **Vouchers**, Super Admin at release): running campaigns, totals, and each campaign's counters.
+- **Settings → Lists → Voucher Offers:** "Pay 2 Months, Get 1 Month Free" and "Free Activation" to start; Super Admin can add, rename or switch off offers.
+- **Not in V1 (next steps):** giving vouchers to agents and customers (V2), QR images, card design and PDF (V3), branch verification and redemption (V4), reports (V5).
+- **Changed:**
+  - Database: `supabase/migrations/20261220090000_vouchers.sql` (+ `supabase/sql-editor/20261220090000_vouchers.sql`, `supabase/fresh-project/all_changes_in_order.sql`).
+  - App: new `src/app/(app)/vouchers/` (`page.tsx`, `new/page.tsx`, `[id]/page.tsx`, `[id]/edit/page.tsx`, `campaign-form.tsx`, `vouchers-ui.tsx`, `voucher-labels.ts`), `src/server/vouchers/` (`queries.ts`, `actions.ts`), `src/app/(app)/settings/lists/voucher-offers.tsx` and `lists/page.tsx`, `src/lib/navigation.ts`, `messages/en.json`.
+  - Tests: new `tests/db/vouchers.test.ts` (7).
+  - Docs: `DECISIONS.md` (D-58, T-54).
+
+**Commands run (11 Dec 2026, local)**
+| Command | Result |
+|---|---|
+| `npx vitest run tests/db/vouchers.test.ts` | 8 passed |
+| `npm run db:sql-editor` | paste file written: `supabase/sql-editor/20261220090000_vouchers.sql` |
+| `npm run check` | **47 files / 711 tests passed**, build OK |
+| `npm run training:build` + `training:start` | training site rebuilt and running on port 3001 |
+
+**Owner steps:** paste `supabase/sql-editor/20261220090000_vouchers.sql` (done) and then `supabase/sql-editor/20261220100000_voucher_all_customers.sql` into the SQL Editor of **Outdoor** and of **Outdoor Training**; then sign in on the training site so the pages can be checked.
