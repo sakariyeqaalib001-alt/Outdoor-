@@ -1752,7 +1752,7 @@ Under each value: who changed it last and when; every change also goes to the ac
 
 ## Voucher Management V1 — Campaigns and vouchers — 11 Dec 2026
 
-**Status:** ✅ **Accepted by owner 11 Dec 2026** ("Accept V1"); both SQL files pasted on Outdoor and Outdoor Training. CI result to be confirmed. Decisions: D-58 (spec answers, incl. sale from a redeemed voucher for V4), T-54.
+**Status:** ✅ **Accepted by owner 11 Dec 2026** ("Accept V1"); both SQL files pasted on Outdoor and Outdoor Training. **PASSED** — CI green on bad5ca7 (checks, supabase-db, secret-scan, migrate-staging). Decisions: D-58 (spec answers, incl. sale from a redeemed voucher for V4), T-54.
 
 - **New campaign:** name, **Total number of vouchers** (required), customer type (New / Existing / Expired customers), voucher type (offer), start and expiry dates. Creating it generates exactly that many vouchers, each with a unique voucher code (e.g. SG-7KQ4M-X2PHD) and a unique QR identity.
 - **Never more than approved:** generation refuses to go past the approved quantity. **Raise quantity** needs Super Admin, a new higher total and a reason; it is recorded (Quantity Changes) and the extra vouchers are generated at once.
