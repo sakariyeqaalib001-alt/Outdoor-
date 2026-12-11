@@ -22,10 +22,16 @@ type Entry = {
   changed_columns: string[];
 };
 
+/**
+ * A record's history, oldest first. Statements run back to back can share the same timestamp on a fast machine, so
+ * ties follow the natural order of a record's life (insert, update, delete) — not the alphabet, which put UPDATE
+ * before INSERT and made this test fail now and then in CI (10 Dec 2026).
+ */
 async function entriesFor(key: string): Promise<Entry[]> {
   const { rows } = await db.query<Entry>(
     `select actor_id, actor_role, table_name, record_key, operation, old_data, new_data, changed_columns
-     from public.change_log where record_key = $1 order by occurred_at, operation desc`,
+     from public.change_log where record_key = $1
+     order by occurred_at, case operation when 'INSERT' then 1 when 'UPDATE' then 2 else 3 end`,
     [key]
   );
   return rows;
@@ -73,6 +79,19 @@ describe("change_log content", () => {
 
     expect(remove).toMatchObject({ operation: "DELETE", new_data: null });
     expect(remove.old_data).toMatchObject({ value: 4 });
+  });
+
+  it("keeps a record's history in order when its changes share the same timestamp", async () => {
+    // One transaction: now() is the same for all three rows, as can happen by chance on a fast machine.
+    await db.exec(`begin;
+      insert into public.app_settings (key, value) values ('same_time', '1');
+      update public.app_settings set value = '2' where key = 'same_time';
+      delete from public.app_settings where key = 'same_time';
+      commit;`);
+    const entries = await entriesFor("same_time");
+    const times = await db.query<{ n: number }>("select count(distinct occurred_at)::int as n from public.change_log where record_key = 'same_time'");
+    expect(times.rows[0].n).toBe(1);
+    expect(entries.map((e) => e.operation)).toEqual(["INSERT", "UPDATE", "DELETE"]);
   });
 
   it("does not record an update that changes nothing", async () => {

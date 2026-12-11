@@ -1713,7 +1713,7 @@ Under each value: who changed it last and when; every change also goes to the ac
 
 ## Phase 19 — Performance and recognition — 10 Dec 2026
 
-**Status:** ✅ **PASSED — accepted by the owner on 10 Dec 2026 (commit 4bba486, CI green). The owner pasted the SQL on both sites.** Owner decisions before building: D-56 (keep today's permissions) and D-57 (Sales Agents only). Technical choices: T-53.
+**Status:** ✅ **PASSED — accepted by the owner on 10 Dec 2026 (commit 4bba486; CI green on 343a4d2 — see the CI note below). The owner pasted the SQL on both sites.** Owner decisions before building: D-56 (keep today's permissions) and D-57 (Sales Agents only). Technical choices: T-53.
 
 - **Agent performance page** (`/performance`, the menu item is now open):
   - Month and Year (with All months) and City filters; a line explaining how ranking works; a strip saying whether the month is **Final** (frozen with payroll) or **Provisional** (this month so far).
@@ -1740,6 +1740,8 @@ Under each value: who changed it last and when; every change also goes to the ac
 | Browser (training site, after the owner's paste, Super Admin) | Checked at 1440 px:<ul><li>December 2026: no eligible sales yet — empty cards, no error.</li><li>October 2026 (payroll not finalized): "Provisional" strip; farhan adan #1 with 2 eligible units and "Best Agent · provisional"; Andi Cige (Team Leader and agent) left out (D-57); Top Product FTTA, Top Branch Adna.</li><li>City = Berbera reloaded with `?month=2026-10&city=…` and showed no ranked agent.</li><li>All months 2026: "Titles in 2026" (no finalized month yet) and the year's top product and branch.</li><li>Phone 375: the page never scrolls sideways.</li></ul>After the first look: "1 eligible unit" (singular) and a clearer provisional note for past months not yet finalized; `npm run check` again — 46 files / 702 tests, build OK; training rebuilt. Not checked in the browser: an agent's and a Team Leader's own view (needs their sign-in; covered by the scope tests) and a finalized month (no month finalized on the training site; covered by the freeze tests). |
 
 **UAT evidence (tests/db/performance.test.ts):** UAT-39 streak fixture — #1 for 1, 2, 3, 4, 5 months then not #1 gives Best Agent, Best Agent, Hall of Fame, Champion, Champion, reset; UAT-27 — ties decided by revenue then the earlier last approval, Team Leader and Confirmed-Issue agent left out, scope (agent / Team Leader / Super Admin), refusals (no permission, anon, future month), provisional current month.
+
+**CI note (corrected 11 Dec 2026):** the "checks" job failed once on 4bba486, in an older test, `tests/db/change-log.test.ts` — not in Phase 19 code. That test sorted a record's history by time and then alphabetically, so when the insert and update got the same timestamp on a fast machine, UPDATE came before INSERT. The same code passed on the next commit (343a4d2). The test now breaks ties in the order insert → update → delete, and a new case forces identical timestamps to prove it (9 tests in that file; `npm run check` 46 files / 703 tests). It was first reported here as "CI green" on 4bba486 by mistake.
 
 **Owner steps:** paste `supabase/sql-editor/20261219090000_performance.sql` into the SQL Editor of **Outdoor** and of **Outdoor Training**; then the page can be checked in the browser.
 
