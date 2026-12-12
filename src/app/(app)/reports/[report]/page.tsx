@@ -86,11 +86,11 @@ async function Report({ params, searchParams }: Props) {
         <>
           {data.summary ? (
             <Panel title={t(`reports.summaryBox.${report}` as MessageKey)}>
-              <ReportTable data={data.summary} empty={t("reports.empty")} totalLast={report === "sales" || report === "free_month" || (report === "surveys" && !filters.survey)} wrapHeads={report === "surveys"} />
+              <ReportTable data={data.summary} empty={t("reports.empty")} totalLast={report === "sales" || report === "free_month" || report === "vouchers" || (report === "surveys" && !filters.survey)} wrapHeads={report === "surveys"} />
             </Panel>
           ) : null}
           <Panel
-            title={t(!data.summary ? "reports.resultsTitle" : report === "surveys" ? "reports.rowsBoxSurveys" : "reports.rowsBox")}
+            title={t(!data.summary ? "reports.resultsTitle" : report === "surveys" ? "reports.rowsBoxSurveys" : report === "vouchers" ? "reports.rowsBoxVouchers" : "reports.rowsBox")}
             description={
               data.truncated
                 ? t("reports.truncated", { n: PREVIEW })

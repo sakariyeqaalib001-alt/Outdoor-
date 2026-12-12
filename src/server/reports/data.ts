@@ -3,6 +3,7 @@ import { t, type MessageKey } from "@/lib/i18n";
 import { reportPayload, type Column, type DataRow, type ReportFilters, type ReportKey } from "@/lib/reports";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { loadSurveyReport } from "./surveys";
+import { loadVoucherReport } from "./vouchers";
 
 /**
  * Report data (Phase 15). Every figure comes from the public.report_* database functions, which check the
@@ -27,17 +28,18 @@ export async function getCatalogue(): Promise<CatalogueEntry[]> {
 }
 
 export type Option = { id: string; name: string; city_id?: string | null; product_id?: string };
-export type ReportOptions = { cities: Option[]; branches: Option[]; products: Option[]; plans: Option[]; people: Option[]; rules: Option[] };
+export type ReportOptions = { cities: Option[]; branches: Option[]; products: Option[]; plans: Option[]; people: Option[]; rules: Option[]; campaigns: Option[] };
 
 export async function getReportOptions(): Promise<ReportOptions> {
   const supabase = await client();
-  const [cities, branches, products, plans, people, rules] = await Promise.all([
+  const [cities, branches, products, plans, people, rules, campaigns] = await Promise.all([
     supabase.from("cities").select("id, name").order("name"),
     supabase.from("branches").select("id, name, city_id").order("name"),
     supabase.from("products").select("id, code").order("sort_order"),
     supabase.from("plans").select("id, name, product_id, products(code)").order("sort_order"),
     supabase.rpc("report_people"),
     supabase.from("audit_rules").select("code, name").order("sort_order"),
+    supabase.from("voucher_campaigns").select("id, name").order("start_date", { ascending: false }),
   ]);
   return {
     cities: (cities.data ?? []) as Option[],
@@ -50,6 +52,7 @@ export async function getReportOptions(): Promise<ReportOptions> {
     })),
     people: ((people.data ?? []) as { user_id: string; full_name: string; city_id: string | null }[]).map((p) => ({ id: p.user_id, name: p.full_name, city_id: p.city_id })),
     rules: ((rules.data ?? []) as { code: string; name: string }[]).map((r) => ({ id: r.code, name: r.name })),
+    campaigns: (campaigns.data ?? []) as Option[],
   };
 }
 
@@ -254,6 +257,8 @@ export async function loadReport(report: ReportKey, f: ReportFilters, limit = MA
     }
     case "surveys":
       return loadSurveyReport(f, limit);
+    case "vouchers":
+      return loadVoucherReport(f, limit);
     case "export_log": {
       const rows = await fetchAll<Raw>("report_export_log", { p }, limit + 1);
       return {

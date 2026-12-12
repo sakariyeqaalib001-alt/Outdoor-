@@ -40,8 +40,12 @@ async function handOut(c: string, agent = A, phone = nextPhone()) {
 }
 const verify = (user: string, input: string) =>
   call<{ r: Record<string, unknown> }>(user, "select public.voucher_verify($1) as r", [input]).then((x) => x.rows[0].r);
-const redeem = (user: string, voucher: string, phone: string, branch: string | null = null) =>
-  call(user, "select public.voucher_redeem($1, $2, $3)", [voucher, phone, branch]);
+/** Redeem through voucher_redeem_attempt (V5): a refusal comes back as {error}, thrown here so errorOf sees the code. */
+const redeem = async (user: string, voucher: string, phone: string, branch: string | null = null) => {
+  const r = (await call<{ r: Record<string, unknown> }>(user, "select public.voucher_redeem_attempt($1, $2, $3) as r", [voucher, phone, branch])).rows[0].r;
+  if (typeof r?.error === "string") throw new Error(r.error);
+  return r;
+};
 const reverse = (user: string, voucher: string, reason = "Redeemed by mistake") =>
   call(user, "select public.voucher_redemption_reverse($1, $2)", [voucher, reason]);
 const statusOf = async (id: string) =>

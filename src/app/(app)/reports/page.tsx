@@ -14,6 +14,7 @@ import {
   PhoneCall,
   ReceiptText,
   ShieldAlert,
+  Ticket,
   UserCheck,
   UsersRound,
   Wallet,
@@ -43,6 +44,7 @@ const ICON: Record<string, LucideIcon> = {
   payslip: FileText,
   leave: CalendarDays,
   surveys: ClipboardList,
+  vouchers: Ticket,
   survey_submissions: ClipboardList,
   survey_leads: ClipboardList,
 };

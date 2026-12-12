@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Ban, CheckCircle2, Clock, Hourglass, PackageOpen, Pencil, Search, Send, Ticket, UserCheck, UserPlus } from "lucide-react";
+import { ArrowLeft, Ban, CheckCircle2, Clock, Download, Hourglass, PackageOpen, Pencil, Percent, Printer, Search, Send, ShieldX, Stamp, Ticket, UserCheck, UserPlus } from "lucide-react";
 import { AccessDenied } from "@/components/access-denied";
-import { OverviewKpi } from "@/components/dashboard/overview";
+import { FigureList, OverviewKpi } from "@/components/dashboard/overview";
 import { Empty, formatCount } from "@/components/dashboard/parts";
 import { InfoStrip } from "@/components/info-strip";
 import { PageShell } from "@/components/layout/page-shell";
@@ -17,9 +17,12 @@ import { formatBusinessDateTime, formatDateOnly } from "@/lib/dates";
 import { t, type MessageKey } from "@/lib/i18n";
 import { can, getAccess } from "@/server/auth/access";
 import { maskPhone } from "@/lib/phone";
-import { getCampaign, getCampaignAgents, listCampaignVouchers } from "@/server/vouchers/queries";
+import { getCatalogue } from "@/server/reports/data";
+import {
+  getCampaign, getCampaignAgentSales, getCampaignAgents, getCampaignBatches, getCampaignCities, getCampaignDashboards, listCampaignVouchers, redemptionRate,
+} from "@/server/vouchers/queries";
 import { getCampaignBranchCounts, getCampaignBranches, listBranches } from "@/server/vouchers/redeem-queries";
-import { PHASE_BADGE, VOUCHER_BADGE } from "../voucher-labels";
+import { BATCH_BADGE, PHASE_BADGE, VOUCHER_BADGE } from "../voucher-labels";
 import { CancelHandoutDialog, IncreaseDialog, RevokeDialog, TakeBackDialog } from "../vouchers-ui";
 
 export const metadata: Metadata = { title: t("nav.vouchers") };
@@ -27,7 +30,11 @@ export const metadata: Metadata = { title: t("nav.vouchers") };
 type Params = Promise<{ id: string }>;
 type Search = Promise<{ q?: string }>;
 
-/** One campaign: terms, the eight counters, agents (V2), quantity history and its vouchers (V1, D-58). */
+/**
+ * One campaign: terms, the counters (V1) and the V5 dashboard — printed, handed out, redemption rate, sales from
+ * redeemed vouchers, by branch / city / print batch / agent — the per-card download, quantity history and its vouchers.
+ * Issued, printed, handed out and redeemed are separate counts (spec §10, D-58).
+ */
 async function Campaign({ params, searchParams }: { params: Params; searchParams: Search }) {
   const [{ id }, { q }] = await Promise.all([params, searchParams]);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
@@ -36,22 +43,36 @@ async function Campaign({ params, searchParams }: { params: Params; searchParams
   const allocate = can(access, "vouchers.allocate");
   if (!manage && !allocate) return <AccessDenied />;
   const superAdmin = access.roles.includes("super_admin");
-  const [{ summary: c, changes }, agents, vouchers, accepted, byBranch, branches] = await Promise.all([
+  const [{ summary: c, changes }, agents, vouchers, accepted, byBranch, branches, [dash], byCity, batches, agentSales, catalogue] = await Promise.all([
     getCampaign(id), allocate ? getCampaignAgents(id) : Promise.resolve([]), listCampaignVouchers(id, q),
-    getCampaignBranches(id), getCampaignBranchCounts(id), listBranches(),
+    getCampaignBranches(id), getCampaignBranchCounts(id), listBranches(), getCampaignDashboards(id), getCampaignCities(id),
+    getCampaignBatches(id), allocate ? getCampaignAgentSales(id) : Promise.resolve([]), getCatalogue().catch(() => []),
   ]);
-  if (!c) notFound();
+  if (!c || !dash) notFound();
   const open = c.phase !== "ended";
+  const rate = redemptionRate(c.redeemed, dash.handed_out);
+  const canDownload = catalogue.some((r) => r.report === "vouchers" && r.can_export);
+  const salesOf = (agent: string) => agentSales.find((s) => s.agent_id === agent);
+  const saleStats: [MessageKey, number][] = [
+    ["vouchers.dash.salesPending", dash.sales_pending],
+    ["vouchers.dash.salesApproved", dash.sales_approved],
+    ["vouchers.dash.salesOpen", dash.sales_open],
+    ["vouchers.dash.salesMissed", dash.sales_missed],
+  ];
 
-  const tiles: [typeof Ticket, MessageKey, number][] = [
-    [Ticket, "vouchers.col.generated", c.generated],
-    [PackageOpen, "vouchers.col.unallocated", c.unallocated],
-    [UserCheck, "vouchers.col.allocated", c.allocated],
-    [Send, "vouchers.col.distributed", c.distributed],
-    [CheckCircle2, "vouchers.col.redeemed", c.redeemed],
-    [Hourglass, "vouchers.col.expired", c.expired],
-    [Clock, "vouchers.col.active", c.active],
-    [Ban, "vouchers.col.remaining", c.remaining],
+  const tiles: [typeof Ticket, MessageKey, string, boolean][] = [
+    [Stamp, "vouchers.col.approved", formatCount(c.approved), c.approved === 0],
+    [Ticket, "vouchers.col.generated", formatCount(c.generated), c.generated === 0],
+    [Printer, "vouchers.col.printed", formatCount(dash.printed), dash.printed === 0],
+    [PackageOpen, "vouchers.col.unallocated", formatCount(c.unallocated), c.unallocated === 0],
+    [UserCheck, "vouchers.col.allocated", formatCount(c.allocated), c.allocated === 0],
+    [Send, "vouchers.col.distributed", formatCount(c.distributed), c.distributed === 0],
+    [CheckCircle2, "vouchers.col.redeemed", formatCount(c.redeemed), c.redeemed === 0],
+    [Percent, "vouchers.col.rate", rate === null ? "—" : `${rate}%`, !rate],
+    [Clock, "vouchers.col.active", formatCount(c.active), c.active === 0],
+    [Hourglass, "vouchers.col.expired", formatCount(c.expired), c.expired === 0],
+    [ShieldX, "vouchers.col.revoked", formatCount(c.revoked), c.revoked === 0],
+    [Ban, "vouchers.col.remaining", formatCount(c.remaining), c.remaining === 0],
   ];
 
   return (
@@ -78,14 +99,27 @@ async function Campaign({ params, searchParams }: { params: Params; searchParams
           ) : null}
           {manage ? <Button asChild variant="outline" className="h-11 md:h-9"><Link href={`/vouchers/${c.campaign_id}/edit`}><Pencil aria-hidden="true" />{t("vouchers.edit")}</Link></Button> : null}
           {manage && superAdmin ? <IncreaseDialog id={c.campaign_id} approved={c.approved} /> : null}
+          {canDownload
+            ? (["xlsx", "csv", "pdf"] as const).map((f) => (
+                <Button key={f} asChild variant="outline" className="h-11 md:h-9">
+                  <a href={`/api/reports/vouchers?format=${f}&campaign=${c.campaign_id}`} download>
+                    <Download aria-hidden="true" />{t(f === "csv" ? "reports.exportCsv" : f === "pdf" ? "reports.exportPdf" : "reports.exportXlsx")}
+                  </a>
+                </Button>
+              ))
+            : null}
         </div>
       </section>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-3.5 xl:gap-4">
-        {tiles.map(([icon, label, n]) => (
-          <OverviewKpi key={label} icon={icon} size="md" zero={n === 0} label={t(label)} value={formatCount(n)} />
+        {tiles.map(([icon, label, value, zero]) => (
+          <OverviewKpi key={label} icon={icon} size="md" zero={zero} label={t(label)} value={value} />
         ))}
       </div>
       <InfoStrip>{t("vouchers.countersNote")}</InfoStrip>
+      <Panel title={t("vouchers.dash.salesTitle")} description={t("vouchers.dash.salesBody")}>
+        <FigureList items={saleStats.map(([label, n]) => [t(label), formatCount(n)])} className="grid-cols-2 sm:grid-cols-4" />
+      </Panel>
+      <div className="grid gap-4 md:gap-[18px] lg:grid-cols-2 xl:gap-5">
       <Panel
         title={t("vouchers.byBranch.title")}
         description={t("vouchers.byBranch.accepted", {
@@ -95,26 +129,101 @@ async function Campaign({ params, searchParams }: { params: Params; searchParams
         {byBranch.length === 0 ? (
           <Empty text={t("vouchers.byBranch.none")} />
         ) : (
-          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {byBranch.map((b) => (
-              <li key={b.branch} className="flex items-center justify-between gap-3 rounded-[10px] border border-border px-3 py-2.5 text-[13.5px]">
-                <span className="font-semibold">{b.branch}</span>
-                <span className="tabular-nums">{t(b.redeemed === 1 ? "vouchers.byBranch.countOne" : "vouchers.byBranch.count", { n: formatCount(b.redeemed) })}</span>
-              </li>
-            ))}
-          </ul>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("vouchers.verify.branch")}</TableHead>
+                <TableHead className="text-right">{t("vouchers.col.redeemed")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {byBranch.map((b) => (
+                <TableRow key={b.branch}>
+                  <TableCell className="font-semibold">{b.branch}</TableCell>
+                  <TableCell className="text-right tabular-nums">{formatCount(b.redeemed)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </Panel>
+      <Panel title={t("vouchers.dash.cityTitle")} description={t("vouchers.dash.cityBody")}>
+        {byCity.length === 0 ? (
+          <Empty text={t("vouchers.dash.cityNone")} />
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("vouchers.board.city")}</TableHead>
+                <TableHead className="text-right">{t("vouchers.dash.handedOut")}</TableHead>
+                <TableHead className="text-right">{t("vouchers.col.redeemed")}</TableHead>
+                <TableHead className="text-right">{t("vouchers.col.rate")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {byCity.map((r) => {
+                const cityRate = redemptionRate(r.redeemed, r.handed_out);
+                return (
+                  <TableRow key={r.city}>
+                    <TableCell className="font-semibold">{r.city}</TableCell>
+                    <TableCell className="text-right tabular-nums">{formatCount(r.handed_out)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{formatCount(r.redeemed)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{cityRate === null ? "—" : `${cityRate}%`}</TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        )}
+      </Panel>
+      </div>
+      <Panel title={t("vouchers.dash.batchTitle")} description={t("vouchers.dash.batchBody")}>
+        {batches.length === 0 ? (
+          <Empty text={t("vouchers.print.noBatches")} />
+        ) : (
+          <Table className="min-w-[620px]">
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("vouchers.print.col.batch")}</TableHead>
+                <TableHead>{t("vouchers.print.col.status")}</TableHead>
+                <TableHead className="text-right">{t("vouchers.print.col.cards")}</TableHead>
+                <TableHead className="text-right">{t("vouchers.dash.printedQty")}</TableHead>
+                <TableHead className="text-right">{t("vouchers.dash.handedOut")}</TableHead>
+                <TableHead className="text-right">{t("vouchers.col.redeemed")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {batches.map((b) => (
+                <TableRow key={b.batch_no}>
+                  <TableCell className="whitespace-normal">
+                    <span className="font-semibold tabular-nums">#{b.batch_no}</span>
+                    <span className="block text-xs text-muted-foreground">
+                      {t(b.kind === "reprint" ? "vouchers.dash.reprint" : "vouchers.print.kinds.original")} · {formatDateOnly(b.created_at.slice(0, 10))}
+                    </span>
+                  </TableCell>
+                  <TableCell><StatusBadge status={BATCH_BADGE[b.status]} label={t(`vouchers.print.statuses.${b.status}`)} /></TableCell>
+                  <TableCell className="text-right tabular-nums">{formatCount(b.card_count)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{b.printed_quantity === null ? "—" : formatCount(b.printed_quantity)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{formatCount(b.handed_out)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{formatCount(b.redeemed)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         )}
       </Panel>
       {allocate ? (
         <Panel title={t("vouchers.agents.title")} description={t(agents.length ? "vouchers.agents.body" : "vouchers.agents.none")}>
           {agents.length ? (
-            <Table className="min-w-[720px]">
+            <Table className="min-w-[880px]">
               <TableHeader>
                 <TableRow>
                   <TableHead>{t("vouchers.alloc.agent")}</TableHead>
                   <TableHead className="text-right">{t("vouchers.agents.holding")}</TableHead>
                   <TableHead className="text-right">{t("vouchers.col.distributed")}</TableHead>
                   <TableHead className="text-right">{t("vouchers.col.redeemed")}</TableHead>
+                  <TableHead className="text-right">{t("vouchers.col.rate")}</TableHead>
+                  <TableHead className="text-right">{t("vouchers.dash.sales")}</TableHead>
                   <TableHead className="text-right">{t("vouchers.statuses.revoked")}</TableHead>
                   <TableHead className="w-28"><span className="sr-only">{t("vouchers.agents.actions")}</span></TableHead>
                 </TableRow>
@@ -132,6 +241,13 @@ async function Campaign({ params, searchParams }: { params: Params; searchParams
                     </TableCell>
                     <TableCell className="text-right tabular-nums">{formatCount(a.distributed)}</TableCell>
                     <TableCell className="text-right tabular-nums">{formatCount(a.redeemed)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{(() => { const r = redemptionRate(a.redeemed, a.distributed + a.redeemed); return r === null ? "—" : `${r}%`; })()}</TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {formatCount(salesOf(a.agent_id)?.sales ?? 0)}
+                      {salesOf(a.agent_id)?.sales_approved ? (
+                        <span className="block text-xs text-muted-foreground">{t("vouchers.dash.approvedN", { n: formatCount(salesOf(a.agent_id)!.sales_approved) })}</span>
+                      ) : null}
+                    </TableCell>
                     <TableCell className="text-right tabular-nums">{formatCount(a.revoked)}</TableCell>
                     <TableCell className="text-right">
                       {a.holding ? <TakeBackDialog campaign={c.campaign_id} agent={a.agent_id} name={a.full_name} holding={a.holding} /> : null}

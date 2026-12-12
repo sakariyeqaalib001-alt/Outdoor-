@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CheckCircle2, Megaphone, Plus, Send, Ticket, UserPlus } from "lucide-react";
+import { CheckCircle2, Megaphone, Percent, Plus, Printer, Send, Ticket, UserPlus } from "lucide-react";
 import { AccessDenied } from "@/components/access-denied";
 import { OverviewKpi } from "@/components/dashboard/overview";
 import { Empty, formatCount } from "@/components/dashboard/parts";
@@ -13,19 +13,24 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { formatDateOnly } from "@/lib/dates";
 import { t } from "@/lib/i18n";
 import { can, getAccess } from "@/server/auth/access";
-import { listCampaigns } from "@/server/vouchers/queries";
+import { getCampaignDashboards, listCampaigns, redemptionRate } from "@/server/vouchers/queries";
 import { PHASE_BADGE } from "./voucher-labels";
 
 export const metadata: Metadata = { title: t("nav.vouchers") };
 
-/** Voucher campaigns (Voucher Management V1–V2, D-58): every campaign with its approved quantity and counters. */
+/** Voucher campaigns (Voucher Management V1–V5, D-58): every campaign with its counters, and totals across them (V5). */
 async function Campaigns() {
   const access = await getAccess();
   const manage = can(access, "vouchers.manage");
   const allocate = can(access, "vouchers.allocate");
   if (!manage && !allocate) return <AccessDenied />;
-  const campaigns = await listCampaigns();
+  const [campaigns, dashboards] = await Promise.all([listCampaigns(), getCampaignDashboards()]);
   const sum = (k: "generated" | "distributed" | "redeemed") => campaigns.reduce((s, c) => s + c[k], 0);
+  const dashOf = (id: string) => dashboards.find((d) => d.campaign_id === id);
+  const printed = dashboards.reduce((s, d) => s + d.printed, 0);
+  const handedOut = dashboards.reduce((s, d) => s + d.handed_out, 0);
+  const rate = redemptionRate(sum("redeemed"), handedOut);
+  const pct = (n: number | null) => (n === null ? "—" : `${n}%`);
   const running = campaigns.filter((c) => c.phase === "running").length;
 
   return (
@@ -37,24 +42,28 @@ async function Campaigns() {
           {manage ? <Button asChild className="h-11 md:h-9"><Link href="/vouchers/new"><Plus aria-hidden="true" />{t("vouchers.newCampaign")}</Link></Button> : null}
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-3 md:gap-3.5 xl:grid-cols-4 xl:gap-4">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-3.5 xl:grid-cols-6 xl:gap-4">
         <OverviewKpi icon={Megaphone} zero={running === 0} label={t("vouchers.kpi.running")} value={formatCount(running)} note={campaigns.length === 1 ? t("vouchers.kpi.ofTotalOne") : t("vouchers.kpi.ofTotal", { n: formatCount(campaigns.length) })} wrapLabel />
         <OverviewKpi icon={Ticket} zero={sum("generated") === 0} label={t("vouchers.kpi.generated")} value={formatCount(sum("generated"))} wrapLabel />
-        <OverviewKpi icon={Send} zero={sum("distributed") === 0} label={t("vouchers.kpi.distributed")} value={formatCount(sum("distributed"))} wrapLabel />
+        <OverviewKpi icon={Printer} zero={printed === 0} label={t("vouchers.kpi.printed")} value={formatCount(printed)} wrapLabel />
+        <OverviewKpi icon={Send} zero={handedOut === 0} label={t("vouchers.kpi.handedOut")} value={formatCount(handedOut)} wrapLabel />
         <OverviewKpi icon={CheckCircle2} zero={sum("redeemed") === 0} label={t("vouchers.kpi.redeemed")} value={formatCount(sum("redeemed"))} wrapLabel />
+        <OverviewKpi icon={Percent} zero={!rate} label={t("vouchers.kpi.rate")} value={pct(rate)} note={t("vouchers.kpi.rateNote")} wrapLabel />
       </div>
       <Panel title={t("vouchers.campaigns")} description={t(campaigns.length === 1 ? "vouchers.campaignsOne" : "vouchers.campaignsMany", { n: formatCount(campaigns.length) })}>
         {campaigns.length === 0 ? <Empty text={t(manage ? "vouchers.noneManage" : "vouchers.none")} /> : (
-          <Table className="min-w-[1000px]">
+          <Table className="min-w-[1120px]">
             <TableHeader>
               <TableRow>
                 <TableHead>{t("vouchers.col.campaign")}</TableHead>
                 <TableHead>{t("vouchers.col.dates")}</TableHead>
                 <TableHead className="text-right">{t("vouchers.col.approved")}</TableHead>
                 <TableHead className="text-right">{t("vouchers.col.generated")}</TableHead>
+                <TableHead className="text-right">{t("vouchers.col.printed")}</TableHead>
                 <TableHead className="text-right">{t("vouchers.col.allocated")}</TableHead>
                 <TableHead className="text-right">{t("vouchers.col.distributed")}</TableHead>
                 <TableHead className="text-right">{t("vouchers.col.redeemed")}</TableHead>
+                <TableHead className="text-right">{t("vouchers.col.rate")}</TableHead>
                 <TableHead className="text-right">{t("vouchers.col.remaining")}</TableHead>
               </TableRow>
             </TableHeader>
@@ -71,9 +80,11 @@ async function Campaigns() {
                   </TableCell>
                   <TableCell className="text-right font-semibold tabular-nums">{formatCount(c.approved)}</TableCell>
                   <TableCell className="text-right tabular-nums">{formatCount(c.generated)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{formatCount(dashOf(c.campaign_id)?.printed ?? 0)}</TableCell>
                   <TableCell className="text-right tabular-nums">{formatCount(c.allocated)}</TableCell>
                   <TableCell className="text-right tabular-nums">{formatCount(c.distributed)}</TableCell>
                   <TableCell className="text-right tabular-nums">{formatCount(c.redeemed)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{pct(redemptionRate(c.redeemed, dashOf(c.campaign_id)?.handed_out ?? 0))}</TableCell>
                   <TableCell className="text-right font-semibold tabular-nums">{formatCount(c.remaining)}</TableCell>
                 </TableRow>
               ))}
@@ -87,7 +98,7 @@ async function Campaigns() {
 
 export default function VouchersPage() {
   return (
-    <PageShell title={t("vouchers.title")} fallback={<ListSkeleton pills={0} tiles={4} />}>
+    <PageShell title={t("vouchers.title")} fallback={<ListSkeleton pills={0} tiles={6} />}>
       <Campaigns />
     </PageShell>
   );

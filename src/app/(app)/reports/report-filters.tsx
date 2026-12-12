@@ -7,7 +7,7 @@ import { PILL, PillSelect } from "@/components/pill-select";
 import { Button } from "@/components/ui/button";
 import { t, type MessageKey } from "@/lib/i18n";
 import { SURVEY_PROJECT_KEYS } from "@/lib/kobo";
-import { REPORT_FILTERS, statusChoices, REPORT_PERIODS, SALES_GROUPS, type ReportFilters, type ReportKey } from "@/lib/reports";
+import { groupChoices, REPORT_FILTERS, statusChoices, REPORT_PERIODS, type ReportFilters, type ReportKey } from "@/lib/reports";
 import { cn } from "@/lib/utils";
 
 type Option = { id: string; name: string; city_id?: string | null; product_id?: string };
@@ -30,7 +30,7 @@ export function ReportFilterBar({
   filters: ReportFilters;
   current: string;
   today: string;
-  options: { cities: Option[]; branches: Option[]; products: Option[]; plans: Option[]; people: Option[]; rules: Option[] };
+  options: { cities: Option[]; branches: Option[]; products: Option[]; plans: Option[]; people: Option[]; rules: Option[]; campaigns: Option[] };
 }) {
   const form = useRef<HTMLFormElement>(null);
   const [period, setPeriod] = useState(filters.period);
@@ -44,7 +44,8 @@ export function ReportFilterBar({
   const people = city ? options.people.filter((p) => !p.city_id || p.city_id === city) : options.people;
   const all = t("reports.all");
   const status = statusChoices(report);
-  const defaultGroup = report === "free_month" ? "agent" : "city";
+  const groups = groupChoices(report);
+  const defaultGroup = groups.fallback;
 
   return (
     <form ref={form} className="relative z-20 flex flex-wrap items-center gap-2">
@@ -202,6 +203,21 @@ export function ReportFilterBar({
           {options.rules.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
         </PillSelect>
       ) : null}
+      {spec.campaign ? (
+        <PillSelect
+          id="campaign"
+          name="campaign"
+          label={t("reports.filters.campaign")}
+          display={nameOf(options.campaigns, filters.campaign, t("reports.allCampaigns"))}
+          blank=""
+          defaultValue={filters.campaign ?? ""}
+          onChange={submit}
+          pillClassName="max-w-[18rem]"
+        >
+          <option value="">{t("reports.allCampaigns")}</option>
+          {options.campaigns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </PillSelect>
+      ) : null}
       {spec.survey ? (
         <PillSelect
           id="survey"
@@ -221,12 +237,12 @@ export function ReportFilterBar({
           id="group"
           name="group"
           label={t("reports.filters.group")}
-          display={t(`reports.groups.${filters.group ?? defaultGroup}`)}
+          display={t(`reports.groups.${filters.group ?? defaultGroup}` as MessageKey)}
           blank={defaultGroup}
           defaultValue={filters.group}
           onChange={submit}
         >
-          {SALES_GROUPS.map((g) => <option key={g} value={g}>{t(`reports.groups.${g}`)}</option>)}
+          {groups.values.map((g) => <option key={g} value={g}>{t(`reports.groups.${g}` as MessageKey)}</option>)}
         </PillSelect>
       ) : null}
       <noscript>

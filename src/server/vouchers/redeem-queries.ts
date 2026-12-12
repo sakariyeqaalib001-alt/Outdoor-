@@ -104,3 +104,45 @@ export async function getSaleVoucher(saleId: string): Promise<{ code: string | n
   const v = await supabase.from("vouchers").select("code").eq("id", (data as { voucher_id: string }).voucher_id).maybeSingle();
   return { code: (v.data as { code: string } | null)?.code ?? null };
 }
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * V5 — the branch dashboard and the redemptions download (D-58, T-58)
+ * ------------------------------------------------------------------------------------------------------------- */
+
+export type BranchDashboard = {
+  checked: number; valid: number; rejected: number; refused: number; redeemed: number;
+  reasons: { reason: string; n: number }[];
+  campaigns: { campaign: string; checked: number; redeemed: number }[];
+};
+
+/** First and last day of a picked month ("2026-12") or year ("2026"). */
+export function pickRange(pick: string): [string, string] {
+  if (pick.length === 4) return [`${pick}-01-01`, `${pick}-12-31`];
+  const [y, m] = pick.split("-").map(Number);
+  return [`${pick}-01`, new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10)];
+}
+
+/** Checks, valid, rejected (with reasons) and redeemed for the caller's scope; Super Admin may pick one branch. */
+export async function getBranchDashboard(from: string, to: string, branch: string | null): Promise<BranchDashboard> {
+  const { data, error } = await (await client()).rpc("voucher_branch_dashboard", { p_from: from, p_to: to, p_branch: branch });
+  if (error) throw new Error(error.message);
+  return data as BranchDashboard;
+}
+
+/** The list narrowed to a branch (Super Admin) and a search on code, customer name or phone digits. */
+export function filterRedemptions(rows: Redemption[], branchName: string | null, q: string | undefined): Redemption[] {
+  const text = (q ?? "").trim().toLowerCase();
+  const digits = text.replace(/\D/g, "");
+  return rows.filter((r) => {
+    if (branchName && r.branch !== branchName) return false;
+    if (!text) return true;
+    return r.code.toLowerCase().includes(text.replace(/\s+/g, "-")) || r.customer_name.toLowerCase().includes(text)
+      || (digits.length >= 3 && r.phone_masked.replace(/\D/g, "").includes(digits));
+  });
+}
+
+/** Write the download to the Export Log (Branch Manager / Super Admin only; the database refuses anyone else). */
+export async function logRedemptionsExport(format: "csv" | "xlsx", filters: Record<string, string>, rows: number): Promise<void> {
+  const { error } = await (await client()).rpc("voucher_redemptions_log_export", { p_format: format, p_filters: filters, p_rows: rows });
+  if (error) throw new Error(error.message);
+}

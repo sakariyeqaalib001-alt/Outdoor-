@@ -15,7 +15,8 @@ BRD §6.14 (FR-REP-01…05), §9.2, D-24, D-26; SDD §14.3; technical choices T-
 | Stock reconciliation | Start, received, moved, given, returned, adjusted, end, in transit — by location and item | Stock Officer, Team Leaders (own team), Finance, Auditor, Super Admin |
 | Audit and duplicates | Rule hits with what was tried, the case, investigator and outcome | Auditor, Super Admin |
 | KoboToolbox surveys (T-50) | Per survey (all five or one): submissions, have internet, SOGASHO share, leads and the Follow-up Team's CRM checks (Verified – Active / Expired, Not Found, Pending, with Index Number, with branch); below, every submission with name, phone, area, provider, service, enumerator and the four verification columns. Test entries and entries deleted in Kobo are left out | People who may open Reports **and** see the survey pages (Super Admin at release); downloads also need *Export survey data* |
-| Export log | Every download: who, report, format, filters, rows, when | Auditor, Super Admin |
+| Vouchers (V5, T-58) | Totals by campaign, agent, city (the customer's), branch (where redeemed) or print batch: cards, printed, in stock, with agents, handed out, redeemed, Redemption % (redeemed ÷ handed out), active, expired, revoked and the sales registered from redeemed vouchers; below, one row per card (code, card #, campaign, offer, status, agent, team, customer, phone, city, given to agent, handed out on, print batch, printed, redeemed on / at / by, sale, revoked). Campaigns running in the period, or every card of a chosen campaign. Each campaign page has the same per-card download | Team Leaders (their team's cards), Super Admin |
+| Export log | Every download: who, report, format, filters, rows, when (also the branch redemptions download, "Voucher redemptions") | Auditor, Super Admin |
 
 Payroll (Phase 16) and leave (Phase 17) reports come with their phases. Recognition titles (Phase 19) join Agent performance then.
 

@@ -2,7 +2,7 @@ import type { MessageKey } from "@/lib/i18n";
 import { isSurveyProject } from "@/lib/kobo";
 
 /** Reports and exports (Phase 15, BRD §6.14, §9.2). The database decides who may see and export each report. */
-export const REPORTS = ["sales", "classification", "agents", "free_month", "refunds", "follow_up", "stock", "audit", "leave", "surveys", "export_log"] as const;
+export const REPORTS = ["sales", "classification", "agents", "free_month", "refunds", "follow_up", "stock", "audit", "leave", "surveys", "vouchers", "export_log"] as const;
 export type ReportKey = (typeof REPORTS)[number];
 
 export function isReport(value: string): value is ReportKey {
@@ -14,6 +14,15 @@ export type ReportPeriod = (typeof REPORT_PERIODS)[number];
 
 export const SALES_GROUPS = ["city", "branch", "product", "plan", "agent", "month"] as const;
 export type SalesGroup = (typeof SALES_GROUPS)[number];
+/** Vouchers report totals (V5, T-58). */
+export const VOUCHER_GROUPS = ["campaign", "agent", "city", "branch", "batch"] as const;
+export type VoucherGroup = (typeof VOUCHER_GROUPS)[number];
+
+/** The "Group by" choices of a report, and its default. */
+export function groupChoices(report: ReportKey): { values: readonly string[]; fallback: string } {
+  if (report === "vouchers") return { values: VOUCHER_GROUPS, fallback: "campaign" };
+  return { values: SALES_GROUPS, fallback: report === "free_month" ? "agent" : "city" };
+}
 
 export const REFUND_STATUS_FILTER = ["pending", "approved", "rejected"] as const;
 export const LEAVE_STATUS_FILTER = ["pending", "approved", "rejected", "cancelled"] as const;
@@ -23,8 +32,11 @@ export function statusChoices(report: ReportKey): { values: readonly string[]; l
   return report === "leave" ? { values: LEAVE_STATUS_FILTER, labels: "leave.statuses" } : { values: REFUND_STATUS_FILTER, labels: "refunds.statuses" };
 }
 
-/** Which filters each report uses (FR-REP-01). survey: the KoboToolbox survey (all five or one, T-50). */
-export const REPORT_FILTERS: Record<ReportKey, { dims: ("city_id" | "branch_id" | "product_id" | "plan_id" | "agent_id")[]; group?: boolean; status?: boolean; rule?: boolean; survey?: boolean }> = {
+/**
+ * Which filters each report uses (FR-REP-01). survey: the KoboToolbox survey (all five or one, T-50). campaign: a voucher
+ * campaign (V5); for Vouchers, city = the customer's city and branch = where the card was redeemed.
+ */
+export const REPORT_FILTERS: Record<ReportKey, { dims: ("city_id" | "branch_id" | "product_id" | "plan_id" | "agent_id")[]; group?: boolean; status?: boolean; rule?: boolean; survey?: boolean; campaign?: boolean }> = {
   sales: { dims: ["city_id", "branch_id", "product_id", "plan_id", "agent_id"], group: true },
   classification: { dims: ["city_id", "branch_id", "product_id", "plan_id", "agent_id"] },
   agents: { dims: ["city_id", "branch_id", "product_id", "plan_id", "agent_id"] },
@@ -35,6 +47,7 @@ export const REPORT_FILTERS: Record<ReportKey, { dims: ("city_id" | "branch_id" 
   audit: { dims: ["agent_id"], rule: true },
   leave: { dims: [], status: true },
   surveys: { dims: [], survey: true },
+  vouchers: { dims: ["city_id", "branch_id", "agent_id"], group: true, campaign: true },
   export_log: { dims: [] },
 };
 
@@ -48,10 +61,11 @@ export type ReportFilters = {
   product_id?: string;
   plan_id?: string;
   agent_id?: string;
-  group?: SalesGroup;
+  group?: SalesGroup | VoucherGroup;
   status?: string;
   rule?: string;
   survey?: string;
+  campaign?: string;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -77,7 +91,12 @@ export function parseReportFilters(report: ReportKey, params: Record<string, str
   }
   if (REPORT_FILTERS[report].group) {
     const g = get("group");
-    f.group = (SALES_GROUPS as readonly string[]).includes(g ?? "") ? (g as SalesGroup) : report === "free_month" ? "agent" : "city";
+    const choices = groupChoices(report);
+    f.group = (choices.values.includes(g ?? "") ? g : choices.fallback) as ReportFilters["group"];
+  }
+  if (REPORT_FILTERS[report].campaign) {
+    const c = get("campaign");
+    if (c && UUID.test(c)) f.campaign = c;
   }
   if (REPORT_FILTERS[report].status) {
     const s = get("status");
@@ -102,7 +121,7 @@ export function reportPayload(f: ReportFilters): Record<string, string> {
     p.from = f.from;
     p.to = f.to;
   }
-  for (const k of ["city_id", "branch_id", "product_id", "plan_id", "agent_id", "status", "rule", "survey"] as const) if (f[k]) p[k] = f[k]!;
+  for (const k of ["city_id", "branch_id", "product_id", "plan_id", "agent_id", "status", "rule", "survey", "campaign"] as const) if (f[k]) p[k] = f[k]!;
   return p;
 }
 

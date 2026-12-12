@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CheckCircle2, Clock, Hourglass, ScanLine, XCircle } from "lucide-react";
+import { BadgeCheck, CheckCircle2, Clock, Download, Hourglass, ScanLine, ScanSearch, ShieldX, XCircle } from "lucide-react";
 import { AccessDenied } from "@/components/access-denied";
-import { OverviewKpi } from "@/components/dashboard/overview";
+import { Composition, OverviewKpi } from "@/components/dashboard/overview";
 import { Empty, formatCount } from "@/components/dashboard/parts";
 import { PageShell } from "@/components/layout/page-shell";
 import { ListSkeleton } from "@/components/page-skeleton";
@@ -11,27 +11,27 @@ import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { businessMonth, formatBusinessDateTime, formatDateOnly, formatPickLabel, pickedMonth } from "@/lib/dates";
-import { t } from "@/lib/i18n";
+import { cityColors } from "@/lib/brand";
+import { t, type MessageKey } from "@/lib/i18n";
 import { can, getAccess } from "@/server/auth/access";
-import { listRedemptions } from "@/server/vouchers/redeem-queries";
-import { MonthFilter } from "../../sales/month-filter";
+import { filterRedemptions, getBranchDashboard, listBranches, listRedemptions, pickRange } from "@/server/vouchers/redeem-queries";
 import { SALE_STATE_BADGE } from "../voucher-labels";
+import { RedemptionFilters } from "./redemption-filters";
 import { UndoRedemptionDialog } from "./undo-dialog";
 
 export const metadata: Metadata = { title: t("nav.voucherRedemptions") };
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
 
-/** First and last day of a picked month ("2026-12") or year ("2026"). */
-function range(pick: string): [string, string] {
-  if (pick.length === 4) return [`${pick}-01-01`, `${pick}-12-31`];
-  const [y, m] = pick.split("-").map(Number);
-  return [`${pick}-01`, new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10)];
-}
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const REASONS = ["not_found", "redeemed", "revoked", "not_given", "not_started", "ended", "wrong_branch", "customer_type",
+  "phone_mismatch", "phone_invalid", "own_card", "no_branch", "other"];
 
 /**
- * Redemptions (V4, D-58): Super Admin every branch, a Branch Manager their branch (and Undo while no sale was
- * registered from the voucher), Branch Staff the vouchers they redeemed. The database decides what each one sees.
+ * Redemptions — the branch dashboard (V4 list, V5 figures, D-58): vouchers checked, valid, rejected (and why) and
+ * redeemed, by campaign; the redeemed vouchers with the staff member who processed each, searchable. Super Admin
+ * every branch (or one), a Branch Manager their branch (Undo while no sale was registered; download), Branch Staff
+ * their own work. The database decides what each one sees.
  */
 async function Redemptions({ searchParams }: { searchParams: Search }) {
   const access = await getAccess();
@@ -39,29 +39,99 @@ async function Redemptions({ searchParams }: { searchParams: Search }) {
   const params = await searchParams;
   const current = businessMonth(new Date());
   const month = pickedMonth(params.month, current, { wholeYear: true });
-  const [from, to] = range(month);
-  const rows = await listRedemptions(from, to);
-  const count = (s: string[]) => rows.filter((r) => s.includes(r.sale_state)).length;
-  const scope = access.permissions["vouchers.redeem"] === "all" ? "all" : can(access, "vouchers.reverse") ? "branch" : "own";
+  const [from, to] = pickRange(month);
+  const all = access.permissions["vouchers.redeem"] === "all";
+  const manager = can(access, "vouchers.reverse");
+  const branches = all ? await listBranches() : [];
+  const branchId = all && typeof params.branch === "string" && UUID.test(params.branch) ? params.branch : null;
+  const branchName = branches.find((b) => b.id === branchId)?.name ?? null;
+  const q = typeof params.q === "string" ? params.q.slice(0, 60) : undefined;
+  const [allRows, board] = await Promise.all([listRedemptions(from, to), getBranchDashboard(from, to, branchName ? branchId : null)]);
+  const rows = filterRedemptions(allRows, branchName, q);
+  const inBranch = filterRedemptions(allRows, branchName, undefined);
+  const count = (s: string[]) => inBranch.filter((r) => s.includes(r.sale_state)).length;
+  const scope = all ? "all" : manager ? "branch" : "own";
+  const canDownload = all || manager;
+  const query = new URLSearchParams({ month, ...(branchName && branchId ? { branch: branchId } : {}), ...(q ? { q } : {}) });
+  const reasonLabel = (r: string) => t(`vouchers.board.reasons.${REASONS.includes(r) ? r : "other"}` as MessageKey);
 
   return (
     <div className="flex flex-col gap-4 md:gap-[18px] xl:gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <MonthFilter path="/vouchers/redemptions" current={current} month={month} />
+        <RedemptionFilters current={current} month={month} branches={all ? branches : undefined} branch={branchName ? (branchId ?? "") : ""} q={q ?? ""} />
         <Button asChild className="h-11 md:h-9"><Link href="/vouchers/verify"><ScanLine aria-hidden="true" />{t("nav.voucherVerify")}</Link></Button>
       </div>
       <div className="grid grid-cols-2 gap-3 md:gap-3.5 lg:grid-cols-4 xl:gap-4">
-        <OverviewKpi icon={CheckCircle2} zero={rows.length === 0} label={t("vouchers.redemptions.kpiRedeemed")} value={formatCount(rows.length)} wrapLabel />
-        <OverviewKpi icon={Clock} zero={count(["pending", "approved"]) === 0} label={t("vouchers.redemptions.kpiSale")} value={formatCount(count(["pending", "approved"]))} wrapLabel />
-        <OverviewKpi icon={Hourglass} zero={count(["open"]) === 0} label={t("vouchers.redemptions.kpiOpen")} value={formatCount(count(["open"]))} wrapLabel />
-        <OverviewKpi icon={XCircle} zero={count(["missed"]) === 0} label={t("vouchers.redemptions.kpiMissed")} value={formatCount(count(["missed"]))} wrapLabel />
+        <OverviewKpi icon={ScanSearch} zero={board.checked === 0} label={t("vouchers.board.checked")} value={formatCount(board.checked)} wrapLabel />
+        <OverviewKpi icon={BadgeCheck} zero={board.valid === 0} label={t("vouchers.board.valid")} value={formatCount(board.valid)} wrapLabel />
+        <OverviewKpi icon={ShieldX} zero={board.rejected === 0} label={t("vouchers.board.rejected")} value={formatCount(board.rejected)}
+          note={board.refused ? t(board.refused === 1 ? "vouchers.board.refusedOne" : "vouchers.board.refused", { n: formatCount(board.refused) }) : undefined} wrapLabel />
+        <OverviewKpi icon={CheckCircle2} zero={inBranch.length === 0} label={t("vouchers.redemptions.kpiRedeemed")} value={formatCount(inBranch.length)} wrapLabel />
+      </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 md:gap-3.5 xl:gap-4">
+        <OverviewKpi icon={Clock} size="md" zero={count(["pending", "approved"]) === 0} label={t("vouchers.redemptions.kpiSale")} value={formatCount(count(["pending", "approved"]))} wrapLabel />
+        <OverviewKpi icon={Hourglass} size="md" zero={count(["open"]) === 0} label={t("vouchers.redemptions.kpiOpen")} value={formatCount(count(["open"]))} wrapLabel />
+        <OverviewKpi icon={XCircle} size="md" zero={count(["missed"]) === 0} label={t("vouchers.redemptions.kpiMissed")} value={formatCount(count(["missed"]))} wrapLabel />
+      </div>
+      <div className="grid gap-4 md:gap-[18px] lg:grid-cols-2 xl:gap-5">
+        <Panel title={t("vouchers.board.reasonsTitle")} description={t("vouchers.board.reasonsBody")}>
+          {board.reasons.length === 0 ? (
+            <Empty text={t("vouchers.board.reasonsNone")} />
+          ) : (
+            // The share ring of the dashboards (R1–R3): each reason with its count and share of all rejections.
+            <Composition
+              segments={board.reasons.map((r, i) => ({
+                label: reasonLabel(r.reason), value: r.n, display: formatCount(r.n),
+                pct: board.rejected ? Math.round((r.n * 100) / board.rejected) : null, color: cityColors[i % cityColors.length],
+              }))}
+              total={formatCount(board.rejected)}
+              totalLabel={t("vouchers.board.rejected")}
+              label={t("vouchers.board.reasonsTitle")}
+            />
+          )}
+        </Panel>
+        <Panel title={t("vouchers.board.campaignsTitle")} description={t("vouchers.board.campaignsBody")}>
+          {board.campaigns.length === 0 ? (
+            <Empty text={t("vouchers.board.campaignsNone")} />
+          ) : (
+            <Table className="min-w-[420px]">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t("vouchers.give.campaign")}</TableHead>
+                  <TableHead className="text-right">{t("vouchers.board.checked")}</TableHead>
+                  <TableHead className="text-right">{t("vouchers.col.redeemed")}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {board.campaigns.map((c) => (
+                  <TableRow key={c.campaign}>
+                    <TableCell className="whitespace-normal font-semibold">{c.campaign}</TableCell>
+                    <TableCell className="text-right tabular-nums">{formatCount(c.checked)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{formatCount(c.redeemed)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </Panel>
       </div>
       <Panel
         title={t("vouchers.redemptions.listTitle")}
-        description={t(`vouchers.redemptions.scope.${scope}`, { month: formatPickLabel(month) })}
+        description={branchName ? t("vouchers.board.branchOnly", { branch: branchName, month: formatPickLabel(month) }) : t(`vouchers.redemptions.scope.${scope}`, { month: formatPickLabel(month) })}
+        action={canDownload && rows.length ? (
+          <div className="flex flex-wrap gap-2">
+            {(["xlsx", "csv"] as const).map((f) => (
+              <Button key={f} asChild variant="outline" className="h-11 md:h-9">
+                <a href={`/api/vouchers/redemptions?format=${f}&${query.toString()}`} download>
+                  <Download aria-hidden="true" />{t(f === "csv" ? "reports.exportCsv" : "reports.exportXlsx")}
+                </a>
+              </Button>
+            ))}
+          </div>
+        ) : undefined}
       >
         {rows.length === 0 ? (
-          <Empty text={t("vouchers.redemptions.none")} />
+          <Empty text={t(q ? "vouchers.board.noMatch" : "vouchers.redemptions.none")} />
         ) : (
           <Table className="min-w-[900px]">
             <TableHeader>

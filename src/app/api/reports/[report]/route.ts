@@ -12,7 +12,8 @@ import { pdfBytes, PDF_MAX_ROWS } from "@/server/reports/pdf";
  */
 function describe(f: ReportFilters, o: ReportOptions): string {
   const name = (list: { id: string; name: string }[], id?: string) => list.find((x) => x.id === id)?.name ?? id;
-  const parts = [`${t("reports.filters.period")}: ${t(`reports.periods.${f.period}` as MessageKey)}${f.at ? ` ${f.at}` : ""}${f.from ? ` ${f.from} – ${f.to}` : ""}`];
+  // A chosen voucher campaign shows all its cards whatever the period (V5), so the period is not listed then.
+  const parts = f.campaign ? [] : [`${t("reports.filters.period")}: ${t(`reports.periods.${f.period}` as MessageKey)}${f.at ? ` ${f.at}` : ""}${f.from ? ` ${f.from} – ${f.to}` : ""}`];
   if (f.city_id) parts.push(`${t("reports.filters.city")}: ${name(o.cities, f.city_id)}`);
   if (f.branch_id) parts.push(`${t("reports.filters.branch")}: ${name(o.branches, f.branch_id)}`);
   if (f.product_id) parts.push(`${t("reports.filters.product")}: ${name(o.products, f.product_id)}`);
@@ -20,6 +21,7 @@ function describe(f: ReportFilters, o: ReportOptions): string {
   if (f.agent_id) parts.push(`${t("reports.filters.agent")}: ${name(o.people, f.agent_id)}`);
   if (f.status) parts.push(`${t("reports.filters.status")}: ${f.status}`);
   if (f.rule) parts.push(`${t("reports.filters.rule")}: ${f.rule}`);
+  if (f.campaign) parts.push(`${t("reports.filters.campaign")}: ${name(o.campaigns, f.campaign)}`);
   if (f.survey) parts.push(`${t("reports.filters.survey")}: ${t(`surveys.projects.${f.survey}` as MessageKey)}`);
   return parts.join(" · ");
 }
@@ -50,8 +52,8 @@ export async function GET(request: Request, ctx: { params: Promise<{ report: str
     if (format === "pdf") {
       const { bytes } = await pdfBytes(data, header, {
         summaryHeading: t(`reports.summaryTitle.${report}` as MessageKey),
-        rowsHeading: t(report === "surveys" ? "reports.rowsTitleSurveys" : "reports.rowsTitle"),
-        boldLastSummary: report === "sales" || report === "free_month" || (report === "surveys" && !filters.survey),
+        rowsHeading: t(report === "surveys" ? "reports.rowsTitleSurveys" : report === "vouchers" ? "reports.rowsTitleVouchers" : "reports.rowsTitle"),
+        boldLastSummary: report === "sales" || report === "free_month" || report === "vouchers" || (report === "surveys" && !filters.survey),
       });
       return new Response(new Uint8Array(bytes), { headers: { ...headers, "Content-Type": "application/pdf" } });
     }

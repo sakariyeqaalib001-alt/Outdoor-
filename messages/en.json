@@ -1679,7 +1679,9 @@
       "leave": "Leave",
       "survey_submissions": "Survey submissions",
       "survey_leads": "Survey leads",
-      "surveys": "KoboToolbox surveys"
+      "surveys": "KoboToolbox surveys",
+      "vouchers": "Vouchers",
+      "voucher_redemptions": "Voucher redemptions"
     },
     "about": {
       "sales": "Units and revenue by city, branch, product, plan, agent or month, with the sales behind them.",
@@ -1692,7 +1694,8 @@
       "audit": "Duplicate attempts and other rule hits with the case, investigator and outcome.",
       "export_log": "Who downloaded which report, when, with which filters.",
       "leave": "Leave requests whose dates fall in the period: person, type, leave days, annual and sick days left, status, decision and whether the medical certificate and signed form are attached.",
-      "surveys": "Submissions per survey with internet use, SOGASHO share, leads and the Follow-up Team's CRM checks, and every submission with its verification."
+      "surveys": "Submissions per survey with internet use, SOGASHO share, leads and the Follow-up Team's CRM checks, and every submission with its verification.",
+      "vouchers": "Voucher cards issued, printed, handed out and redeemed, by campaign, agent, city, branch or print batch, and every card with its print batch, redemption and sale."
     },
     "basis": {
       "sales": "Eligible sales by the month they count in (week and dates: by day submitted).",
@@ -1705,14 +1708,16 @@
       "audit": "Rule hits in the period's dates.",
       "export_log": "Downloads in the period's dates.",
       "leave": "Leave requests by their dates (any part inside the period).",
-      "surveys": "Submissions by the day they were made (East Africa Time); test entries and entries deleted in Kobo left out."
+      "surveys": "Submissions by the day they were made (East Africa Time); test entries and entries deleted in Kobo left out.",
+      "vouchers": "Campaigns running at some time in the period (a chosen campaign shows all its cards, whatever the period). City = the customer's city; branch = where the card was redeemed. Redemption % = redeemed ÷ handed to customers."
     },
     "summaryTitle": {
       "sales": "totals",
       "free_month": "totals",
       "refunds": "by status",
       "leave": "approved leave by type",
-      "surveys": "by survey"
+      "surveys": "by survey",
+      "vouchers": "totals"
     },
     "rowsTitle": "the sales and records behind the totals",
     "exportable": "Excel, CSV and PDF download",
@@ -1752,7 +1757,9 @@
       "product": "Product",
       "plan": "Plan (price)",
       "agent": "Agent",
-      "month": "Month"
+      "month": "Month",
+      "campaign": "Campaign",
+      "batch": "Print batch"
     },
     "filters": {
       "period": "Period",
@@ -1767,7 +1774,8 @@
       "status": "Status",
       "rule": "Rule",
       "group": "Group by",
-      "survey": "Survey"
+      "survey": "Survey",
+      "campaign": "Campaign"
     },
     "bands": {
       "target_met": "Target met",
@@ -1890,7 +1898,33 @@
       "crm_status": "CRM Verification Status",
       "former_history": "Former SOGASHO Customer History",
       "follow_up_index": "Follow-up Team Index",
-      "assigned_branch": "Assigned Branch"
+      "assigned_branch": "Assigned Branch",
+      "cards": "Cards",
+      "printed": "Printed",
+      "in_stock": "In stock",
+      "with_agents": "With agents",
+      "handed_out": "Handed out",
+      "redeemed": "Redeemed",
+      "rate": "Redemption %",
+      "expired": "Expired",
+      "revoked": "Revoked",
+      "voucher_sales": "Sales registered",
+      "voucher_sales_approved": "Sales approved",
+      "voucher_code": "Voucher code",
+      "card_no": "Card #",
+      "campaign": "Campaign",
+      "offer": "Offer",
+      "card_state": "Status",
+      "allocated_at": "Given to agent",
+      "distributed_at": "Handed out on",
+      "batches": "Print batch",
+      "printed_card": "Printed",
+      "redeemed_at": "Redeemed on",
+      "redeemed_branch": "Redeemed at",
+      "redeemed_by": "Redeemed by",
+      "sale_state": "Sale",
+      "revoked_at": "Revoked on",
+      "revoke_reason": "Revoke reason"
     },
     "exportPdf": "PDF",
     "pdfCapped": "This PDF shows the first {n} of {total} rows. Download Excel or CSV for all rows.",
@@ -1907,12 +1941,23 @@
       "free_month": "Totals",
       "refunds": "By Status",
       "leave": "Approved Leave by Type",
-      "surveys": "By Survey"
+      "surveys": "By Survey",
+      "vouchers": "Totals"
     },
     "rowsBox": "The Sales and Records Behind the Totals",
     "allSurveys": "All surveys",
     "rowsBoxSurveys": "The Submissions Behind the Totals",
-    "rowsTitleSurveys": "the submissions behind the totals"
+    "rowsTitleSurveys": "the submissions behind the totals",
+    "allCampaigns": "All campaigns",
+    "vouchers": {
+      "noAgent": "Not given to an agent",
+      "noCity": "No customer yet",
+      "noBranch": "Not redeemed",
+      "noBatch": "Not in a print batch",
+      "noCampaign": "—"
+    },
+    "rowsBoxVouchers": "Every Card Behind the Totals",
+    "rowsTitleVouchers": "every card behind the totals"
   },
   "payroll": {
     "title": "Payroll",
@@ -2696,7 +2741,7 @@
     "increased": "{n} more vouchers generated.",
     "back": "All campaigns",
     "headerLine": "{offer} · {type} · {from} – {to} · {n} approved",
-    "countersNote": "Expired = vouchers not redeemed or revoked once the campaign has ended. Active = with a customer and still valid. Remaining = not yet with a customer and still valid.",
+    "countersNote": "Generated, printed, handed out and redeemed are counted separately. Printed = cards in a batch marked Printed. Expired = vouchers not redeemed or revoked once the campaign has ended. Active = with a customer and still valid. Remaining = not yet with a customer and still valid. Redemption % = redeemed ÷ cards handed to customers.",
     "history": "Quantity Changes",
     "historyBody": "Every raise of the approved quantity, with the reason and who approved it.",
     "vouchersTitle": "Vouchers",
@@ -2726,7 +2771,11 @@
       "ofTotalOne": "of 1 campaign",
       "generated": "Vouchers Generated",
       "distributed": "With Customers",
-      "redeemed": "Redeemed"
+      "redeemed": "Redeemed",
+      "printed": "Printed",
+      "handedOut": "Handed Out",
+      "rate": "Redemption %",
+      "rateNote": "of cards handed out"
     },
     "col": {
       "campaign": "Campaign",
@@ -2748,7 +2797,10 @@
       "code": "Voucher code",
       "status": "Status",
       "customer": "Customer",
-      "givenOn": "Given on"
+      "givenOn": "Given on",
+      "printed": "Printed",
+      "rate": "Redemption %",
+      "revoked": "Revoked"
     },
     "offersTitle": "Voucher Offers",
     "offersBody": "The offers a voucher campaign can give. Switch one off to stop new campaigns using it; running campaigns keep theirs.",
@@ -3297,6 +3349,60 @@
         "notRedeemed": "This voucher hasn't been redeemed at a branch.",
         "deadline": "Too late: a sale from a voucher must be registered by the last day of the month it was redeemed.",
         "exists": "A sale from this voucher is already waiting for approval or approved."
+      }
+    },
+    "dash": {
+      "salesTitle": "Sales From Redeemed Vouchers",
+      "salesBody": "The one sale each agent registers from a voucher redeemed at a branch.",
+      "salesPending": "Waiting for approval",
+      "salesApproved": "Approved",
+      "salesOpen": "Not registered yet",
+      "salesMissed": "Missed",
+      "cityTitle": "Handed Out by City",
+      "cityBody": "The customer's city.",
+      "cityNone": "No vouchers handed out yet.",
+      "batchTitle": "Print Batches",
+      "batchBody": "Cards in each batch, and how many of them were handed out and redeemed.",
+      "printedQty": "Printed quantity",
+      "handedOut": "Handed out",
+      "reprint": "Reprint",
+      "sales": "Sales",
+      "approvedN": "{n} approved"
+    },
+    "board": {
+      "checked": "Vouchers Checked",
+      "valid": "Valid",
+      "rejected": "Rejected",
+      "refused": "incl. {n} refused redemptions",
+      "refusedOne": "incl. 1 refused redemption",
+      "reasonsTitle": "Rejection Reasons",
+      "reasonsBody": "Why checks or redemptions were not valid.",
+      "reasonsNone": "No rejected vouchers in this period.",
+      "campaignsTitle": "By Campaign",
+      "campaignsBody": "Vouchers checked and redeemed in each campaign.",
+      "campaignsNone": "No vouchers checked or redeemed in this period.",
+      "branchOnly": "{branch} branch, {month}.",
+      "allBranches": "All branches",
+      "search": "Code, customer or phone",
+      "noMatch": "No redeemed voucher matches your search.",
+      "cardNo": "Card #",
+      "phone": "Phone",
+      "city": "City",
+      "deadline": "Register sale by",
+      "reasons": {
+        "not_found": "Code not found",
+        "redeemed": "Already redeemed",
+        "revoked": "Revoked",
+        "not_given": "Not given to a customer",
+        "not_started": "Campaign not started",
+        "ended": "Campaign ended",
+        "wrong_branch": "Not accepted at this branch",
+        "customer_type": "Customer no longer fits",
+        "phone_mismatch": "Wrong phone number",
+        "phone_invalid": "Phone number not valid",
+        "own_card": "Card handed out by the same person",
+        "no_branch": "No branch chosen",
+        "other": "Other"
       }
     }
   }

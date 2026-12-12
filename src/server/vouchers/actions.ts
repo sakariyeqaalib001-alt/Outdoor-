@@ -263,8 +263,11 @@ export async function clearArtwork(campaign: string): Promise<VoucherResult> {
 export async function redeemVoucher(voucher: string, phone: string, branch: string | null): Promise<VoucherResult> {
   if (!uuid.safeParse(voucher).success || (branch !== null && !uuid.safeParse(branch).success)) return { error: t("vouchers.errors.invalid") };
   if (phone.replace(/\D/g, "").length < 7) return { error: t("vouchers.errors.phone") };
-  const r = await run("voucher_redeem", { p_voucher: voucher, p_phone: phone, p_branch: branch });
+  // V5: voucher_redeem_attempt records a refusal (e.g. a wrong phone) for the branch dashboard and returns its code.
+  const r = await run("voucher_redeem_attempt", { p_voucher: voucher, p_phone: phone, p_branch: branch });
   if ("error" in r) return { error: r.error };
+  const refused = (r.data as { error?: string } | null)?.error;
+  if (refused) return { error: dbError(refused) };
   const done = r.data as { branch: string; code: string };
   return { ok: true, message: t("vouchers.redeem.done", { code: done.code, branch: done.branch }) };
 }

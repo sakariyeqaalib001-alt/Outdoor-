@@ -114,3 +114,48 @@ export async function getCities(): Promise<{ cities: City[]; myCity: string | nu
   const me = auth.user ? (await supabase.from("user_profiles").select("city_id").eq("id", auth.user.id).maybeSingle()).data : null;
   return { cities: (cities ?? []) as City[], myCity: (me as { city_id: string | null } | null)?.city_id ?? null };
 }
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * V5 — campaign dashboard (D-58, T-58). Counts only; the database checks vouchers.manage / vouchers.allocate and
+ * counts a Team Leader's own team in the per-city, per-batch and per-agent figures.
+ * ------------------------------------------------------------------------------------------------------------- */
+
+export type CampaignDashboard = {
+  campaign_id: string; printed: number; handed_out: number; sales_pending: number; sales_approved: number; sales_open: number; sales_missed: number;
+};
+export type CampaignCity = { city: string; handed_out: number; redeemed: number };
+export type CampaignBatch = {
+  batch_no: number; kind: "original" | "reprint"; status: "generated" | "sent" | "printed" | "cancelled"; card_count: number;
+  printed_quantity: number | null; created_at: string; handed_out: number; redeemed: number;
+};
+export type AgentSales = { agent_id: string; sales: number; sales_approved: number };
+
+/** One campaign's dashboard figures, or every campaign's when no id is given. */
+export async function getCampaignDashboards(id?: string): Promise<CampaignDashboard[]> {
+  const { data, error } = await (await client()).rpc("voucher_campaign_dashboard", id ? { p_campaign: id } : {});
+  if (error) throw new Error(error.message);
+  return (data ?? []) as CampaignDashboard[];
+}
+
+export async function getCampaignCities(id: string): Promise<CampaignCity[]> {
+  const { data, error } = await (await client()).rpc("voucher_campaign_cities", { p_campaign: id });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as CampaignCity[];
+}
+
+export async function getCampaignBatches(id: string): Promise<CampaignBatch[]> {
+  const { data, error } = await (await client()).rpc("voucher_campaign_batches", { p_campaign: id });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as CampaignBatch[];
+}
+
+export async function getCampaignAgentSales(id: string): Promise<AgentSales[]> {
+  const { data, error } = await (await client()).rpc("voucher_campaign_agent_sales", { p_campaign: id });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as AgentSales[];
+}
+
+/** Redeemed ÷ handed to customers, as a whole percent (null when none were handed out). Agreed for V5. */
+export function redemptionRate(redeemed: number, handedOut: number): number | null {
+  return handedOut > 0 ? Math.round((redeemed * 100) / handedOut) : null;
+}
