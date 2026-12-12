@@ -5,6 +5,9 @@ import { z } from "zod";
 import { t, type MessageKey } from "@/lib/i18n";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
+import { parseCardList } from "@/lib/voucher-print";
+import { batchInput, layoutInput, type BatchInput } from "@/lib/voucher-print-input";
+
 /**
  * Voucher Management V1 actions (D-58, T-54). Each runs AS the signed-in user through a database function that checks
  * vouchers.manage (campaigns), Super Admin (raising a quantity, revoking), settings.manage (offers), vouchers.allocate
@@ -34,8 +37,26 @@ const ERRORS: Record<string, MessageKey> = {
   VOUCHER_NOT_REVOCABLE: "vouchers.errors.notRevocable",
   INVALID_PHONE: "vouchers.errors.phone",
   PHONE_PREFIX: "vouchers.errors.phonePrefix",
+  VOUCHER_PRINT_SETTINGS: "vouchers.print.errors.settings",
+  VOUCHER_PRINT_DESIGN: "vouchers.print.errors.design",
+  VOUCHER_PRINT_LAYOUT: "vouchers.print.errors.layout",
+  VOUCHER_PRINT_RANGE: "vouchers.print.errors.range",
+  VOUCHER_PRINT_EMPTY: "vouchers.print.errors.empty",
+  VOUCHER_PRINT_STATUS: "vouchers.print.errors.status",
+  VOUCHER_PRINT_QUANTITY: "vouchers.print.errors.quantity",
+  VOUCHER_PRINT_TOO_MANY: "vouchers.print.errors.tooMany",
+  FILE_TYPE: "vouchers.print.errors.fileType",
+  FILE_SIZE: "vouchers.print.errors.fileSize",
+  FILE_MISSING: "vouchers.print.errors.upload",
+  FILE_INVALID: "vouchers.print.errors.upload",
+  VOUCHER_PRINT_NOT_IN_BATCH: "vouchers.print.errors.notInBatch",
+  VOUCHER_QR_ADDRESS: "vouchers.print.errors.noAddress",
   "not allowed": "vouchers.errors.notAllowed",
 };
+
+export async function voucherErrorText(message: string | undefined): Promise<string> {
+  return dbError(message);
+}
 
 function dbError(message: string | undefined): string {
   const key = Object.keys(ERRORS).find((k) => message?.includes(k));
@@ -143,4 +164,65 @@ export async function revokeVoucher(voucher: string, reason: string): Promise<Vo
   if (reason.trim().length < 5) return { error: t("vouchers.errors.reason") };
   const r = await run("voucher_revoke", { p_voucher: voucher, p_reason: reason.trim() });
   return "error" in r ? { error: r.error } : { ok: true, message: t("vouchers.revoke.done") };
+}
+
+/* V3 — Design & Print (D-58, T-56): print settings, batches, status and reprints. vouchers.print is checked in the database. */
+
+
+const printPaths = () => { revalidatePath("/vouchers/print", "layout"); };
+
+export async function savePrintSettings(input: { qr_base_url: string; bleed_mm: number; safe_mm: number; gap_mm: number; crop_marks: boolean }): Promise<VoucherResult> {
+  const url = input.qr_base_url.trim().toLowerCase().replace(/\/+$/, "");
+  if (url && !/^https:\/\/[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(:[0-9]{2,5})?$/.test(url)) return { error: t("vouchers.print.errors.address") };
+  const layout = layoutInput.omit({ size: true }).safeParse(input);
+  if (!layout.success) return { error: t("vouchers.print.errors.layout") };
+  const r = await run("voucher_print_settings_save", { p: { ...layout.data, qr_base_url: url || null } });
+  if ("error" in r) return { error: r.error };
+  printPaths();
+  return { ok: true, message: t("vouchers.print.settings.saved") };
+}
+
+export async function countPrintCards(campaign: string, personalised: boolean, from: number | null, to: number | null): Promise<{ total: number } | { error: string }> {
+  if (!uuid.safeParse(campaign).success) return { error: t("vouchers.errors.invalid") };
+  const r = await run("voucher_print_select", { p_campaign: campaign, p_personalised: personalised, p_from: from, p_to: to, p_limit: 1 });
+  if ("error" in r) return { error: r.error ?? t("users.errors.genericError") };
+  return { total: ((r.data ?? []) as { total: number }[])[0]?.total ?? 0 };
+}
+
+export async function createPrintBatch(input: BatchInput): Promise<VoucherResult> {
+  const parsed = batchInput.safeParse(input);
+  if (!parsed.success) return { error: t("vouchers.print.errors.design") };
+  const r = await run("voucher_print_batch_create", { p: parsed.data });
+  if ("error" in r) return { error: r.error };
+  printPaths();
+  return { ok: true, id: r.data as string };
+}
+
+export async function markPrintBatch(id: string, action: "sent" | "printed" | "cancel", quantity: number | null, reason: string | null): Promise<VoucherResult> {
+  if (!uuid.safeParse(id).success || !["sent", "printed", "cancel"].includes(action)) return { error: t("vouchers.errors.invalid") };
+  if (action === "cancel" && (reason ?? "").trim().length < 5) return { error: t("vouchers.errors.reason") };
+  if (action === "printed" && (quantity === null || !Number.isInteger(quantity) || quantity < 0)) return { error: t("vouchers.print.errors.quantity") };
+  const r = await run("voucher_print_batch_mark", { p_batch: id, p_action: action, p_quantity: quantity, p_reason: reason?.trim() ?? null });
+  if ("error" in r) return { error: r.error };
+  printPaths();
+  return { ok: true, message: t(`vouchers.print.batch.done.${action}`) };
+}
+
+export async function reprintCards(id: string, cards: string, reason: string): Promise<VoucherResult> {
+  const seqs = parseCardList(cards);
+  if (!uuid.safeParse(id).success) return { error: t("vouchers.errors.invalid") };
+  if (!seqs) return { error: t("vouchers.print.errors.cardList") };
+  if (reason.trim().length < 5) return { error: t("vouchers.errors.reason") };
+  const r = await run("voucher_print_reprint", { p_batch: id, p_seqs: seqs, p_reason: reason.trim() });
+  if ("error" in r) return { error: r.error };
+  printPaths();
+  return { ok: true, id: r.data as string };
+}
+
+export async function clearArtwork(campaign: string): Promise<VoucherResult> {
+  if (!uuid.safeParse(campaign).success) return { error: t("vouchers.errors.invalid") };
+  const r = await run("voucher_campaign_artwork_clear", { p_campaign: campaign });
+  if ("error" in r) return { error: r.error };
+  printPaths();
+  return { ok: true, message: t("vouchers.print.form.artworkRemoved") };
 }

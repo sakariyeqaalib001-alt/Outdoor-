@@ -1807,3 +1807,32 @@ Under each value: who changed it last and when; every change also goes to the ac
 **Browser check (12 Dec 2026, training site, signed in as Super Admin):** created "V2 Test Campaign" (20 cards, All customers); allocated 5 to a training agent → "5 cards (#1–#5) allocated", stock 15; campaign page Agents table showed #1–5; Take back 1 → card #5 back in stock, agent holds #1–4; code search found one card; Revoke → card Revoked, Remaining 19. Fixed: take-back summary label (Holding) and "1 voucher matches". Agent side (Give Voucher, My Vouchers) covered by the database tests; to be tried by the owner as an agent.
 
 **Owner steps:** paste `supabase/sql-editor/20261221090000_voucher_distribution.sql` into the SQL Editor of **Outdoor** and of **Outdoor Training**; then test on the training site (allocate to an agent, sign in as that agent, give a voucher).
+
+## Voucher Management V3 — Design & Print — 12 Dec 2026
+
+**Status:** ✅ **Accepted by owner 12 Dec 2026** ("Accept V3"); the SQL was pasted on Outdoor and Outdoor Training; browser-checked. CI pending. The owner considered a shorter code format (SG-D2D-0000) and chose to keep the current random SG-XXXXX-XXXXX codes. Owner: "Agree, build V3" (QR link on a Sogasho web address set in Print settings, personalised cards too, Super Admin only, optional campaign picture) and the two inspiration pictures (ticket coupon, receipt-style form). Decisions: D-58, T-56.
+
+- **Design & Print** (new menu entry under Vouchers, Super Admin): print batches with status, cards printed, batches at the printer, cards not yet printed; a warning while no QR web address is set.
+- **New Print Batch** (full page in the New Sale style): campaign; blank or personalised cards and an optional card-number range; design **Ticket** (coloured band with VOUCHER, notches and tear line), **Form** (black panel with the white logo, labelled boxes for Name / Phone / City / Agent, card No) or **Artwork** (campaign picture or the SO! pattern); brand colour; offer headline and short description; which customer details appear (empty write-in boxes on blank cards); card size, bleed, safe margin, gap, cutting marks, back side. Summary card: cards, per sheet, sheets, PDF pages. **Preview** shows the first sheet marked PREVIEW; **Make final PDF** only after a preview of the current choices and once the QR address is set.
+- **Back of every card:** QR code, voucher code in large letters, campaign, valid dates, "Redeem at any authorized Sogasho branch in Somaliland.", card No.
+- **Batch page:** Download PDF, Mark sent to printer, Mark printed (quantity delivered), Cancel (reason; frees the cards), Reprint cards (card numbers + reason; same codes), details, reprint history, the cards with how often each was reprinted.
+- **Print Settings:** QR web address and default layout.
+- **Changed:**
+  - Database: `supabase/migrations/20261222090000_voucher_print.sql` (+ `supabase/sql-editor/20261222090000_voucher_print.sql`, `supabase/fresh-project/all_changes_in_order.sql`).
+  - App: new `src/app/(app)/vouchers/print/` (list, `new/`, `[id]/`, `[id]/reprint/`, `settings/`), `src/app/api/vouchers/print/preview`, `print/[id]/pdf`, `artwork/[campaign]`; `src/lib/voucher-print.ts`, `voucher-print-input.ts`; `src/server/vouchers/card-pdf.ts`, `print-queries.ts`, `actions.ts`; `vouchers-ui.tsx`, `voucher-labels.ts`; `src/lib/navigation.ts`; `next.config.ts` (brand files for the PDF); `messages/en.json`; `package.json` (`qrcode-generator` 2.0.4, MIT).
+  - Tests: new `tests/db/voucher-print.test.ts` (9), `tests/unit/voucher-print.test.ts` (6).
+  - Docs: `DECISIONS.md` (T-56).
+
+**Commands run (12 Dec 2026, local)**
+| Command | Result |
+|---|---|
+| `npx vitest run tests/db/voucher-print.test.ts` | 9 passed |
+| `npx vitest run tests/unit/voucher-print.test.ts` (sample PDFs written and checked by eye: all three designs, fronts and backs) | 6 passed |
+| `npm run db:sql-editor` | paste file written: `supabase/sql-editor/20261222090000_voucher_print.sql` |
+| `npm run check` | **50 files / 737 tests passed**, build OK |
+| `npm run training:build` + `training:start` | training site rebuilt and running on port 3001 |
+| after the browser-check fixes: `npm run typecheck`, `npm run lint`, `npm run test`, `npm run training:build` | clean · clean · **737 passed** · OK |
+
+**Browser check (12 Dec 2026, training site, signed in as Super Admin):** Design & Print page with the no-address warning; preview without an address worked (sample QR address noted) and Make final PDF stayed locked; Print settings refused `http://…` and saved `https://training.example.com` (practice address, training only); batch #1 = cards #1–8, Form design → details, cards table, PDF download 200 (`sogasho-vouchers-batch-1.pdf`, 380 KB; unknown batch → 404); marked sent, then printed with 7 cards; reprint form flagged a card not in the batch, reprint #2 of card #3 kept the same code; #2 cancelled with a reason (no download, reprint count back to —); campaign picture upload saved (a 120 px picture refused: too small) and the Artwork preview used it. Fixed: customer details shown and printed in the order Name, Phone, City, Agent (the database keeps them sorted), "1 sheet" / "in 1 campaign", the Not-yet-printed icon, the reprint reason hint and the reprint count for an invalid list. The repeated console message "An unknown error occurred when fetching the script" also shows on Sales: the offline helper cannot register inside the preview pane, not from V3.
+
+**Owner steps:** paste `supabase/sql-editor/20261222090000_voucher_print.sql` into the SQL Editor of **Outdoor** and of **Outdoor Training**. Then, in Print settings, set the QR web address Sogasho will keep (it is printed in every QR code).

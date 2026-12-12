@@ -79,7 +79,7 @@ export function IncreaseDialog({ id, approved }: { id: string; approved: number 
 }
 
 /** One reason-confirmed correction: take back unused cards, cancel a wrong handout, or revoke a card (V2). */
-function ReasonDialog({ trigger, title, body, summary, confirm, destructive = false, extra, ready = true, act }: {
+export function ReasonDialog({ trigger, title, body, summary, confirm, destructive = false, extra, ready = true, act }: {
   trigger: (open: () => void) => React.ReactNode; title: string; body: string; summary: React.ReactNode; confirm: string; destructive?: boolean;
   extra?: React.ReactNode; ready?: boolean; act: (reason: string) => Promise<VoucherResult>;
 }) {
@@ -121,7 +121,7 @@ function ReasonDialog({ trigger, title, body, summary, confirm, destructive = fa
   );
 }
 
-const Line = ({ label, value }: { label: string; value: React.ReactNode }) => (
+export const Line = ({ label, value }: { label: string; value: React.ReactNode }) => (
   <div className="flex justify-between gap-3 py-0.5"><span className="text-muted-foreground">{label}</span><span className="text-right font-semibold">{value}</span></div>
 );
 
