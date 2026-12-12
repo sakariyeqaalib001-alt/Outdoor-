@@ -20,6 +20,7 @@ import { CaseStatusBadge } from "../../audit/audit-ui";
 import { NewCaseButton } from "../../audit/case-forms";
 import { saleRefunds } from "@/server/refunds/queries";
 import { getSale } from "@/server/sales/queries";
+import { getSaleVoucher } from "@/server/vouchers/redeem-queries";
 import { RefundStatusBadge, RequestRefundButton } from "../../refunds/refund-ui";
 import { SaleStatusBadge } from "../sales-table";
 
@@ -43,7 +44,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const sale = UUID.test(id) ? await getSale(id) : null;
   if (!sale) return <Notice icon={SearchX} body={t("sales.notFound")} />;
   const saved = typeof query.saved === "string" ? SAVED[query.saved] : undefined;
-  const [decisions, access, refunds] = await Promise.all([listDecisions("sales", sale.id), getAccess(), saleRefunds(sale.id)]);
+  const [decisions, access, refunds, voucher] = await Promise.all([listDecisions("sales", sale.id), getAccess(), saleRefunds(sale.id), getSaleVoucher(sale.id)]);
   // Refund (Phase 12): an approved sale with no refund waiting or approved; the database checks scope again.
   const canRequestRefund =
     can(access, "refunds.submit") && sale.status === "approved" && !refunds.some((r) => r.status !== "rejected");
@@ -72,6 +73,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
           </div>
           <div className="flex flex-wrap gap-2">
             {sale.free_month ? <Badge variant="secondary">{t("sales.freeMonthBadge")}</Badge> : null}
+            {voucher ? <Badge variant="secondary">{voucher.code ? t("vouchers.sale.badge", { code: voucher.code }) : t("vouchers.sale.badgeNoCode")}</Badge> : null}
             <SaleStatusBadge status={sale.status} />
           </div>
         </div>

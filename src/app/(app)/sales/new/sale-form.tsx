@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Clock } from "lucide-react";
+import { Clock, Ticket } from "lucide-react";
 import { FormMessage } from "@/components/auth/form-message";
 import { InfoStrip } from "@/components/info-strip";
 import { CARD, PAD, Panel } from "@/components/panel";
@@ -11,16 +11,26 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { palette } from "@/lib/brand";
-import { formatMonthLabel } from "@/lib/dates";
+import { formatDateOnly, formatMonthLabel } from "@/lib/dates";
 import { t } from "@/lib/i18n";
 import { formatUSD } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { amountCollected, freeMonthQualifies, isValidIndex, MONTHS_PAID_MAX, type CustomerType } from "@/lib/sales";
-import { submitSale } from "@/server/sales/actions";
+import { submitSale, submitVoucherSale } from "@/server/sales/actions";
 import type { SaleFormData } from "@/server/sales/queries";
+import type { SalePrefill } from "@/server/vouchers/redeem-queries";
 
 /** One draft per signed-in user on this device, so a draft never carries over to another account. */
-const draftKey = (userId: string) => `sogasho.outdoor.saleDraft.v2.${userId}`;
+const draftKey = (userId: string, voucher?: SalePrefill) =>
+  voucher ? `sogasho.outdoor.voucherSaleDraft.v1.${userId}.${voucher.voucher_id}` : `sogasho.outdoor.saleDraft.v2.${userId}`;
+
+/** "+252631234567" → "0631234567", as the agent sees it. */
+const localPhone = (e164: string) => (e164.startsWith("+252") ? `0${e164.slice(4)}` : e164);
+
+/** What a sale from a voucher always has (Vouchers V4): customer type, phone, branch and no Free month. */
+function voucherFixed(v: SalePrefill): Partial<Values> {
+  return { customerType: v.customer_type, phone: localPhone(v.phone), branchId: v.branch_id, freeMonth: false };
+}
 
 type Values = {
   customerType: CustomerType;
@@ -44,9 +54,9 @@ function startingCity(data: SaleFormData): string {
   return data.canOverrideCity ? data.cities[0]?.id ?? "" : "";
 }
 
-function newDraft(data: SaleFormData, currentMonth: string): Draft {
-  const cityId = startingCity(data);
-  return {
+function newDraft(data: SaleFormData, currentMonth: string, voucher?: SalePrefill): Draft {
+  const cityId = voucher && data.canOverrideCity ? voucher.city_id : startingCity(data);
+  const draft: Draft = {
     requestId: crypto.randomUUID(),
     startedMonth: currentMonth,
     values: {
@@ -64,12 +74,14 @@ function newDraft(data: SaleFormData, currentMonth: string): Draft {
       freeMonth: false,
     },
   };
+  if (voucher) draft.values = { ...draft.values, ...voucherFixed(voucher), fullName: voucher.full_name, index: voucher.index ?? "" };
+  return draft;
 }
 
-function loadDraft(data: SaleFormData, currentMonth: string): Draft {
+function loadDraft(data: SaleFormData, currentMonth: string, voucher?: SalePrefill): Draft {
   try {
     window.localStorage.removeItem("sogasho.outdoor.saleDraft.v1"); // old device-wide draft (before per-user drafts)
-    const raw = window.localStorage.getItem(draftKey(data.userId));
+    const raw = window.localStorage.getItem(draftKey(data.userId, voucher));
     if (raw) {
       const draft = JSON.parse(raw) as Draft;
       if (draft?.requestId && draft.values) {
@@ -78,13 +90,14 @@ function loadDraft(data: SaleFormData, currentMonth: string): Draft {
           const cityId = startingCity(data);
           draft.values = { ...draft.values, cityId, districtId: "", branchId: data.branches.find((b) => b.city_id === cityId)?.id ?? "" };
         }
+        if (voucher) draft.values = { ...draft.values, ...voucherFixed(voucher) };
         return draft;
       }
     }
   } catch {
     // Storage unavailable (private mode): start a fresh form.
   }
-  return newDraft(data, currentMonth);
+  return newDraft(data, currentMonth, voucher);
 }
 
 /**
@@ -92,20 +105,20 @@ function loadDraft(data: SaleFormData, currentMonth: string): Draft {
  * approval (D-37). The draft — with its request id, so a
  * retry never creates a second sale (FR-SALE-15) — is kept on this device until the sale is saved.
  */
-export function SaleForm({ data, currentMonth }: { data: SaleFormData; currentMonth: string }) {
+export function SaleForm({ data, currentMonth, voucher }: { data: SaleFormData; currentMonth: string; voucher?: SalePrefill }) {
   const router = useRouter();
-  const [draft, setDraft] = useState<Draft>(() => loadDraft(data, currentMonth));
+  const [draft, setDraft] = useState<Draft>(() => loadDraft(data, currentMonth, voucher));
   const [result, setResult] = useState<{ error?: string; notice?: string }>({});
   const [pending, startTransition] = useTransition();
   const v = draft.values;
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(draftKey(data.userId), JSON.stringify(draft));
+      window.localStorage.setItem(draftKey(data.userId, voucher), JSON.stringify(draft));
     } catch {
       // Not saved on this device; the form still works.
     }
-  }, [draft, data.userId]);
+  }, [draft, data.userId, voucher]);
 
   const set = (patch: Partial<Values>) => setDraft((d) => ({ ...d, values: { ...d.values, ...patch } }));
 
@@ -119,12 +132,12 @@ export function SaleForm({ data, currentMonth }: { data: SaleFormData; currentMo
   const districts = data.districts.filter((d) => d.city_id === v.cityId);
   const branches = [...data.branches].sort((a, b) => Number(b.city_id === v.cityId) - Number(a.city_id === v.cityId) || a.name.localeCompare(b.name));
   const freeOk = plan ? freeMonthQualifies(plan.recharge, data.freeMonthAmount) : false;
-  const freeMonth = v.freeMonth && freeOk;
+  const freeMonth = !voucher && v.freeMonth && freeOk;
   const months = freeMonth ? 2 : v.monthsPaid;
   const total = plan ? amountCollected(plan.recharge, plan.installation, months, freeMonth) : null;
 
   const reset = () => {
-    const fresh = newDraft(data, currentMonth);
+    const fresh = newDraft(data, currentMonth, voucher);
     setDraft(fresh);
     setResult({});
   };
@@ -136,7 +149,7 @@ export function SaleForm({ data, currentMonth }: { data: SaleFormData; currentMo
     }
     setResult({});
     startTransition(async () => {
-      const r = await submitSale({
+      const payload = {
         client_request_id: draft.requestId,
         customer_type: v.customerType,
         full_name: v.fullName,
@@ -149,17 +162,18 @@ export function SaleForm({ data, currentMonth }: { data: SaleFormData; currentMo
         plan_id: v.planId,
         months_paid: months,
         free_month: freeMonth,
-      });
+      };
+      const r = voucher ? await submitVoucherSale(voucher.voucher_id, payload) : await submitSale(payload);
       if (!r.ok) {
         setResult({ error: r.error });
         return;
       }
       try {
-        window.localStorage.removeItem(draftKey(data.userId));
+        window.localStorage.removeItem(draftKey(data.userId, voucher));
       } catch {
         // ignore
       }
-      setDraft(newDraft(data, currentMonth));
+      setDraft(newDraft(data, currentMonth, voucher));
       const note = r.existing ? "existing" : "pending";
       router.push(`/sales/${r.saleId}?saved=${note}`);
     });
@@ -174,7 +188,13 @@ export function SaleForm({ data, currentMonth }: { data: SaleFormData; currentMo
       }}
     >
       <div className="flex min-w-0 flex-col gap-4 md:gap-[18px] xl:gap-5">
-        <InfoStrip icon={Clock}>{t("sales.formIntro")}</InfoStrip>
+        {voucher ? (
+          <InfoStrip icon={Ticket}>
+            {t("vouchers.sale.strip", { code: voucher.code, offer: voucher.offer, branch: voucher.branch, date: formatDateOnly(voucher.deadline) })}
+          </InfoStrip>
+        ) : (
+          <InfoStrip icon={Clock}>{t("sales.formIntro")}</InfoStrip>
+        )}
         {draft.startedMonth !== currentMonth ? (
           <FormMessage error={t("sales.monthWarning", { started: formatMonthLabel(draft.startedMonth), current: formatMonthLabel(currentMonth) })} />
         ) : null}
@@ -189,7 +209,7 @@ export function SaleForm({ data, currentMonth }: { data: SaleFormData; currentMo
                     key={type}
                     className="flex cursor-pointer items-start gap-2.5 rounded-[10px] border border-border bg-card p-3 text-sm transition-colors hover:border-input has-checked:border-brand-highlight/55 has-checked:bg-brand-highlight/6 has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
                   >
-                    <input type="radio" name="customerType" value={type} checked={v.customerType === type} onChange={() => set({ customerType: type })} className="mt-0.5 size-5 shrink-0 accent-[#047B95]" />
+                    <input type="radio" name="customerType" value={type} checked={v.customerType === type} disabled={Boolean(voucher)} onChange={() => set({ customerType: type })} className="mt-0.5 size-5 shrink-0 accent-[#047B95]" />
                     <span>
                       <span className="font-semibold">{t(`sales.types.${type}`)}</span>
                       <span className="block text-xs text-muted-foreground">{t(type === "new" ? "sales.newHint" : "sales.retentionHint")}</span>
@@ -205,8 +225,8 @@ export function SaleForm({ data, currentMonth }: { data: SaleFormData; currentMo
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="phone">{t("sales.phone")}</Label>
-                <Input id="phone" required inputMode="tel" autoComplete="off" value={v.phone} onChange={(e) => set({ phone: e.target.value })} className="h-11 md:h-9" aria-describedby="phone-hint" />
-                <p id="phone-hint" className="text-xs text-muted-foreground">{t("sales.phoneHint")}</p>
+                <Input id="phone" required inputMode="tel" autoComplete="off" readOnly={Boolean(voucher)} value={v.phone} onChange={(e) => set({ phone: e.target.value })} className="h-11 read-only:bg-muted md:h-9" aria-describedby="phone-hint" />
+                <p id="phone-hint" className="text-xs text-muted-foreground">{t(voucher ? "vouchers.sale.phoneLocked" : "sales.phoneHint")}</p>
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="index">{t("sales.index")}</Label>
@@ -256,13 +276,13 @@ export function SaleForm({ data, currentMonth }: { data: SaleFormData; currentMo
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="branchId">{t("sales.branch")}</Label>
-              <NativeSelect id="branchId" required value={v.branchId} onChange={(e) => set({ branchId: e.target.value })} aria-describedby="branch-hint">
+              <NativeSelect id="branchId" required value={v.branchId} disabled={Boolean(voucher)} onChange={(e) => set({ branchId: e.target.value })} aria-describedby="branch-hint">
                 <option value="">{t("sales.choose")}</option>
                 {branches.map((b) => (
                   <option key={b.id} value={b.id}>{b.name}</option>
                 ))}
               </NativeSelect>
-              <p id="branch-hint" className="text-xs text-muted-foreground">{t("sales.branchHint")}</p>
+              <p id="branch-hint" className="text-xs text-muted-foreground">{t(voucher ? "vouchers.sale.branchLocked" : "sales.branchHint")}</p>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
@@ -301,10 +321,12 @@ export function SaleForm({ data, currentMonth }: { data: SaleFormData; currentMo
               <div className="space-y-1.5">
                 <span className="hidden text-xs leading-none font-semibold sm:block">&nbsp;</span>
                 <label className="flex min-h-11 items-center gap-2 text-sm md:min-h-9">
-                  <input type="checkbox" checked={freeMonth} disabled={!freeOk} onChange={(e) => set({ freeMonth: e.target.checked })} className="size-5 accent-[#047B95]" />
+                  <input type="checkbox" checked={freeMonth} disabled={!freeOk || Boolean(voucher)} onChange={(e) => set({ freeMonth: e.target.checked })} className="size-5 accent-[#047B95]" />
                   {t("sales.freeMonthOption")}
                 </label>
-                {plan && !freeOk ? (
+                {voucher ? (
+                  <p className="text-xs text-muted-foreground">{t("vouchers.sale.noFreeMonth")}</p>
+                ) : plan && !freeOk ? (
                   <p className="text-xs text-muted-foreground">{t("sales.freeMonthNotQualified", { amount: formatUSD(data.freeMonthAmount) })}</p>
                 ) : null}
               </div>

@@ -42,7 +42,9 @@
     "dashboardOperations": "Operations",
     "vouchers": "Vouchers",
     "myVouchers": "My vouchers",
-    "voucherPrint": "Design & Print"
+    "voucherPrint": "Design & Print",
+    "voucherVerify": "Verify Voucher",
+    "voucherRedemptions": "Redemptions"
   },
   "dashboard": {
     "title": "dashboard",
@@ -459,7 +461,8 @@
       "leaderRole": "The Team Leader must have the Team Leader role.",
       "superAdminLocked": "The Super Admin role always has every permission.",
       "teamNameTaken": "A team with this name already exists.",
-      "genericError": "Something went wrong. Please try again."
+      "genericError": "Something went wrong. Please try again.",
+      "branchRequired": "Choose the branch for a Branch Staff or Branch Manager."
     },
     "addUserTitle": "Add a User",
     "editUserTitle": "Edit User",
@@ -474,7 +477,9 @@
     "teamsListTitle": "Teams",
     "teamsCountOne": "1 team.",
     "teamsCountMany": "{n} teams.",
-    "matrixTitle": "Permissions by Role"
+    "matrixTitle": "Permissions by Role",
+    "chooseBranch": "Choose a branch",
+    "branchHint": "Branch Staff and Branch Managers check and redeem vouchers at this branch only."
   },
   "auth": {
     "signInTitle": "Sign In",
@@ -1111,7 +1116,8 @@
       "leave_pending": "{agent} asked for {leaveType} leave ({days} leave days) — waiting for your decision.",
       "leave_approved": "Your {leaveType} leave ({days} leave days) was approved.",
       "leave_rejected": "Your {leaveType} leave was rejected: {reason}",
-      "leave_cancelled": "Your approved {leaveType} leave was cancelled: {reason}"
+      "leave_cancelled": "Your approved {leaveType} leave was cancelled: {reason}",
+      "voucher_redeemed": "{customer}'s voucher {code} was redeemed at {branch}. Register the sale by {deadline}."
     }
   },
   "audit": {
@@ -2717,6 +2723,7 @@
     "kpi": {
       "running": "Running Campaigns",
       "ofTotal": "of {n} campaigns",
+      "ofTotalOne": "of 1 campaign",
       "generated": "Vouchers Generated",
       "distributed": "With Customers",
       "redeemed": "Redeemed"
@@ -2799,7 +2806,17 @@
       "offerLabel": "Offer",
       "validLabel": "Valid",
       "validValue": "{from} – {to} ({days} days)",
-      "summaryNote": "Each voucher gets a unique code. Raising the number later needs Super Admin and a reason."
+      "summaryNote": "Each voucher gets a unique code. Raising the number later needs Super Admin and a reason.",
+      "branchesSection": "Branches That Accept This Voucher",
+      "branchesBody": "Where customers can redeem the vouchers. You can change this at any time.",
+      "allBranches": "All branches",
+      "allBranchesHint": "Every branch, including branches added later.",
+      "chosenBranches": "Chosen branches",
+      "chosenBranchesHint": "Only the branches you tick.",
+      "pickBranches": "Tick the branches",
+      "branchesRequired": "Tick at least one branch.",
+      "branchesOne": "1 branch",
+      "branchesN": "{n} branches"
     },
     "vouchersFound": "{n} vouchers match your search.",
     "searchCode": "Search voucher code",
@@ -2859,7 +2876,13 @@
       "campaignLine": "{offer} · {type} · valid until {to}",
       "holdingOne": "You hold {n} card: #{from}.",
       "holdingRange": "You hold {n} cards: #{from}–#{to}.",
-      "superAdmin": "Super Admins do not hand out vouchers (they do not sell). Allocate cards to agents instead."
+      "superAdmin": "Super Admins do not hand out vouchers (they do not sell). Allocate cards to agents instead.",
+      "registerTitle": "Redeemed — Register Sale",
+      "registerBody": "{n} vouchers are waiting for you to register the sale. Register each one by the last day of the month it was redeemed.",
+      "registerBodyOne": "1 voucher is waiting for you to register the sale. Register it by the last day of the month it was redeemed.",
+      "redeemedAt": "Redeemed",
+      "registerSale": "Register sale",
+      "viewSale": "View sale"
     },
     "agents": {
       "title": "Agents",
@@ -3164,6 +3187,117 @@
         "upload": "The picture could not be saved. Try again."
       },
       "kpiNoteOne": "in 1 campaign"
+    },
+    "byBranch": {
+      "title": "Redemptions by Branch",
+      "accepted": "Accepted at: {where}.",
+      "none": "No vouchers redeemed yet.",
+      "count": "{n} redeemed",
+      "countOne": "1 redeemed"
+    },
+    "saleStates": {
+      "open": "Sale to register",
+      "pending": "Sale waiting approval",
+      "approved": "Sale approved",
+      "missed": "Sale missed"
+    },
+    "verify": {
+      "title": "Verify Voucher",
+      "scanHint": "To scan, open the phone camera and point it at the QR code on the back of the card. The result opens here.",
+      "typeTitle": "Type the Code",
+      "typeBody": "The code is printed on the card, for example SG-7KQ4M-X2PHD.",
+      "check": "Check",
+      "notFoundTitle": "Voucher Not Found",
+      "notFoundBody": "No voucher has this code. Check the letters and numbers on the card and try again.",
+      "again": "Check another voucher",
+      "next": "Check the next voucher",
+      "nextHint": "Done. The agent who gave out this voucher has been told to register the sale.",
+      "valid": "Valid — Can Be Redeemed",
+      "notValid": "Not Valid",
+      "validBody": "Check the customer below, then redeem.",
+      "redeemedBody": "Redeemed at {branch}. {agent} has been told to register the sale.",
+      "reasons": {
+        "valid": "Valid.",
+        "revoked": "This card was cancelled (lost or stolen). It can't be used.",
+        "redeemed": "Already redeemed at {branch} on {date}.",
+        "not_given": "This card hasn't been given to a customer yet.",
+        "not_started": "The campaign starts on {date}.",
+        "ended": "The campaign ended on {date}.",
+        "wrong_branch": "Not accepted at your branch. Accepted at: {accepted}.",
+        "customer_type": "The customer no longer fits this campaign. For example, a New-customer voucher after the customer has already bought."
+      },
+      "cardTitle": "Voucher",
+      "cardNo": "Card number",
+      "acceptedAt": "Accepted at",
+      "customerTitle": "Customer",
+      "customerBody": "Make sure the person in front of you is this customer.",
+      "givenBy": "Given by",
+      "redeemedTitle": "Redemption",
+      "redeemedOn": "Redeemed on",
+      "branch": "Branch",
+      "redeemedBy": "Redeemed by",
+      "nothingToDo": "This voucher can't be redeemed."
+    },
+    "redeem": {
+      "title": "Redeem This Voucher",
+      "body": "Ask the customer for their phone number. It must be the number the voucher was given to.",
+      "phone": "Customer's phone number",
+      "phoneHint": "063 or 065 number, for example 0631234567.",
+      "button": "Redeem",
+      "confirmTitle": "Redeem This Voucher?",
+      "confirmBody": "The customer gets the offer now. Your name, the branch and the time are recorded.",
+      "confirm": "Yes, redeem",
+      "done": "Voucher {code} redeemed at {branch}.",
+      "doneTitle": "Voucher Redeemed",
+      "errors": {
+        "noBranch": "No branch is set. Choose the branch, or ask the Super Admin to set your branch.",
+        "self": "You gave out this voucher yourself, so someone else at the branch must redeem it.",
+        "revoked": "This voucher was cancelled and can't be used.",
+        "alreadyRedeemed": "This voucher was already redeemed.",
+        "notGiven": "This voucher hasn't been given to a customer yet.",
+        "notStarted": "This campaign hasn't started yet.",
+        "wrongBranch": "This voucher isn't accepted at this branch.",
+        "phoneMismatch": "That phone number doesn't match the customer this voucher was given to.",
+        "notRedeemed": "This voucher isn't redeemed.",
+        "hasSale": "A sale was registered from this voucher, so the redemption can't be undone."
+      }
+    },
+    "redemptions": {
+      "title": "Redemptions",
+      "kpiRedeemed": "Redeemed",
+      "kpiSale": "Sale registered",
+      "kpiOpen": "Waiting for sale",
+      "kpiMissed": "Sale missed",
+      "listTitle": "Redeemed Vouchers",
+      "scope": {
+        "all": "Every branch, {month}.",
+        "branch": "Your branch, {month}.",
+        "own": "Vouchers you redeemed, {month}."
+      },
+      "none": "No vouchers redeemed in this period.",
+      "when": "Redeemed",
+      "sale": "Sale",
+      "until": "Register by {date}",
+      "undo": "Undo",
+      "undoTitle": "Undo This Redemption?",
+      "undoBody": "Only for a mistake. The voucher goes back to the customer and can be redeemed again.",
+      "undoConfirm": "Undo redemption",
+      "undone": "Redemption undone. The voucher is back with the customer."
+    },
+    "sale": {
+      "strip": "From voucher {code} ({offer}). The customer pays at {branch}, so you don't hand over this money. No Free month. Register by {date}.",
+      "phoneLocked": "From the voucher. It can't be changed.",
+      "branchLocked": "Where the voucher was redeemed and the customer paid.",
+      "noFreeMonth": "Not available: the voucher is the offer.",
+      "badge": "Voucher {code} · Paid at branch",
+      "badgeNoCode": "From a voucher · Paid at branch",
+      "cannotTitle": "This Sale Can't Be Registered",
+      "errors": {
+        "notYours": "Only the agent who gave out this voucher can register its sale.",
+        "notRedeemed": "This voucher hasn't been redeemed at a branch.",
+        "deadline": "Too late: a sale from a voucher must be registered by the last day of the month it was redeemed.",
+        "exists": "A sale from this voucher is already waiting for approval or approved."
+      }
     }
   }
 }

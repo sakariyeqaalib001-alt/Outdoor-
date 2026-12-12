@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Ban, CheckCircle2, Plus, Send, Ticket } from "lucide-react";
+import { Ban, CheckCircle2, Plus, Send, ShoppingBag, Ticket } from "lucide-react";
 import { AccessDenied } from "@/components/access-denied";
 import { OverviewKpi } from "@/components/dashboard/overview";
 import { Empty, formatCount } from "@/components/dashboard/parts";
@@ -16,7 +16,8 @@ import { t, type MessageKey } from "@/lib/i18n";
 import { maskPhone } from "@/lib/phone";
 import { can, getAccess } from "@/server/auth/access";
 import { getMyVouchers } from "@/server/vouchers/queries";
-import { PHASE_BADGE, VOUCHER_BADGE } from "../voucher-labels";
+import { getMyRedeemed } from "@/server/vouchers/redeem-queries";
+import { PHASE_BADGE, SALE_STATE_BADGE, VOUCHER_BADGE } from "../voucher-labels";
 
 export const metadata: Metadata = { title: t("nav.myVouchers") };
 
@@ -25,7 +26,8 @@ async function Mine() {
   const access = await getAccess();
   if (!can(access, "vouchers.distribute")) return <AccessDenied />;
   if (access.roles.includes("super_admin")) return <Notice icon={Ban} body={t("vouchers.mine.superAdmin")} className="mx-auto w-full max-w-2xl" />;
-  const { campaigns, vouchers } = await getMyVouchers();
+  const [{ campaigns, vouchers }, redeemed] = await Promise.all([getMyVouchers(), getMyRedeemed()]);
+  const toRegister = redeemed.filter((r) => r.state === "open").length;
   const sum = (k: "holding" | "distributed" | "redeemed") => campaigns.reduce((s, c) => s + c[k], 0);
   const canGive = campaigns.some((c) => c.phase !== "ended" && c.holding > 0);
 
@@ -42,6 +44,55 @@ async function Mine() {
         <OverviewKpi icon={Send} zero={sum("distributed") === 0} label={t("vouchers.mine.given")} value={formatCount(sum("distributed"))} wrapLabel />
         <OverviewKpi icon={CheckCircle2} zero={sum("redeemed") === 0} label={t("vouchers.mine.redeemed")} value={formatCount(sum("redeemed"))} wrapLabel />
       </div>
+      {redeemed.length > 0 ? (
+        <Panel
+          title={t("vouchers.mine.registerTitle")}
+          description={t(toRegister === 1 ? "vouchers.mine.registerBodyOne" : "vouchers.mine.registerBody", { n: formatCount(toRegister) })}
+        >
+          <Table className="min-w-[760px]">
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("vouchers.col.code")}</TableHead>
+                <TableHead>{t("vouchers.col.customer")}</TableHead>
+                <TableHead>{t("vouchers.mine.redeemedAt")}</TableHead>
+                <TableHead>{t("vouchers.redemptions.sale")}</TableHead>
+                <TableHead className="w-36" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {redeemed.map((r) => (
+                <TableRow key={r.voucher_id}>
+                  <TableCell className="whitespace-normal">
+                    <span className="font-mono font-semibold text-foreground">{r.code}</span>
+                    <span className="block text-xs text-muted-foreground">{r.campaign}</span>
+                  </TableCell>
+                  <TableCell className="whitespace-normal">
+                    <span className="font-semibold">{r.customer_name}</span>
+                    <span className="block text-xs text-muted-foreground tabular-nums">{maskPhone(r.customer_phone)}</span>
+                  </TableCell>
+                  <TableCell className="whitespace-normal tabular-nums">
+                    {formatBusinessDateTime(new Date(r.redeemed_at))}
+                    <span className="block text-xs text-muted-foreground">{r.branch}</span>
+                  </TableCell>
+                  <TableCell className="whitespace-normal">
+                    <StatusBadge status={SALE_STATE_BADGE[r.state]} label={t(`vouchers.saleStates.${r.state}`)} />
+                    {r.state === "open" ? (
+                      <span className="mt-1 block text-xs text-muted-foreground tabular-nums">{t("vouchers.redemptions.until", { date: formatDateOnly(r.deadline) })}</span>
+                    ) : null}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    {r.state === "open" ? (
+                      <Button asChild size="sm"><Link href={`/sales/new?voucher=${r.voucher_id}`}><ShoppingBag aria-hidden="true" />{t("vouchers.mine.registerSale")}</Link></Button>
+                    ) : r.sale_id ? (
+                      <Button asChild size="sm" variant="outline"><Link href={`/sales/${r.sale_id}`}>{t("vouchers.mine.viewSale")}</Link></Button>
+                    ) : null}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Panel>
+      ) : null}
       {campaigns.length === 0 ? (
         <Panel title={t("vouchers.mine.cards")}><Empty text={t("vouchers.mine.none")} /></Panel>
       ) : campaigns.map((c) => {

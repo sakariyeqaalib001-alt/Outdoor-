@@ -5,6 +5,7 @@ import { FormSkeleton } from "@/components/page-skeleton";
 import { t } from "@/lib/i18n";
 import { can, getAccess } from "@/server/auth/access";
 import { listVoucherTypes } from "@/server/vouchers/queries";
+import { listBranches } from "@/server/vouchers/redeem-queries";
 import { CampaignForm } from "../campaign-form";
 
 export const metadata: Metadata = { title: t("vouchers.newTitle") };
@@ -12,7 +13,8 @@ export const metadata: Metadata = { title: t("vouchers.newTitle") };
 async function NewCampaign() {
   const access = await getAccess();
   if (!can(access, "vouchers.manage")) return <AccessDenied />;
-  return <CampaignForm offers={await listVoucherTypes()} />;
+  const [offers, branches] = await Promise.all([listVoucherTypes(), listBranches()]);
+  return <CampaignForm offers={offers} branches={branches} />;
 }
 
 export default function NewCampaignPage() {

@@ -27,6 +27,8 @@ import {
   UsersRound,
   Wallet,
   Printer,
+  ScanLine,
+  ListChecks,
   type LucideIcon,
 } from "lucide-react";
 import type { MessageKey } from "@/lib/i18n";
@@ -83,6 +85,8 @@ export const navigation: NavGroup[] = [
       { key: "vouchers", label: "nav.vouchers", href: "/vouchers", icon: Ticket, brd: [], permission: ["vouchers.manage","vouchers.allocate"] },
       { key: "my-vouchers", label: "nav.myVouchers", href: "/vouchers/mine", icon: Ticket, brd: [], permission: ["vouchers.distribute"] },
       { key: "voucher-print", label: "nav.voucherPrint", href: "/vouchers/print", icon: Printer, brd: [], permission: ["vouchers.print"] },
+      { key: "voucher-verify", label: "nav.voucherVerify", href: "/vouchers/verify", icon: ScanLine, brd: [], permission: ["vouchers.redeem"] },
+      { key: "voucher-redemptions", label: "nav.voucherRedemptions", href: "/vouchers/redemptions", icon: ListChecks, brd: [], permission: ["vouchers.redeem"] },
     ],
   },
   {

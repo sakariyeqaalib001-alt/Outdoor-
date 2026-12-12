@@ -38,7 +38,7 @@ async function Campaigns() {
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3 md:gap-3.5 xl:grid-cols-4 xl:gap-4">
-        <OverviewKpi icon={Megaphone} zero={running === 0} label={t("vouchers.kpi.running")} value={formatCount(running)} note={t("vouchers.kpi.ofTotal", { n: formatCount(campaigns.length) })} wrapLabel />
+        <OverviewKpi icon={Megaphone} zero={running === 0} label={t("vouchers.kpi.running")} value={formatCount(running)} note={campaigns.length === 1 ? t("vouchers.kpi.ofTotalOne") : t("vouchers.kpi.ofTotal", { n: formatCount(campaigns.length) })} wrapLabel />
         <OverviewKpi icon={Ticket} zero={sum("generated") === 0} label={t("vouchers.kpi.generated")} value={formatCount(sum("generated"))} wrapLabel />
         <OverviewKpi icon={Send} zero={sum("distributed") === 0} label={t("vouchers.kpi.distributed")} value={formatCount(sum("distributed"))} wrapLabel />
         <OverviewKpi icon={CheckCircle2} zero={sum("redeemed") === 0} label={t("vouchers.kpi.redeemed")} value={formatCount(sum("redeemed"))} wrapLabel />

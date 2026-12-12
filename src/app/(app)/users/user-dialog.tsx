@@ -31,7 +31,8 @@ export function UserDialog({ open, onOpenChange, lookups, user }: Props) {
   const [cityId, setCityId] = useState(user?.city_id ?? lookups.cities[0]?.id ?? "");
   const [name, setName] = useState(user?.full_name ?? "");
   const teams = useMemo(() => lookups.teams.filter((tm) => tm.city_id === cityId && tm.is_active), [lookups.teams, cityId]);
-  const defaultRoles = user?.roles ?? ["agent"];
+  const [roles, setRoles] = useState<string[]>(user?.roles ?? ["agent"]);
+  const branchRole = roles.some((r) => r === "branch_staff" || r === "branch_manager");
 
   const created = !editing && state?.password;
 
@@ -133,12 +134,32 @@ export function UserDialog({ open, onOpenChange, lookups, user }: Props) {
               <div className="grid gap-2 sm:grid-cols-2">
                 {lookups.roles.map((role) => (
                   <label key={role.key} className={CHOICE}>
-                    <Checkbox name="roles" value={role.key} defaultChecked={defaultRoles.includes(role.key)} />
+                    <Checkbox
+                      name="roles"
+                      value={role.key}
+                      checked={roles.includes(role.key)}
+                      onCheckedChange={(on) => setRoles((rs) => (on === true ? [...rs, role.key] : rs.filter((r) => r !== role.key)))}
+                    />
                     <span>{role.name}</span>
                   </label>
                 ))}
               </div>
             </fieldset>
+
+            {branchRole ? (
+              <div className="space-y-1.5">
+                <Label htmlFor="branchId">{t("users.branch")}</Label>
+                <NativeSelect id="branchId" name="branchId" required defaultValue={user?.branch_id ?? ""} aria-describedby="branch-hint">
+                  <option value="">{t("users.chooseBranch")}</option>
+                  {lookups.branches.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {`${b.name} · ${lookups.cities.find((c) => c.id === b.city_id)?.name ?? ""}`}
+                    </option>
+                  ))}
+                </NativeSelect>
+                <p id="branch-hint" className="text-xs text-muted-foreground">{t("users.branchHint")}</p>
+              </div>
+            ) : null}
 
             <FormMessage error={state?.error} notice={state?.ok ? state.message : undefined} />
             {state?.password ? <PasswordReveal password={state.password} name={name} /> : null}

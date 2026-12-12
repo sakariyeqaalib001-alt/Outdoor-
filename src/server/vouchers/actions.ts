@@ -51,6 +51,17 @@ const ERRORS: Record<string, MessageKey> = {
   FILE_INVALID: "vouchers.print.errors.upload",
   VOUCHER_PRINT_NOT_IN_BATCH: "vouchers.print.errors.notInBatch",
   VOUCHER_QR_ADDRESS: "vouchers.print.errors.noAddress",
+  VOUCHER_NO_BRANCH: "vouchers.redeem.errors.noBranch",
+  VOUCHER_SELF: "vouchers.redeem.errors.self",
+  VOUCHER_REVOKED: "vouchers.redeem.errors.revoked",
+  VOUCHER_ALREADY_REDEEMED: "vouchers.redeem.errors.alreadyRedeemed",
+  VOUCHER_NOT_GIVEN: "vouchers.redeem.errors.notGiven",
+  VOUCHER_NOT_STARTED: "vouchers.redeem.errors.notStarted",
+  VOUCHER_WRONG_BRANCH: "vouchers.redeem.errors.wrongBranch",
+  VOUCHER_PHONE_MISMATCH: "vouchers.redeem.errors.phoneMismatch",
+  VOUCHER_NOT_REDEEMED: "vouchers.redeem.errors.notRedeemed",
+  VOUCHER_HAS_SALE: "vouchers.redeem.errors.hasSale",
+  VOUCHER_BRANCHES: "vouchers.form.branchesRequired",
   "not allowed": "vouchers.errors.notAllowed",
 };
 
@@ -72,26 +83,46 @@ const campaignInput = z.object({
   expiry_date: date,
 });
 
-export async function createCampaign(input: z.input<typeof campaignInput> & { quantity: number }): Promise<VoucherResult> {
+/** Branches that accept a campaign (V4): all, or the chosen ones. */
+export type CampaignBranches = { all: boolean; ids: string[] };
+const branchesInput = z.object({ all: z.boolean(), ids: z.array(z.string().uuid()).max(500) });
+
+async function saveBranches(supabase: NonNullable<Awaited<ReturnType<typeof createSupabaseServerClient>>>, id: string, b: CampaignBranches) {
+  const { error } = await supabase.rpc("voucher_campaign_set_branches", { p_campaign: id, p_all: b.all, p_branches: b.all ? null : b.ids });
+  return error ? dbError(error.message) : null;
+}
+
+export async function createCampaign(
+  input: z.input<typeof campaignInput> & { quantity: number },
+  branches: CampaignBranches = { all: true, ids: [] },
+): Promise<VoucherResult> {
   const parsed = campaignInput.safeParse(input);
-  if (!parsed.success || !Number.isInteger(input.quantity)) return { error: t("vouchers.errors.invalid") };
+  const where = branchesInput.safeParse(branches);
+  if (!parsed.success || !where.success || !Number.isInteger(input.quantity)) return { error: t("vouchers.errors.invalid") };
+  if (!where.data.all && where.data.ids.length === 0) return { error: t("vouchers.form.branchesRequired") };
   if (input.quantity < 1 || input.quantity > 50000) return { error: t("vouchers.errors.quantity") };
   const supabase = await createSupabaseServerClient();
   if (!supabase) return { error: t("auth.notConfigured") };
   const { data, error } = await supabase.rpc("voucher_campaign_create", { p: { ...parsed.data, quantity: input.quantity } });
   if (error) return { error: dbError(error.message) };
+  const branchError = where.data.all ? null : await saveBranches(supabase, data as string, where.data);
   revalidatePath("/vouchers", "layout");
+  if (branchError) return { error: branchError, id: data as string };
   return { ok: true, id: data as string, message: t("vouchers.created", { n: input.quantity }) };
 }
 
-export async function updateCampaign(id: string, input: z.input<typeof campaignInput>): Promise<VoucherResult> {
+export async function updateCampaign(id: string, input: z.input<typeof campaignInput>, branches: CampaignBranches): Promise<VoucherResult> {
   const parsed = campaignInput.safeParse(input);
-  if (!z.string().uuid().safeParse(id).success || !parsed.success) return { error: t("vouchers.errors.invalid") };
+  const where = branchesInput.safeParse(branches);
+  if (!z.string().uuid().safeParse(id).success || !parsed.success || !where.success) return { error: t("vouchers.errors.invalid") };
+  if (!where.data.all && where.data.ids.length === 0) return { error: t("vouchers.form.branchesRequired") };
   const supabase = await createSupabaseServerClient();
   if (!supabase) return { error: t("auth.notConfigured") };
   const { error } = await supabase.rpc("voucher_campaign_update", { p_campaign: id, p: parsed.data });
   if (error) return { error: dbError(error.message) };
+  const branchError = await saveBranches(supabase, id, where.data);
   revalidatePath("/vouchers", "layout");
+  if (branchError) return { error: branchError };
   return { ok: true, message: t("vouchers.saved") };
 }
 
@@ -225,4 +256,22 @@ export async function clearArtwork(campaign: string): Promise<VoucherResult> {
   if ("error" in r) return { error: r.error };
   printPaths();
   return { ok: true, message: t("vouchers.print.form.artworkRemoved") };
+}
+
+/* V4 — redemption at a branch and undoing it (D-58, T-57). vouchers.redeem / vouchers.reverse and the branch are checked in the database. */
+
+export async function redeemVoucher(voucher: string, phone: string, branch: string | null): Promise<VoucherResult> {
+  if (!uuid.safeParse(voucher).success || (branch !== null && !uuid.safeParse(branch).success)) return { error: t("vouchers.errors.invalid") };
+  if (phone.replace(/\D/g, "").length < 7) return { error: t("vouchers.errors.phone") };
+  const r = await run("voucher_redeem", { p_voucher: voucher, p_phone: phone, p_branch: branch });
+  if ("error" in r) return { error: r.error };
+  const done = r.data as { branch: string; code: string };
+  return { ok: true, message: t("vouchers.redeem.done", { code: done.code, branch: done.branch }) };
+}
+
+export async function reverseRedemption(voucher: string, reason: string): Promise<VoucherResult> {
+  if (!uuid.safeParse(voucher).success) return { error: t("vouchers.errors.invalid") };
+  if (reason.trim().length < 5) return { error: t("vouchers.errors.reason") };
+  const r = await run("voucher_redemption_reverse", { p_voucher: voucher, p_reason: reason.trim() });
+  return "error" in r ? { error: r.error } : { ok: true, message: t("vouchers.redemptions.undone") };
 }

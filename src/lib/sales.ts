@@ -11,6 +11,10 @@ export const MONTHS_PAID_MAX = 12;
 export const SALE_ERRORS: Record<string, MessageKey> = {
   "not allowed": "users.errors.notAllowed",
   INVALID_REQUEST: "sales.errors.request",
+  VOUCHER_NOT_YOURS: "vouchers.sale.errors.notYours",
+  VOUCHER_NOT_REDEEMED: "vouchers.sale.errors.notRedeemed",
+  VOUCHER_SALE_DEADLINE: "vouchers.sale.errors.deadline",
+  VOUCHER_SALE_EXISTS: "vouchers.sale.errors.exists",
   CUSTOMER_TYPE: "sales.errors.customerType",
   NAME_REQUIRED: "sales.errors.name",
   INVALID_PHONE: "sales.errors.phone",

@@ -55,6 +55,29 @@ export async function submitSale(input: SaleInput): Promise<SubmitResult> {
   return { ok: true, saleId: result.sale_id!, saleMonth: result.sale_month!, saleStatus: result.sale_status!, existing: Boolean(result.existing) };
 }
 
+/**
+ * Register the sale from a redeemed voucher (Vouchers V4, D-58): public.voucher_create_sale checks the voucher (the
+ * agent's own, redeemed, this month, no other sale), fixes customer type, phone, branch and "no Free month", then runs
+ * the normal create_sale and links the sale to the voucher.
+ */
+export async function submitVoucherSale(voucherId: string, input: SaleInput): Promise<SubmitResult> {
+  const parsed = saleSchema.safeParse(input);
+  if (!uuid.safeParse(voucherId).success || !parsed.success) return { ok: false, error: t("users.errors.checkFields") };
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return { ok: false, error: t("auth.notConfigured") };
+
+  const { data, error } = await supabase.rpc("voucher_create_sale", { p_voucher: voucherId, p: parsed.data });
+  if (error) return { ok: false, error: dbError(error.message) };
+  await sendAlertEmailsLater();
+  const result = data as { status: string; sale_id?: string; sale_month?: string; sale_status?: string; existing?: boolean; rule?: string; field?: string };
+  if (result.status === "duplicate") {
+    return { ok: false, duplicate: true, error: t(duplicateMessage(result.rule ?? "", result.field ?? "")) };
+  }
+  revalidatePath("/sales");
+  revalidatePath("/vouchers", "layout");
+  return { ok: true, saleId: result.sale_id!, saleMonth: result.sale_month!, saleStatus: result.sale_status!, existing: Boolean(result.existing) };
+}
+
 export type IdentityResult = { ok?: true; error?: string; message?: string } | undefined;
 
 /** Super Admin: change a customer's phone or Index with a reason (FR-SALE-16). */

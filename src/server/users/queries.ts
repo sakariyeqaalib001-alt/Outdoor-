@@ -21,6 +21,7 @@ export type UserRow = {
   city_id: string | null;
   roles: string[];
   team_id: string | null;
+  branch_id: string | null;
 };
 
 export type Lookups = { cities: City[]; branches: Branch[]; roles: Role[]; teams: TeamOption[] };
@@ -48,16 +49,23 @@ export async function listUsers(): Promise<UserRow[]> {
   const { data } = await supabase
     .from("user_profiles")
     .select(
-      "id, full_name, employment_type, login_phone_e164, email, is_active, must_change_password, start_date, end_date, city_id, user_roles(role_key), team_members(team_id)"
+      "id, full_name, employment_type, login_phone_e164, email, is_active, must_change_password, start_date, end_date, city_id, user_roles(role_key), team_members(team_id), user_branches(branch_id)"
     )
     .order("full_name");
-  type Raw = Omit<UserRow, "roles" | "team_id"> & {
+  type Raw = Omit<UserRow, "roles" | "team_id" | "branch_id"> & {
+    user_branches: { branch_id: string } | { branch_id: string }[] | null;
     user_roles: { role_key: string }[] | null;
     team_members: { team_id: string } | { team_id: string }[] | null;
   };
-  return ((data ?? []) as Raw[]).map(({ user_roles, team_members, ...rest }) => {
+  return ((data ?? []) as Raw[]).map(({ user_roles, team_members, user_branches, ...rest }) => {
     const membership = Array.isArray(team_members) ? team_members[0] : team_members;
-    return { ...rest, roles: (user_roles ?? []).map((r) => r.role_key), team_id: membership?.team_id ?? null };
+    const branch = Array.isArray(user_branches) ? user_branches[0] : user_branches;
+    return {
+      ...rest,
+      roles: (user_roles ?? []).map((r) => r.role_key),
+      team_id: membership?.team_id ?? null,
+      branch_id: branch?.branch_id ?? null,
+    };
   });
 }
 

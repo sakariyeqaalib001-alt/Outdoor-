@@ -6,6 +6,7 @@ import { FormSkeleton } from "@/components/page-skeleton";
 import { t } from "@/lib/i18n";
 import { can, getAccess } from "@/server/auth/access";
 import { getCampaign, listVoucherTypes } from "@/server/vouchers/queries";
+import { getCampaignBranches, listBranches } from "@/server/vouchers/redeem-queries";
 import { CampaignForm } from "../../campaign-form";
 
 export const metadata: Metadata = { title: t("vouchers.editTitle") };
@@ -17,11 +18,13 @@ async function EditCampaign({ params }: { params: Params }) {
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const access = await getAccess();
   if (!can(access, "vouchers.manage")) return <AccessDenied />;
-  const [{ summary: c, voucherTypeId }, offers] = await Promise.all([getCampaign(id), listVoucherTypes()]);
+  const [{ summary: c, voucherTypeId }, offers, branches, accepted] = await Promise.all([getCampaign(id), listVoucherTypes(), listBranches(), getCampaignBranches(id)]);
   if (!c) notFound();
   return (
     <CampaignForm
       offers={offers}
+      branches={branches}
+      accepted={{ all: accepted.all, ids: accepted.ids.filter((b) => branches.some((x) => x.id === b)) }}
       locked={c.generated - c.unallocated > 0}
       campaign={{ id: c.campaign_id, name: c.name, customer_type: c.customer_type, voucher_type_id: voucherTypeId ?? "", start_date: c.start_date, expiry_date: c.expiry_date }}
     />

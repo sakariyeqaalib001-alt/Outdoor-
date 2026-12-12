@@ -8,12 +8,14 @@ import { InfoStrip } from "@/components/info-strip";
 import { CARD, PAD, Panel } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { palette } from "@/lib/brand";
 import { formatDateOnly } from "@/lib/dates";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { createCampaign, updateCampaign, type VoucherResult } from "@/server/vouchers/actions";
+import { createCampaign, updateCampaign, type CampaignBranches, type VoucherResult } from "@/server/vouchers/actions";
+import type { BranchOption } from "@/server/vouchers/redeem-queries";
 
 type Offer = { id: string; name: string; is_active: boolean };
 type CustomerType = "all" | "new" | "existing" | "expired";
@@ -31,28 +33,33 @@ const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.p
  * New or edit a voucher campaign (V1, D-58), laid out like New Sale: sections on the left, a sticky summary with the
  * main button on the right. Customer type and offer are fixed once a voucher has left stock (`locked`).
  */
-export function CampaignForm({ offers, campaign, locked = false }: { offers: Offer[]; campaign?: CampaignValues & { id: string }; locked?: boolean }) {
+export function CampaignForm({ offers, campaign, locked = false, branches, accepted }: {
+  offers: Offer[]; campaign?: CampaignValues & { id: string }; locked?: boolean; branches: BranchOption[]; accepted?: CampaignBranches;
+}) {
   const router = useRouter();
   const editing = Boolean(campaign);
   const [v, setV] = useState<CampaignValues>(
     campaign ?? { name: "", customer_type: "new", voucher_type_id: offers.find((o) => o.is_active)?.id ?? "", start_date: "", expiry_date: "" },
   );
   const [quantity, setQuantity] = useState("");
+  const [where, setWhere] = useState<CampaignBranches>(accepted ?? { all: true, ids: [] });
+  const toggle = (id: string, on: boolean) => setWhere((w) => ({ ...w, ids: on ? [...w.ids, id] : w.ids.filter((x) => x !== id) }));
   const [result, setResult] = useState<VoucherResult>({});
   const [pending, start] = useTransition();
   const set = (p: Partial<CampaignValues>) => setV((x) => ({ ...x, ...p }));
 
   const n = Number(quantity);
   const datesOk = Boolean(v.start_date && v.expiry_date && v.expiry_date >= v.start_date);
-  const ready = v.name.trim().length >= 3 && Boolean(v.voucher_type_id) && datesOk && (editing || (n >= 1 && n <= 50000));
+  const branchesOk = where.all || where.ids.length > 0;
+  const ready = v.name.trim().length >= 3 && Boolean(v.voucher_type_id) && datesOk && branchesOk && (editing || (n >= 1 && n <= 50000));
   const offer = offers.find((o) => o.id === v.voucher_type_id);
   const shownOffers = offers.filter((o) => o.is_active || o.id === v.voucher_type_id);
 
   const submit = () =>
     start(async () => {
-      const r = editing ? await updateCampaign(campaign!.id, v) : await createCampaign({ ...v, quantity: n });
+      const r = editing ? await updateCampaign(campaign!.id, v, where) : await createCampaign({ ...v, quantity: n }, where);
       setResult(r);
-      if (r.ok) router.push(`/vouchers/${editing ? campaign!.id : r.id}`);
+      if (r.ok || r.id) router.push(`/vouchers/${editing ? campaign!.id : r.id}`);
     });
 
   return (
@@ -134,6 +141,36 @@ export function CampaignForm({ offers, campaign, locked = false }: { offers: Off
           </div>
           {v.start_date && v.expiry_date && !datesOk ? <p className="mt-2 text-xs text-destructive">{t("vouchers.errors.invalid")}</p> : null}
         </Panel>
+
+        <Panel title={t("vouchers.form.branchesSection")} description={t("vouchers.form.branchesBody")}>
+          <fieldset className="grid gap-2 sm:grid-cols-2">
+            <legend className="sr-only">{t("vouchers.form.branchesSection")}</legend>
+            {([true, false] as const).map((all) => (
+              <label key={String(all)} className={CHOICE}>
+                <input type="radio" name="branchesAll" checked={where.all === all} onChange={() => setWhere((w) => ({ ...w, all }))} className={RADIO} />
+                <span>
+                  <span className="font-semibold">{t(all ? "vouchers.form.allBranches" : "vouchers.form.chosenBranches")}</span>
+                  <span className="block text-xs text-muted-foreground">{t(all ? "vouchers.form.allBranchesHint" : "vouchers.form.chosenBranchesHint")}</span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+          {!where.all ? (
+            <fieldset className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              <legend className="mb-2 text-xs font-semibold text-muted-foreground">{t("vouchers.form.pickBranches")}</legend>
+              {branches.map((b) => (
+                <label key={b.id} className={cn(CHOICE, "items-center")}>
+                  <Checkbox checked={where.ids.includes(b.id)} onCheckedChange={(on) => toggle(b.id, on === true)} />
+                  <span>
+                    <span className="font-semibold">{b.name}</span>
+                    <span className="block text-xs text-muted-foreground">{b.city}</span>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+          ) : null}
+          {!branchesOk ? <p className="text-xs text-destructive">{t("vouchers.form.branchesRequired")}</p> : null}
+        </Panel>
       </div>
 
       <div className="flex flex-col gap-3 xl:sticky xl:top-[calc(var(--env-banner-h,0px)+80px)]">
@@ -155,6 +192,12 @@ export function CampaignForm({ offers, campaign, locked = false }: { offers: Off
             <div className="flex justify-between gap-3">
               <dt className="text-muted-foreground">{t("vouchers.form.offerLabel")}</dt>
               <dd className="text-right font-semibold">{offer?.name ?? "—"}</dd>
+            </div>
+            <div className="flex justify-between gap-3">
+              <dt className="text-muted-foreground">{t("vouchers.verify.acceptedAt")}</dt>
+              <dd className="text-right font-semibold">
+                {where.all ? t("vouchers.form.allBranches") : t(where.ids.length === 1 ? "vouchers.form.branchesOne" : "vouchers.form.branchesN", { n: where.ids.length })}
+              </dd>
             </div>
             <div className="flex justify-between gap-3">
               <dt className="text-muted-foreground">{t("vouchers.form.validLabel")}</dt>

@@ -18,6 +18,7 @@ import { t, type MessageKey } from "@/lib/i18n";
 import { can, getAccess } from "@/server/auth/access";
 import { maskPhone } from "@/lib/phone";
 import { getCampaign, getCampaignAgents, listCampaignVouchers } from "@/server/vouchers/queries";
+import { getCampaignBranchCounts, getCampaignBranches, listBranches } from "@/server/vouchers/redeem-queries";
 import { PHASE_BADGE, VOUCHER_BADGE } from "../voucher-labels";
 import { CancelHandoutDialog, IncreaseDialog, RevokeDialog, TakeBackDialog } from "../vouchers-ui";
 
@@ -35,7 +36,10 @@ async function Campaign({ params, searchParams }: { params: Params; searchParams
   const allocate = can(access, "vouchers.allocate");
   if (!manage && !allocate) return <AccessDenied />;
   const superAdmin = access.roles.includes("super_admin");
-  const [{ summary: c, changes }, agents, vouchers] = await Promise.all([getCampaign(id), allocate ? getCampaignAgents(id) : Promise.resolve([]), listCampaignVouchers(id, q)]);
+  const [{ summary: c, changes }, agents, vouchers, accepted, byBranch, branches] = await Promise.all([
+    getCampaign(id), allocate ? getCampaignAgents(id) : Promise.resolve([]), listCampaignVouchers(id, q),
+    getCampaignBranches(id), getCampaignBranchCounts(id), listBranches(),
+  ]);
   if (!c) notFound();
   const open = c.phase !== "ended";
 
@@ -82,6 +86,25 @@ async function Campaign({ params, searchParams }: { params: Params; searchParams
         ))}
       </div>
       <InfoStrip>{t("vouchers.countersNote")}</InfoStrip>
+      <Panel
+        title={t("vouchers.byBranch.title")}
+        description={t("vouchers.byBranch.accepted", {
+          where: accepted.all ? t("vouchers.form.allBranches") : branches.filter((b) => accepted.ids.includes(b.id)).map((b) => b.name).join(", ") || "—",
+        })}
+      >
+        {byBranch.length === 0 ? (
+          <Empty text={t("vouchers.byBranch.none")} />
+        ) : (
+          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {byBranch.map((b) => (
+              <li key={b.branch} className="flex items-center justify-between gap-3 rounded-[10px] border border-border px-3 py-2.5 text-[13.5px]">
+                <span className="font-semibold">{b.branch}</span>
+                <span className="tabular-nums">{t(b.redeemed === 1 ? "vouchers.byBranch.countOne" : "vouchers.byBranch.count", { n: formatCount(b.redeemed) })}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
       {allocate ? (
         <Panel title={t("vouchers.agents.title")} description={t(agents.length ? "vouchers.agents.body" : "vouchers.agents.none")}>
           {agents.length ? (

@@ -31,6 +31,7 @@ const DB_ERRORS: Record<string, MessageKey> = {
   PHONE_TAKEN: "users.errors.phoneTaken",
   USER_NOT_FOUND: "users.errors.genericError",
   TEAM_NOT_FOUND: "users.errors.genericError",
+  BRANCH_NOT_FOUND: "users.errors.branchRequired",
 };
 
 function dbError(message: string | undefined): string {
@@ -56,7 +57,12 @@ const userFields = {
   teamId: optionalUuid,
   startDate: z.preprocess((v) => (v === "" ? null : v), z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable()),
   roles: z.array(z.string().regex(/^[a-z_]+$/)).min(1),
+  branchId: optionalUuid,
 };
+
+/** Branch Staff and Branch Managers work at one branch (Vouchers V4, D-58); nobody else has one (D-31). */
+const BRANCH_ROLES = ["branch_staff", "branch_manager"];
+const needsBranch = (roles: string[]) => roles.some((r) => BRANCH_ROLES.includes(r));
 
 function readUserForm(formData: FormData) {
   return {
@@ -65,6 +71,7 @@ function readUserForm(formData: FormData) {
     teamId: formData.get("teamId"),
     startDate: formData.get("startDate"),
     roles: formData.getAll("roles"),
+    branchId: formData.get("branchId") ?? null,
   };
 }
 
@@ -87,6 +94,7 @@ export async function createUser(_prev: AdminResult, formData: FormData): Promis
   });
   if (!parsed.success) return { error: t("users.errors.checkFields") };
   const input = parsed.data;
+  if (needsBranch(input.roles) && !input.branchId) return { error: t("users.errors.branchRequired") };
 
   // D-32: everyone has a mobile number — the sign-in SMS code goes there.
   const phone = input.phone ? normalizePhone(input.phone) : null;
@@ -131,8 +139,10 @@ export async function createUser(_prev: AdminResult, formData: FormData): Promis
     p_roles: input.roles,
     p_team: input.teamId,
   });
+  const branch = error ? null : await saveBranch(caller.supabase, created.user.id, input.roles, input.branchId);
   revalidatePath("/users");
   if (error) return { error: `${t("users.createdButNotAssigned")} ${dbError(error.message)}`, password };
+  if (branch) return { error: `${t("users.createdButNotAssigned")} ${branch}`, password };
   return { ok: true, password, message: t("users.created") };
 }
 
@@ -144,6 +154,7 @@ export async function updateUser(_prev: AdminResult, formData: FormData): Promis
   const parsed = updateSchema.safeParse({ ...readUserForm(formData), userId: formData.get("userId"), phone: formData.get("phone") });
   if (!parsed.success) return { error: t("users.errors.checkFields") };
   const input = parsed.data;
+  if (needsBranch(input.roles) && !input.branchId) return { error: t("users.errors.branchRequired") };
   const phone = normalizePhone(input.phone);
   if (!phone) return { error: t("users.errors.phoneRequired") };
 
@@ -159,8 +170,21 @@ export async function updateUser(_prev: AdminResult, formData: FormData): Promis
     p_team: input.teamId,
   });
   if (error) return { error: dbError(error.message) };
+  const branch = await saveBranch(caller.supabase, input.userId, input.roles, input.branchId);
   revalidatePath("/users");
+  if (branch) return { error: branch };
   return { ok: true, message: t("users.saved") };
+}
+
+/** Set the branch of a Branch Staff / Branch Manager, or clear it for everyone else. */
+async function saveBranch(
+  supabase: NonNullable<Awaited<ReturnType<typeof createSupabaseServerClient>>>,
+  userId: string,
+  roles: string[],
+  branchId: string | null
+): Promise<string | null> {
+  const { error } = await supabase.rpc("admin_set_user_branch", { p_user: userId, p_branch: needsBranch(roles) ? branchId : null });
+  return error ? dbError(error.message) : null;
 }
 
 /**

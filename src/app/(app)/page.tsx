@@ -21,6 +21,8 @@ async function Overview({ searchParams }: { searchParams: Search }) {
   if (!can(access, "dashboard.read")) {
     // Stock Officers see only the stock part (D-42); everyone else without the dashboard gets the notice.
     if (can(access, "stock.read") && access.permissions["stock.read"] !== "own") redirect("/dashboard/operations");
+    // Branch Staff and Branch Managers start at the voucher check (Vouchers V4).
+    if (can(access, "vouchers.redeem")) redirect("/vouchers/verify");
     return <DashboardDenied />;
   }
   const loaded = await loadDashboard(searchParams);
