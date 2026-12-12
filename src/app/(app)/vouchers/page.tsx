@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CheckCircle2, Megaphone, Plus, Send, Ticket } from "lucide-react";
+import { CheckCircle2, Megaphone, Plus, Send, Ticket, UserPlus } from "lucide-react";
 import { AccessDenied } from "@/components/access-denied";
 import { OverviewKpi } from "@/components/dashboard/overview";
 import { Empty, formatCount } from "@/components/dashboard/parts";
@@ -18,11 +18,12 @@ import { PHASE_BADGE } from "./voucher-labels";
 
 export const metadata: Metadata = { title: t("nav.vouchers") };
 
-/** Voucher campaigns (Voucher Management V1, D-58): every campaign with its approved quantity and counters. */
+/** Voucher campaigns (Voucher Management V1–V2, D-58): every campaign with its approved quantity and counters. */
 async function Campaigns() {
   const access = await getAccess();
-  if (!can(access, "vouchers.read")) return <AccessDenied />;
   const manage = can(access, "vouchers.manage");
+  const allocate = can(access, "vouchers.allocate");
+  if (!manage && !allocate) return <AccessDenied />;
   const campaigns = await listCampaigns();
   const sum = (k: "generated" | "distributed" | "redeemed") => campaigns.reduce((s, c) => s + c[k], 0);
   const running = campaigns.filter((c) => c.phase === "running").length;
@@ -31,7 +32,10 @@ async function Campaigns() {
     <div className="flex flex-col gap-4 md:gap-[18px] xl:gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-3xl text-[13.5px] text-muted-foreground">{t("vouchers.intro")}</p>
-        {manage ? <Button asChild className="h-11 md:h-9"><Link href="/vouchers/new"><Plus aria-hidden="true" />{t("vouchers.newCampaign")}</Link></Button> : null}
+        <div className="flex flex-wrap gap-2">
+          {allocate ? <Button asChild variant={manage ? "outline" : "default"} className="h-11 md:h-9"><Link href="/vouchers/allocate"><UserPlus aria-hidden="true" />{t("vouchers.alloc.button")}</Link></Button> : null}
+          {manage ? <Button asChild className="h-11 md:h-9"><Link href="/vouchers/new"><Plus aria-hidden="true" />{t("vouchers.newCampaign")}</Link></Button> : null}
+        </div>
       </div>
       <div className="grid grid-cols-2 gap-3 md:gap-3.5 xl:grid-cols-4 xl:gap-4">
         <OverviewKpi icon={Megaphone} zero={running === 0} label={t("vouchers.kpi.running")} value={formatCount(running)} note={t("vouchers.kpi.ofTotal", { n: formatCount(campaigns.length) })} wrapLabel />

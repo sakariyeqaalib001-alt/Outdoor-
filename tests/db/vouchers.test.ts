@@ -96,7 +96,7 @@ describe("who can do what", () => {
     const id = (await create(SA, campaign("Terms test", 2))).rows[0].id;
     await call(SA, "select public.voucher_campaign_update($1, $2::jsonb)", [id, J({ customer_type: "expired", expiry_date: "2027-05-31" })]);
     expect(await summary(id)).toMatchObject({ customer_type: "expired" });
-    await db.query("update public.vouchers set status = 'allocated' where campaign_id = $1 and seq = 1", [id]);
+    await db.query("update public.vouchers set status = 'allocated', agent_id = $2 where campaign_id = $1 and seq = 1", [id, AG]);
     expect(await errorOf(call(SA, "select public.voucher_campaign_update($1, $2::jsonb)", [id, J({ customer_type: "new" })]))).toMatch(/VOUCHER_TERMS_LOCKED/);
     await call(SA, "select public.voucher_campaign_update($1, $2::jsonb)", [id, J({ name: "Terms test renamed" })]);
     expect(await summary(id)).toMatchObject({ name: "Terms test renamed", allocated: 1, unallocated: 1 });

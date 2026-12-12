@@ -28,9 +28,15 @@ const ITEM =
 export function SidebarNav({ permissions }: { permissions: string[] }) {
   const pathname = usePathname();
   const [closed, setClosed] = useState<Record<string, boolean>>({});
+  const groups = visibleNavigation(permissions);
+  // The most specific menu entry wins (e.g. /vouchers/mine lights My Vouchers, not Vouchers).
+  const activeHref = groups
+    .flatMap((g) => g.items.map((i) => i.href))
+    .filter((h) => (h === "/" ? pathname === "/" : pathname === h || pathname.startsWith(`${h}/`)))
+    .sort((x, y) => y.length - x.length)[0];
   return (
     <>
-      {visibleNavigation(permissions).map((group, gi) => {
+      {groups.map((group, gi) => {
         const open = !closed[group.label];
         const id = `nav-${group.label.replace(/\W/g, "-")}`;
         return (
@@ -46,7 +52,7 @@ export function SidebarNav({ permissions }: { permissions: string[] }) {
               <SidebarMenu className="gap-0.5">
                 {group.items.map((item) => {
                   const available = isAvailable(item);
-                  const active = available && (item.href === "/" ? pathname === "/" : pathname.startsWith(item.href));
+                  const active = available && item.href === activeHref;
                   const label = t(item.label);
                   const Icon = item.icon;
                   return (

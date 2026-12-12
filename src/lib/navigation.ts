@@ -79,7 +79,8 @@ export const navigation: NavGroup[] = [
       { key: "switches", label: "nav.switches", href: "/switches", icon: ArrowLeftRight, brd: ["6.10"], phase: 8, permission: ["switches.create"] },
       { key: "refunds", label: "nav.refunds", href: "/refunds", icon: ReceiptText, brd: ["6.5"], phase: 12, permission: ["refunds.submit","refunds.approve"] },
       { key: "follow-up", label: "nav.followUp", href: "/follow-up", icon: PhoneCall, brd: ["6.7"], phase: 13, permission: ["followup.read","followup.update"] },
-      { key: "vouchers", label: "nav.vouchers", href: "/vouchers", icon: Ticket, brd: [], permission: ["vouchers.read"] },
+      { key: "vouchers", label: "nav.vouchers", href: "/vouchers", icon: Ticket, brd: [], permission: ["vouchers.manage","vouchers.allocate"] },
+      { key: "my-vouchers", label: "nav.myVouchers", href: "/vouchers/mine", icon: Ticket, brd: [], permission: ["vouchers.distribute"] },
     ],
   },
   {

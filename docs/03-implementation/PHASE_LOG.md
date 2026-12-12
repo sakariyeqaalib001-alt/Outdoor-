@@ -1777,3 +1777,33 @@ Under each value: who changed it last and when; every change also goes to the ac
 | `npm run training:build` + `training:start` | training site rebuilt and running on port 3001 |
 
 **Owner steps:** paste `supabase/sql-editor/20261220090000_vouchers.sql` (done) and then `supabase/sql-editor/20261220100000_voucher_all_customers.sql` into the SQL Editor of **Outdoor** and of **Outdoor Training**; then sign in on the training site so the pages can be checked.
+
+> Owner: "Agree, build V2" (12 Dec 2026), with the five recommendations: take back unused cards (reason), cancel a wrong handout before redemption (reason), revoke lost / stolen cards (Super Admin only), Team Leaders also hand out, handing out allowed before the start date and stopped after expiry. All screens in the R1–R12 style.
+
+## Voucher Management V2 — Allocation and handing out — 12 Dec 2026
+
+**Status:** ✅ **Accepted by owner 12 Dec 2026** ("Accept V2, report in V5"); the SQL was pasted on Outdoor and Outdoor Training. Awaiting CI. The owner asked for a voucher download report; agreed to build it once in V5 (one row per card: code, card #, status, agent, customer, city, dates, plus the V3 print batch and V4 redemption columns; Excel, CSV and PDF through Reports, with a Download button on each campaign page). Decisions: D-58, T-55.
+
+- **Allocate Vouchers** (Super Admin; Team Leader for their own team): choose a campaign (option cards with cards in stock), an agent and a number. The agent gets the **next cards in order** (e.g. #101–150), so everyone can see who holds which card. Summary card: cards to allocate, to whom, offer, valid until, in stock after.
+- **Give Voucher** (agent or Team Leader): type the card code (suggestions from the cards you hold), customer name, 063 / 065 phone and city. The system checks: the card is yours and still held, the campaign has not ended, the customer fits (New / Existing / Expired / All), and one voucher per customer per campaign. Known phones link to the existing customer.
+- **My Vouchers:** cards I hold, given to customers, redeemed; per campaign the card range and each card with its customer.
+- **Campaign page:** Allocate button, **Agents** table (holding with card range, given out, redeemed, revoked, **Take back**), voucher list with agent and customer, **code search**, **Cancel handout** (Team Leader / Super Admin) and **Revoke** (Super Admin).
+- Every step is recorded in the voucher history; take back, cancel and revoke need a reason.
+- Super Admin does not hand out vouchers (does not sell): never allocated cards, no My Vouchers menu.
+- **Changed:**
+  - Database: `supabase/migrations/20261221090000_voucher_distribution.sql` (+ `supabase/sql-editor/20261221090000_voucher_distribution.sql`, `supabase/fresh-project/all_changes_in_order.sql`).
+  - App: new `src/app/(app)/vouchers/allocate/`, `give/`, `mine/`; `vouchers/page.tsx`, `[id]/page.tsx`, `vouchers-ui.tsx`, `voucher-labels.ts`; `src/server/vouchers/queries.ts`, `actions.ts`; `src/lib/navigation.ts` (My vouchers), `src/components/layout/sidebar-nav.tsx` (most specific entry highlighted), `permitted-nav.tsx`; `messages/en.json`.
+  - Tests: new `tests/db/voucher-distribution.test.ts` (11); `tests/db/vouchers.test.ts` (allocated test row now has a holder).
+  - Docs: `DECISIONS.md` (T-55).
+
+**Commands run (12 Dec 2026, local)**
+| Command | Result |
+|---|---|
+| `npx vitest run tests/db/vouchers.test.ts tests/db/voucher-distribution.test.ts` | 19 passed |
+| `npm run db:sql-editor` | paste file written: `supabase/sql-editor/20261221090000_voucher_distribution.sql` |
+| `npm run check` | **48 files / 722 tests passed**, build OK |
+| `npm run training:build` + `training:start` | training site rebuilt and running on port 3001 |
+
+**Browser check (12 Dec 2026, training site, signed in as Super Admin):** created "V2 Test Campaign" (20 cards, All customers); allocated 5 to a training agent → "5 cards (#1–#5) allocated", stock 15; campaign page Agents table showed #1–5; Take back 1 → card #5 back in stock, agent holds #1–4; code search found one card; Revoke → card Revoked, Remaining 19. Fixed: take-back summary label (Holding) and "1 voucher matches". Agent side (Give Voucher, My Vouchers) covered by the database tests; to be tried by the owner as an agent.
+
+**Owner steps:** paste `supabase/sql-editor/20261221090000_voucher_distribution.sql` into the SQL Editor of **Outdoor** and of **Outdoor Training**; then test on the training site (allocate to an agent, sign in as that agent, give a voucher).

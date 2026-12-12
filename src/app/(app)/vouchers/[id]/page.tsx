@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Ban, Pencil, CheckCircle2, Clock, Hourglass, PackageOpen, Send, Ticket, UserCheck } from "lucide-react";
+import { ArrowLeft, Ban, CheckCircle2, Clock, Hourglass, PackageOpen, Pencil, Search, Send, Ticket, UserCheck, UserPlus } from "lucide-react";
 import { AccessDenied } from "@/components/access-denied";
 import { OverviewKpi } from "@/components/dashboard/overview";
 import { Empty, formatCount } from "@/components/dashboard/parts";
@@ -11,30 +11,33 @@ import { DetailSkeleton } from "@/components/page-skeleton";
 import { CARD, PAD, Panel } from "@/components/panel";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatBusinessDateTime, formatDateOnly } from "@/lib/dates";
 import { t, type MessageKey } from "@/lib/i18n";
 import { can, getAccess } from "@/server/auth/access";
-import { getCampaign } from "@/server/vouchers/queries";
-import { PHASE_BADGE } from "../voucher-labels";
-import { IncreaseDialog } from "../vouchers-ui";
+import { maskPhone } from "@/lib/phone";
+import { getCampaign, getCampaignAgents, listCampaignVouchers } from "@/server/vouchers/queries";
+import { PHASE_BADGE, VOUCHER_BADGE } from "../voucher-labels";
+import { CancelHandoutDialog, IncreaseDialog, RevokeDialog, TakeBackDialog } from "../vouchers-ui";
 
 export const metadata: Metadata = { title: t("nav.vouchers") };
 
 type Params = Promise<{ id: string }>;
+type Search = Promise<{ q?: string }>;
 
-const STATUS_BADGE = { unallocated: "reversed", allocated: "pending", distributed: "active", redeemed: "approved", revoked: "rejected" } as const;
-
-/** One campaign: terms, the eight counters, quantity history and its vouchers (V1, D-58). */
-async function Campaign({ params }: { params: Params }) {
-  const { id } = await params;
+/** One campaign: terms, the eight counters, agents (V2), quantity history and its vouchers (V1, D-58). */
+async function Campaign({ params, searchParams }: { params: Params; searchParams: Search }) {
+  const [{ id }, { q }] = await Promise.all([params, searchParams]);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const access = await getAccess();
-  if (!can(access, "vouchers.read")) return <AccessDenied />;
   const manage = can(access, "vouchers.manage");
+  const allocate = can(access, "vouchers.allocate");
+  if (!manage && !allocate) return <AccessDenied />;
   const superAdmin = access.roles.includes("super_admin");
-  const { summary: c, vouchers, changes } = await getCampaign(id);
+  const [{ summary: c, changes }, agents, vouchers] = await Promise.all([getCampaign(id), allocate ? getCampaignAgents(id) : Promise.resolve([]), listCampaignVouchers(id, q)]);
   if (!c) notFound();
+  const open = c.phase !== "ended";
 
   const tiles: [typeof Ticket, MessageKey, number][] = [
     [Ticket, "vouchers.col.generated", c.generated],
@@ -65,12 +68,13 @@ async function Campaign({ params }: { params: Params }) {
             })}
           </p>
         </div>
-        {manage ? (
-          <div className="flex flex-wrap gap-2">
-            <Button asChild variant="outline" className="h-11 md:h-9"><Link href={`/vouchers/${c.campaign_id}/edit`}><Pencil aria-hidden="true" />{t("vouchers.edit")}</Link></Button>
-            {superAdmin ? <IncreaseDialog id={c.campaign_id} approved={c.approved} /> : null}
-          </div>
-        ) : null}
+        <div className="flex flex-wrap gap-2">
+          {allocate && open && c.unallocated > 0 ? (
+            <Button asChild className="h-11 md:h-9"><Link href={`/vouchers/allocate?campaign=${c.campaign_id}`}><UserPlus aria-hidden="true" />{t("vouchers.alloc.button")}</Link></Button>
+          ) : null}
+          {manage ? <Button asChild variant="outline" className="h-11 md:h-9"><Link href={`/vouchers/${c.campaign_id}/edit`}><Pencil aria-hidden="true" />{t("vouchers.edit")}</Link></Button> : null}
+          {manage && superAdmin ? <IncreaseDialog id={c.campaign_id} approved={c.approved} /> : null}
+        </div>
       </section>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-3.5 xl:gap-4">
         {tiles.map(([icon, label, n]) => (
@@ -78,6 +82,44 @@ async function Campaign({ params }: { params: Params }) {
         ))}
       </div>
       <InfoStrip>{t("vouchers.countersNote")}</InfoStrip>
+      {allocate ? (
+        <Panel title={t("vouchers.agents.title")} description={t(agents.length ? "vouchers.agents.body" : "vouchers.agents.none")}>
+          {agents.length ? (
+            <Table className="min-w-[720px]">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t("vouchers.alloc.agent")}</TableHead>
+                  <TableHead className="text-right">{t("vouchers.agents.holding")}</TableHead>
+                  <TableHead className="text-right">{t("vouchers.col.distributed")}</TableHead>
+                  <TableHead className="text-right">{t("vouchers.col.redeemed")}</TableHead>
+                  <TableHead className="text-right">{t("vouchers.statuses.revoked")}</TableHead>
+                  <TableHead className="w-28"><span className="sr-only">{t("vouchers.agents.actions")}</span></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {agents.map((a) => (
+                  <TableRow key={a.agent_id}>
+                    <TableCell className="whitespace-normal">
+                      <span className="font-semibold">{a.full_name}</span>
+                      {a.team_name ? <span className="block text-xs text-muted-foreground">{a.team_name}</span> : null}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      <span className="font-semibold">{formatCount(a.holding)}</span>
+                      {a.holding ? <span className="block text-xs text-muted-foreground">{a.first_held === a.last_held ? `#${a.first_held}` : `#${a.first_held}–${a.last_held}`}</span> : null}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">{formatCount(a.distributed)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{formatCount(a.redeemed)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{formatCount(a.revoked)}</TableCell>
+                    <TableCell className="text-right">
+                      {a.holding ? <TakeBackDialog campaign={c.campaign_id} agent={a.agent_id} name={a.full_name} holding={a.holding} /> : null}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          ) : null}
+        </Panel>
+      ) : null}
       {changes.length ? (
         <Panel title={t("vouchers.history")} description={t("vouchers.historyBody")}>
           <Table className="min-w-[560px]">
@@ -104,25 +146,56 @@ async function Campaign({ params }: { params: Params }) {
           </Table>
         </Panel>
       ) : null}
-      <Panel title={t("vouchers.vouchersTitle")}
-        description={t(vouchers.length < c.generated ? "vouchers.vouchersFirst" : "vouchers.vouchersAll", { n: formatCount(vouchers.length), total: formatCount(c.generated) })}>
-        {vouchers.length === 0 ? <Empty text={t("vouchers.noVouchers")} /> : (
-          <Table className="min-w-[420px]">
+      <Panel
+        title={t("vouchers.vouchersTitle")}
+        description={t(q ? (vouchers.length === 1 ? "vouchers.vouchersFoundOne" : "vouchers.vouchersFound") : vouchers.length < c.generated && manage ? "vouchers.vouchersFirst" : "vouchers.vouchersAll", {
+          n: formatCount(vouchers.length), total: formatCount(c.generated),
+        })}
+        action={
+          <form className="relative w-full sm:w-64" role="search">
+            <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input name="q" defaultValue={q ?? ""} placeholder={t("vouchers.searchCode")} aria-label={t("vouchers.searchCode")} className="h-11 pl-9 md:h-9" />
+          </form>
+        }
+      >
+        {vouchers.length === 0 ? <Empty text={t(q ? "vouchers.noMatch" : "vouchers.noVouchers")} /> : (
+          <Table className="min-w-[860px]">
             <TableHeader>
               <TableRow>
                 <TableHead className="w-16 text-right">#</TableHead>
                 <TableHead>{t("vouchers.col.code")}</TableHead>
                 <TableHead>{t("vouchers.col.status")}</TableHead>
+                <TableHead>{t("vouchers.alloc.agent")}</TableHead>
+                <TableHead>{t("vouchers.col.customer")}</TableHead>
+                <TableHead className="w-48"><span className="sr-only">{t("vouchers.agents.actions")}</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {vouchers.map((v) => (
-                <TableRow key={v.id}>
-                  <TableCell className="text-right text-muted-foreground tabular-nums">{v.seq}</TableCell>
-                  <TableCell className="font-mono font-semibold text-foreground">{v.code}</TableCell>
-                  <TableCell><StatusBadge status={STATUS_BADGE[v.status as keyof typeof STATUS_BADGE] ?? "reversed"} label={t(`vouchers.statuses.${v.status}` as MessageKey)} /></TableCell>
-                </TableRow>
-              ))}
+              {vouchers.map((v) => {
+                const status = t(`vouchers.statuses.${v.status}` as MessageKey);
+                return (
+                  <TableRow key={v.id}>
+                    <TableCell className="text-right text-muted-foreground tabular-nums">{v.seq}</TableCell>
+                    <TableCell className="font-mono font-semibold text-foreground">{v.code}</TableCell>
+                    <TableCell><StatusBadge status={VOUCHER_BADGE[v.status as keyof typeof VOUCHER_BADGE] ?? "reversed"} label={status} /></TableCell>
+                    <TableCell className="whitespace-normal">{v.agent_name ?? "—"}</TableCell>
+                    <TableCell className="whitespace-normal">
+                      {v.customer_name ? (
+                        <>
+                          <span className="font-semibold">{v.customer_name}</span>
+                          {v.customer_phone ? <span className="block text-xs text-muted-foreground tabular-nums">{maskPhone(v.customer_phone)}</span> : null}
+                        </>
+                      ) : "—"}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex justify-end gap-1.5">
+                        {allocate && v.status === "distributed" ? <CancelHandoutDialog id={v.id} code={v.code} customer={v.customer_name ?? "—"} /> : null}
+                        {superAdmin && ["unallocated", "allocated", "distributed"].includes(v.status) ? <RevokeDialog id={v.id} code={v.code} status={status} /> : null}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         )}
@@ -131,10 +204,10 @@ async function Campaign({ params }: { params: Params }) {
   );
 }
 
-export default function CampaignPage({ params }: { params: Params }) {
+export default function CampaignPage({ params, searchParams }: { params: Params; searchParams: Search }) {
   return (
     <PageShell title={t("vouchers.title")} fallback={<DetailSkeleton />}>
-      <Campaign params={params} />
+      <Campaign params={params} searchParams={searchParams} />
     </PageShell>
   );
 }

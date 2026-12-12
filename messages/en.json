@@ -40,7 +40,8 @@
     "dashboardTrends": "Sales Trends",
     "dashboardReports": "Performance Reports",
     "dashboardOperations": "Operations",
-    "vouchers": "Vouchers"
+    "vouchers": "Vouchers",
+    "myVouchers": "My vouchers"
   },
   "dashboard": {
     "title": "dashboard",
@@ -2688,7 +2689,7 @@
     "increased": "{n} more vouchers generated.",
     "back": "All campaigns",
     "headerLine": "{offer} · {type} · {from} – {to} · {n} approved",
-    "countersNote": "Expired = vouchers not redeemed or revoked once the campaign has ended. Active = given to a customer and still valid. Remaining = not yet given to a customer and still valid. Allocation, printing and redemption come in the next steps.",
+    "countersNote": "Expired = vouchers not redeemed or revoked once the campaign has ended. Active = with a customer and still valid. Remaining = not yet with a customer and still valid.",
     "history": "Quantity Changes",
     "historyBody": "Every raise of the approved quantity, with the reason and who approved it.",
     "vouchersTitle": "Vouchers",
@@ -2737,7 +2738,9 @@
       "reason": "Reason",
       "by": "By",
       "code": "Voucher code",
-      "status": "Status"
+      "status": "Status",
+      "customer": "Customer",
+      "givenOn": "Given on"
     },
     "offersTitle": "Voucher Offers",
     "offersBody": "The offers a voucher campaign can give. Switch one off to stop new campaigns using it; running campaigns keep theirs.",
@@ -2754,7 +2757,20 @@
       "reason": "Give a reason of at least 5 characters.",
       "termsLocked": "Vouchers have left stock, so the customer type and offer can no longer change.",
       "invalid": "Check the fields: the expiry date must be on or after the start date.",
-      "notAllowed": "You are not allowed to do this."
+      "notAllowed": "You are not allowed to do this.",
+      "notEnough": "Not enough cards for that number.",
+      "agent": "This person cannot hand out vouchers.",
+      "campaignEnded": "This campaign has ended.",
+      "notYours": "This card is not one of yours.",
+      "notHeld": "This card has already been given out, or it was revoked.",
+      "customerType": "This customer does not fit the campaign (New, Existing or Expired customers).",
+      "alreadyGiven": "This customer already has a voucher from this campaign.",
+      "customerName": "Enter the customer's name (at least 2 letters).",
+      "city": "Choose the customer's city.",
+      "notDistributed": "Only a card given to a customer, and not yet redeemed, can be cancelled.",
+      "notRevocable": "This card is already redeemed or revoked.",
+      "phone": "Enter a valid mobile number.",
+      "phonePrefix": "The number must start with 063 or 065."
     },
     "approvedNow": "Approved now",
     "mustBeHigher": "The new total must be higher than {n}.",
@@ -2783,6 +2799,96 @@
       "validLabel": "Valid",
       "validValue": "{from} – {to} ({days} days)",
       "summaryNote": "Each voucher gets a unique code. Raising the number later needs Super Admin and a reason."
-    }
+    },
+    "vouchersFound": "{n} vouchers match your search.",
+    "searchCode": "Search voucher code",
+    "noMatch": "No voucher matches this code.",
+    "alloc": {
+      "title": "Allocate Vouchers",
+      "button": "Allocate vouchers",
+      "intro": "Give an agent a number of cards. The system gives them the next cards in order, so everyone can see which cards each agent holds.",
+      "campaignSection": "Campaign",
+      "campaignBody": "Campaigns that have not ended and still have cards in stock.",
+      "noCampaigns": "No campaign has cards in stock right now.",
+      "campaignLine": "{offer} · {n} in stock",
+      "agentSection": "Agent and Number",
+      "agent": "Agent",
+      "count": "Number of cards",
+      "countHint": "The next cards in order are given to the agent.",
+      "tooMany": "Only {n} cards are in stock.",
+      "summary": "Cards to allocate",
+      "toName": "to {name}",
+      "chooseAgent": "Choose an agent",
+      "validUntil": "Valid until",
+      "stockAfter": "In stock after",
+      "submit": "Allocate cards",
+      "toCampaign": "Open campaign",
+      "note": "Unused cards can be taken back later from the campaign page.",
+      "done": "{n} cards (#{from}–#{to}) allocated to {name}."
+    },
+    "give": {
+      "title": "Give Voucher",
+      "intro": "Give one of your cards to a customer. The system checks the card is yours, the campaign has not ended, and the customer fits the campaign.",
+      "cardSection": "Voucher Card",
+      "cardBody": "You hold {n} cards you can give out.",
+      "codeHint": "Type the code printed on the card, e.g. SG-7KQ4M-X2PHD.",
+      "notYours": "This is not one of your cards in a running campaign.",
+      "cardFound": "Card #{n} · {campaign}",
+      "customerSection": "Customer",
+      "customerBody": "If the phone number already belongs to a customer, the voucher is linked to them.",
+      "name": "Customer name",
+      "phone": "Mobile number",
+      "phoneHint": "063 or 065, e.g. 063 412 3456.",
+      "city": "City",
+      "summary": "Voucher",
+      "campaign": "Campaign",
+      "submit": "Give voucher",
+      "toMine": "My vouchers",
+      "note": "One voucher per customer per campaign.",
+      "done": "Voucher {code} given to {name}."
+    },
+    "mine": {
+      "title": "My Vouchers",
+      "intro": "The voucher cards you hold, the ones you gave to customers, and the ones redeemed at a branch.",
+      "holding": "Cards I Hold",
+      "given": "Given to Customers",
+      "redeemed": "Redeemed",
+      "cards": "My Cards",
+      "none": "You have no voucher cards yet. Your Team Leader or a Super Admin allocates them to you.",
+      "campaignLine": "{offer} · {type} · valid until {to}",
+      "holdingOne": "You hold {n} card: #{from}.",
+      "holdingRange": "You hold {n} cards: #{from}–#{to}.",
+      "superAdmin": "Super Admins do not hand out vouchers (they do not sell). Allocate cards to agents instead."
+    },
+    "agents": {
+      "title": "Agents",
+      "body": "Cards each agent holds, gave out and had redeemed.",
+      "none": "No cards are allocated yet.",
+      "holding": "Holding",
+      "actions": "Actions"
+    },
+    "takeBack": {
+      "button": "Take back",
+      "title": "Take Back Cards",
+      "body": "Unused cards go back to stock, the latest cards first. Cards already given to customers stay with them.",
+      "count": "Number of cards to take back",
+      "confirm": "Take back",
+      "done": "{n} cards taken back to stock."
+    },
+    "cancelHandout": {
+      "button": "Cancel handout",
+      "title": "Cancel Handout",
+      "body": "Use this when the card went to the wrong customer. The card goes back to the agent; the mistake is kept in the history.",
+      "confirm": "Cancel handout",
+      "done": "Handout cancelled. The card is back with the agent."
+    },
+    "revoke": {
+      "button": "Revoke",
+      "title": "Revoke Card",
+      "body": "For a lost or stolen card. A revoked card can never be used again.",
+      "confirm": "Revoke card",
+      "done": "Card revoked."
+    },
+    "vouchersFoundOne": "1 voucher matches your search."
   }
 }
