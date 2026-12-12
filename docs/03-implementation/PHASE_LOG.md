@@ -1839,7 +1839,7 @@ Under each value: who changed it last and when; every change also goes to the ac
 
 ## Voucher Management V4 — Branch Staff, Redemption and the Sale from a Voucher — 12 Dec 2026
 
-**Status:** ✅ **Accepted by owner 12 Dec 2026** ("Accept V4"); the SQL was pasted on Outdoor and Outdoor Training; browser-checked. CI pending. Owner: "Agree, build V4" to the recommended plan (two branch roles with one branch each; branches that accept a campaign; Verify page for phones; redeem with a phone match and the customer type checked again; undo by Branch Manager / Super Admin only while no sale; the agreed sale from a redeemed voucher). Decisions: D-58, T-57.
+**Status:** ✅ **Accepted by owner 12 Dec 2026** ("Accept V4"); the SQL was pasted on Outdoor and Outdoor Training; browser-checked. **PASSED** — CI green on 85982b9 (checks, supabase-db, secret-scan, migrate-staging). Owner: "Agree, build V4" to the recommended plan (two branch roles with one branch each; branches that accept a campaign; Verify page for phones; redeem with a phone match and the customer type checked again; undo by Branch Manager / Super Admin only while no sale; the agreed sale from a redeemed voucher). Decisions: D-58, T-57.
 
 - **Users:** two new roles, **Branch Staff** and **Branch Manager**. The user form shows a **Branch** choice when either is ticked (required). They see only Verify Voucher and Redemptions, and start on Verify Voucher after sign-in.
 - **Campaigns:** new section **Branches That Accept This Voucher** — All branches (default) or chosen branches; the campaign page shows where it is accepted and **Redemptions by Branch**.
