@@ -19,6 +19,7 @@ const DB_ERRORS: Record<string, MessageKey> = {
   DATE_TAKEN: "settings.errors.dateTaken",
   INVALID_SETTING: "settings.errors.invalidValue",
   BAND_ORDER: "settings.errors.bandOrder",
+  LEAD_DAYS_ORDER: "settings.errors.leadDaysOrder",
   PRICE_OVERLAP: "settings.errors.priceOverlap",
   PRODUCT_INACTIVE: "settings.errors.productInactive",
   PLAN_INACTIVE: "settings.errors.planInactive",
@@ -54,7 +55,7 @@ export async function saveSetting(_prev: SettingsResult, formData: FormData): Pr
   if (!SETTING_KEYS.includes(key as SettingKey)) return checkFields;
   const value = parseSettingInput(key as SettingKey, formData);
   if (value === undefined) return { error: t("settings.errors.invalidValue") };
-  return rpc("admin_set_setting", { p_key: key, p_value: value }, ["/settings"]);
+  return rpc("admin_set_setting", { p_key: key, p_value: value }, ["/settings", "/settings/leads"]);
 }
 
 const placeSchema = z.object({ id: optionalUuid, cityId: uuid, name });

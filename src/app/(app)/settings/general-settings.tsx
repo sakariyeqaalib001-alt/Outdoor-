@@ -16,6 +16,7 @@ import {
   settingHint,
   settingLabel,
   WEEK_DAYS,
+  type SettingGroup,
   type SettingKey,
 } from "@/lib/settings";
 import { saveSetting } from "@/server/settings/actions";
@@ -87,11 +88,11 @@ function SettingForm({ settingKey, kind, value }: { settingKey: SettingKey; kind
   );
 }
 
-/** Settings → General: each business value is saved on its own and logged (before/after). */
-export function GeneralSettings({ values }: { values: Record<string, unknown> }) {
+/** Settings → General (and → Leads, with groups): each business value is saved on its own and logged (before/after). */
+export function GeneralSettings({ values, groups = SETTING_GROUPS }: { values: Record<string, unknown>; groups?: SettingGroup[] }) {
   return (
     <div className="flex flex-col gap-4 md:gap-[18px] xl:gap-5">
-      {SETTING_GROUPS.map((group) => (
+      {groups.map((group) => (
         <Panel key={group} title={t(`settings.groups.${group}`)}>
           <div>
             {SETTINGS.filter((s) => s.group === group).map((s) => (

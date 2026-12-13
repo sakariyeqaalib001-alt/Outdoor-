@@ -25,11 +25,17 @@ export const SETTINGS = [
   { key: "leave_sick_enabled", kind: "boolean", group: "leave" },
   { key: "leave_maternity_enabled", kind: "boolean", group: "leave" },
   { key: "otp_enabled", kind: "boolean", group: "security" },
+  // Lead Management (D-59): shown on Settings → Leads, not on General.
+  { key: "lead_hot_days", kind: "whole", group: "leads" },
+  { key: "lead_potential_days", kind: "whole", group: "leads" },
+  { key: "lead_stale_days", kind: "whole", group: "leads" },
+  { key: "lead_conversion_days", kind: "whole", group: "leads" },
 ] as const satisfies ReadonlyArray<{ key: string; kind: Kind; group: string }>;
 
 export type SettingKey = (typeof SETTINGS)[number]["key"];
 export type SettingGroup = (typeof SETTINGS)[number]["group"];
 export const SETTING_KEYS: readonly string[] = SETTINGS.map((s) => s.key);
+/** The groups of Settings → General (the "leads" group has its own tab, Settings → Leads). */
 export const SETTING_GROUPS: SettingGroup[] = ["payroll", "sales", "performance", "calendar", "leave", "security"];
 
 export const settingLabel = (key: SettingKey) => `settings.keys.${key}` as MessageKey;

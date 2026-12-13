@@ -44,7 +44,8 @@
     "myVouchers": "My vouchers",
     "voucherPrint": "Design & Print",
     "voucherVerify": "Verify Voucher",
-    "voucherRedemptions": "Redemptions"
+    "voucherRedemptions": "Redemptions",
+    "leads": "Leads"
   },
   "dashboard": {
     "title": "dashboard",
@@ -554,7 +555,8 @@
       "performance": "Performance Bands",
       "calendar": "Calendar",
       "security": "Sign-in",
-      "leave": "Leave"
+      "leave": "Leave",
+      "leads": "Lead Follow-ups"
     },
     "keys": {
       "temp_base_salary": "Base salary — temporary agents (USD)",
@@ -571,7 +573,11 @@
       "sick_leave_days_per_year": "Sick leave days per year",
       "sick_proof_after_days": "Medical certificate after (days)",
       "leave_sick_enabled": "Sick leave",
-      "leave_maternity_enabled": "Maternity leave"
+      "leave_maternity_enabled": "Maternity leave",
+      "lead_hot_days": "Hot lead follow-up within (days)",
+      "lead_potential_days": "Potential lead follow-up within (days)",
+      "lead_stale_days": "No activity after (days)",
+      "lead_conversion_days": "Conversion window (days)"
     },
     "hints": {
       "temp_base_salary": "Not used for pay any more: salaries are set per pay rule in Payroll → Pay rules (D-46).",
@@ -588,7 +594,11 @@
       "sick_leave_days_per_year": "Most sick-leave days a person can have in a calendar year (waiting and approved). Above it, a request is refused and cannot be approved.",
       "sick_proof_after_days": "Sick leave longer than this many leave days cannot be approved until Super Admin attaches a medical certificate.",
       "leave_sick_enabled": "When off, nobody can request sick leave. Requests already made stay.",
-      "leave_maternity_enabled": "When off, nobody can request maternity leave. Requests already made stay."
+      "leave_maternity_enabled": "When off, nobody can request maternity leave. Requests already made stay.",
+      "lead_hot_days": "A Hot lead needs its next follow-up within this many days. 1 to 30.",
+      "lead_potential_days": "A Potential lead needs its next follow-up within this many days. 1 to 90.",
+      "lead_stale_days": "An open lead with no activity for this many days is flagged \"No activity\". It is never closed automatically. 7 to 365.",
+      "lead_conversion_days": "A sale with the lead's phone approved within this many days of the lead marks it Converted. 1 to 365."
     },
     "days": {
       "saturday": "Saturday",
@@ -630,7 +640,8 @@
       "invalidPrice": "Enter a recharge above 0 and an installation fee of 0 or more, with at most 2 decimals.",
       "invalidDates": "The end date must be on or after the start date.",
       "planInactive": "This plan (or its product) is inactive. Activate it before adding a price.",
-      "invalidPlan": "Check the speeds: download and upload must be at least 1 Mbps."
+      "invalidPlan": "Check the speeds: download and upload must be at least 1 Mbps.",
+      "leadDaysOrder": "The Hot follow-up limit cannot be longer than the Potential one."
     },
     "tabReadiness": "Pilot readiness",
     "addBranchTitle": "Add a Branch",
@@ -645,7 +656,8 @@
     "countOne": "1 shown.",
     "countMany": "{n} shown.",
     "holidaysOne": "1 holiday.",
-    "holidaysMany": "{n} holidays."
+    "holidaysMany": "{n} holidays.",
+    "tabLeads": "Leads"
   },
   "products": {
     "title": "Products & Plans",
@@ -3404,6 +3416,173 @@
         "no_branch": "No branch chosen",
         "other": "Other"
       }
+    }
+  },
+  "leads": {
+    "title": "Leads",
+    "newTitle": "New Lead",
+    "editTitle": "Edit Lead",
+    "newLead": "New lead",
+    "back": "All leads",
+    "edit": "Edit",
+    "intro": {
+      "own": "Potential customers you met in the field. Register a lead, keep its status up to date and follow it up.",
+      "team": "Leads registered by you and your team.",
+      "all": "Every lead registered by Sales Agents and Team Leaders."
+    },
+    "kpi": {
+      "total": "Total Leads",
+      "hot": "Hot",
+      "potential": "Potential",
+      "cold": "Cold",
+      "dueToday": "Follow-up Due Today",
+      "overdue": "Overdue Follow-ups"
+    },
+    "listTitle": "Leads",
+    "listCount": "{n} leads.",
+    "listOne": "1 lead.",
+    "listFirst": "Showing the newest {n} of {total} leads.",
+    "none": "No leads yet.",
+    "noneYet": "No leads yet. Register the first one with New lead.",
+    "noMatch": "No leads match these filters.",
+    "today": "Today",
+    "overdue": "Overdue",
+    "existingCustomer": "Existing customer",
+    "lastActivity": "Last activity",
+    "noNotes": "No notes.",
+    "headerLine": "{no} · registered by {agent} · {at}",
+    "saved": {
+      "new": "Lead {no} saved.",
+      "existing": "Lead {no} saved. This phone number already belongs to a customer, so it is marked Existing customer.",
+      "updated": "Lead {no} updated."
+    },
+    "statuses": {
+      "hot": "Hot",
+      "potential": "Potential",
+      "cold": "Cold"
+    },
+    "statusHints": {
+      "hot": "Strong interest, ready to subscribe soon.",
+      "potential": "Interested, needs more information or time.",
+      "cold": "Limited interest for now. Keep for future campaigns."
+    },
+    "outcomes": {
+      "open": "Open",
+      "converted": "Converted",
+      "lost": "Lost"
+    },
+    "kinds": {
+      "individual": "Individual",
+      "business": "Business"
+    },
+    "kindHints": {
+      "individual": "A person or a household.",
+      "business": "A shop, office or company."
+    },
+    "service": {
+      "other": "Other"
+    },
+    "filters": {
+      "all": "All",
+      "status": "Status",
+      "service": "Service",
+      "branch": "Branch",
+      "agent": "Agent",
+      "city": "City",
+      "searchHint": "Name, phone or lead number"
+    },
+    "col": {
+      "lead": "Lead",
+      "phone": "Phone",
+      "service": "Service",
+      "status": "Status",
+      "followUp": "Next follow-up",
+      "branch": "Branch",
+      "agent": "Agent",
+      "registered": "Registered"
+    },
+    "form": {
+      "intro": "Register a potential customer you met in the field. Your name, city and the date are added automatically.",
+      "editIntro": "Update the lead when the customer's interest or details change. Every change is kept in the lead's history.",
+      "customerSection": "Customer",
+      "interestSection": "Interest",
+      "whereSection": "Location",
+      "followUpSection": "Follow-up",
+      "customerKind": "Customer type",
+      "fullName": "Customer name",
+      "contactName": "Contact person",
+      "businessName": "Business name",
+      "optional": "Optional.",
+      "phone": "Phone number",
+      "phoneHint": "063 or 065 number. One open lead per phone number.",
+      "service": "Interested service",
+      "serviceOther": "Which service?",
+      "status": "Lead status",
+      "city": "City",
+      "cityHint": "Your own city.",
+      "district": "District",
+      "area": "Area",
+      "branch": "Branch",
+      "branchHint": "The branch nearest to the customer.",
+      "nextFollowUp": "Next follow-up",
+      "reengage": "Re-engage on",
+      "followUpHint": "Within {days} days, by {date}.",
+      "coldHint": "Optional: a date to contact the customer again.",
+      "notes": "Notes",
+      "notesHint": "What the customer said, best time to call, anything useful.",
+      "summary": "New lead",
+      "summaryEdit": "Editing lead",
+      "summaryFollowUp": "Follow-up on {date}",
+      "summaryNoFollowUp": "No follow-up date",
+      "summaryPickDate": "Choose the follow-up date",
+      "save": "Save lead",
+      "saveChanges": "Save changes",
+      "saving": "Saving…",
+      "clear": "Clear form",
+      "cancel": "Cancel",
+      "draftSaved": "The form is kept on this device until the lead is saved.",
+      "openOwn": "Open lead {no}"
+    },
+    "history": {
+      "title": "History",
+      "body": "Every change to this lead, newest first. Nothing here can be changed or deleted.",
+      "when": "When",
+      "what": "What happened",
+      "by": "By",
+      "created": "Registered as {status}",
+      "statusChanged": "Status changed from {from} to {to}",
+      "updated": "Details changed: {fields}",
+      "other": "other details"
+    },
+    "settings": {
+      "reasonsTitle": "Lost Reasons",
+      "reasonsBody": "The reasons a lead can be marked Lost. Switch a reason off instead of deleting it.",
+      "reasonName": "Reason",
+      "newReason": "New reason",
+      "newReasonHint": "For example: Moving to another city",
+      "addReason": "Add reason",
+      "reasonSaved": "Saved."
+    },
+    "errors": {
+      "superAdmin": "Super Admins do not register leads. Sales Agents and Team Leaders register them.",
+      "noCity": "Your account has no city. Ask the Super Admin to set your city before registering leads.",
+      "name": "Enter the name (2 to 120 characters).",
+      "area": "Enter the area (2 to 100 characters).",
+      "service": "Choose the service, or describe it under Other.",
+      "branch": "Choose an active branch.",
+      "district": "Choose a district of your city.",
+      "followUpRequired": "Choose the next follow-up date. Hot and Potential leads need one.",
+      "followUpRange": "The follow-up date is outside the allowed days for this status.",
+      "closed": "This lead is closed and can no longer be changed.",
+      "invalid": "Check the form and try again.",
+      "phone": "Enter a valid phone number.",
+      "phonePrefix": "This phone number's prefix is not allowed. Use 063 or 065.",
+      "duplicate": "This phone number is already registered as a lead.",
+      "ownDuplicate": "You already have an open lead with this phone number ({no}).",
+      "notAllowed": "You do not have permission to do this.",
+      "cannotEdit": "This lead can no longer be edited.",
+      "reasonName": "Enter a reason of 2 to 80 characters.",
+      "reasonTaken": "This reason already exists."
     }
   }
 }

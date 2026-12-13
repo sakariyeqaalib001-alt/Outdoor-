@@ -1899,3 +1899,34 @@ Under each value: who changed it last and when; every change also goes to the ac
 **Design check (owner: "make it same as R1 to R12", 12 Dec 2026):** the V5 screens were compared with the redesign building blocks and four parts changed (styling only): the campaign page's Excel / CSV / PDF buttons moved into the header card, as on the Reports page (R8), instead of a separate box; Sales From Redeemed Vouchers uses the dashboards' label-over-value figures (FigureList, as Leave); Redemptions by Branch and Handed Out by City are tables (City also shows Redemption %); the Redemptions search is the survey filters' search pill (R9) and Rejection Reasons is the dashboards' share ring (Composition) with each reason's count and share. The Vouchers list tiles, the Reports page (R8) and the tables were already in the redesign style. Then `npm run typecheck`, `npm run lint`, `npm run check` (**52 files / 765 tests passed**, build OK), the training rebuild and a browser look at the campaign and Redemptions pages.
 
 **Owner steps (done):** paste `supabase/sql-editor/20261224090000_voucher_reports.sql` into the SQL Editor of **Outdoor** and of **Outdoor Training**. Until it is pasted, a site running the new code cannot open the voucher pages; once pasted, an old build cannot redeem (it called `voucher_redeem` directly) — the training site is rebuilt right after the paste.
+
+## Lead Management L1 — Registering Leads — 13 Dec 2026
+
+**Status:** Built and checked locally; the SQL was pasted on Outdoor and Outdoor Training ("Pasted on both"); browser-checked on the training site as Super Admin. ✅ **Accepted by owner 13 Dec 2026** ("Accept L1"). CI pending. Owner: "Agree, build L1" to the L1 plan (lead number LD-000123; Team Leaders register, Super Admins do not; optional business name; a blocked duplicate is an Audit event only; the phone of an open lead may be changed). Decisions: D-59, T-59.
+
+- **Menu:** new **Leads** (Sales group) for Sales Agents, Team Leaders and Super Admin.
+- **Leads** (`/leads`): tiles Total, Hot, Potential, Cold, Follow-up Due Today, Overdue Follow-ups; filter pills Status, Service, Branch, Agent (Team Leader / Super Admin), City (Super Admin) and the search pill (name, business name, phone, lead number); the list with status, next follow-up (red when overdue), branch, agent and date. An agent sees their own leads, a Team Leader their team's, Super Admin all.
+- **New Lead** (`/leads/new`): a full page like New Sale — Customer (Individual / Business, name, optional business name, phone), Interest (FTTA / FTTH / FTTB / LTE / Other and Hot / Potential / Cold as option cards), Location (own city, district, area, branch), Follow-up (date within 3 days for Hot, 14 for Potential, optional for Cold; notes) and the summary card with **Save lead**. The draft stays on the device until saved.
+- **Phone checks:** another agent's open lead → "already registered as a lead" (no details) and an Audit event; the agent's own → a link to it; a customer's phone → saved and marked **Existing customer**.
+- **The lead's page:** Customer, Interest, Location and Notes panels, **Edit** while open (agent, their Team Leader or Super Admin), and the **History** (registered, status changes, details changed — who and when).
+- **Settings → Leads:** follow-up limits (Hot 3, Potential 14), No activity after 60 days, conversion window 90 days, and the **Lost Reasons** list (6 to start). The last three are used from L2.
+- **Not in L1:** follow-up records and reminders, Lost / Converted, moving a lead to another agent (L2); Branch Manager, Marketing Manager and the Lead Dashboard (L3); the Leads report (L4).
+- **Changed:**
+  - Database: `supabase/migrations/20261225090000_leads.sql` (+ `supabase/sql-editor/20261225090000_leads.sql`, `supabase/fresh-project/all_changes_in_order.sql`).
+  - App: new `src/app/(app)/leads/` (list, filters, form + loader, `new/`, `[id]/`, `[id]/edit/`), `src/app/(app)/settings/leads/` (page, Lost reasons); new `src/server/leads/queries.ts`, `actions.ts`, `src/lib/leads.ts`; `src/lib/navigation.ts`, `src/lib/settings.ts`, `src/app/(app)/settings/general-settings.tsx`, `settings-shell.tsx`, `src/server/settings/actions.ts`; `messages/en.json`.
+  - Tests: new `tests/db/leads.test.ts` (13); `tests/unit/settings.test.ts` reads the lead settings too.
+  - Docs: `DECISIONS.md` (D-59, T-59).
+
+**Commands run (13 Dec 2026, local)**
+| Command | Result |
+|---|---|
+| `npx vitest run tests/db/leads.test.ts` | first run 2 failed (test mistakes: the test customer had no city, which then left triggers off for the next test); then **13 passed** |
+| `npm run db:sql-editor` | paste file written: `supabase/sql-editor/20261225090000_leads.sql` |
+| `npx vitest run` access, audit, master-data, sql-editor | **122 passed** |
+| `npm run typecheck` · `npm run lint` | clean · clean |
+| `npx vitest run tests/unit` | 1 failed: the settings test read setting keys from a fixed list of migrations; it now also reads the lead migration (settings blocks only); then passed |
+| `npm run check` | **53 files / 778 tests passed**, build OK |
+
+**Browser check (13 Dec 2026, training site rebuilt after the paste, signed in as Super Admin):** the menu shows **Leads**; the Leads page shows "Every lead registered by Sales Agents and Team Leaders.", the six tiles at 0, the Status / Service / Branch / Agent / City pills and the search, and "No leads yet."; it fits a 375 px phone screen. New Lead as Super Admin shows "Super Admins do not register leads…" (no form). Settings → Leads: the new **Leads** tab with Hot 3, Potential 14, No activity 60, Conversion 90 and the six Lost reasons; saving Hot = 20 is refused with "The Hot follow-up limit cannot be longer than the Potential one." and the value stays 3. Roles & Permissions lists Register leads, View leads and Update leads. Not tried in the browser: registering, editing and the duplicate check — they need a Sales Agent or Team Leader sign-in (owner only); they are covered by `tests/db/leads.test.ts`.
+
+**Owner steps (done):** paste `supabase/sql-editor/20261225090000_leads.sql` into the SQL Editor of **Outdoor** and of **Outdoor Training**.

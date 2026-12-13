@@ -12,9 +12,12 @@ const form = (entries: [string, string][]) => {
 
 describe("settings form", () => {
   it("covers every setting seeded by the database, with a label and hint", () => {
-    // Seeded in Phase 5; leave settings were added with D-48 and D-49.
-    const migration = ["20261022090000_master_data.sql", "20261211090000_sick_leave.sql", "20261212090000_leave_options.sql"]
-      .map((f) => readFileSync(path.resolve(import.meta.dirname, "../../supabase/migrations", f), "utf8")).join("\n");
+    // Seeded in Phase 5; leave settings were added with D-48 and D-49, lead settings with D-59. Only the
+    // "insert into public.app_settings … on conflict" blocks are read (the lead migration also inserts permissions).
+    const migration = ["20261022090000_master_data.sql", "20261211090000_sick_leave.sql", "20261212090000_leave_options.sql", "20261225090000_leads.sql"]
+      .map((f) => readFileSync(path.resolve(import.meta.dirname, "../../supabase/migrations", f), "utf8"))
+      .flatMap((sql) => [...sql.matchAll(/insert into public\.app_settings[\s\S]*?on conflict \(key\) do nothing/g)].map((m) => m[0]))
+      .join("\n");
     const seeded = [...migration.matchAll(/^\s*\('([a-z_]+)',\s+'/gm)].map((m) => m[1]);
     expect(seeded.sort()).toEqual(SETTINGS.map((s) => s.key).sort());
     for (const s of SETTINGS) {
