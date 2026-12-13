@@ -175,11 +175,26 @@ export function ReportFilterBar({
           {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </PillSelect>
       ) : null}
+      {spec.service ? (
+        <PillSelect
+          id="service"
+          name="service"
+          label={t("reports.filters.service")}
+          display={filters.service === "other" ? t("reports.leadReport.other") : nameOf(options.products, filters.service, all)}
+          blank=""
+          defaultValue={filters.service ?? ""}
+          onChange={submit}
+        >
+          <option value="">{all}</option>
+          {options.products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          <option value="other">{t("reports.leadReport.other")}</option>
+        </PillSelect>
+      ) : null}
       {spec.status ? (
         <PillSelect
           id="status"
           name="status"
-          label={t("reports.filters.status")}
+          label={t(status.label)}
           display={filters.status ? t(`${status.labels}.${filters.status}` as MessageKey) : all}
           blank=""
           defaultValue={filters.status ?? ""}

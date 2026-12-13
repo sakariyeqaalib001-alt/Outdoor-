@@ -166,11 +166,12 @@ describe("who may open which report (UAT-28 gate: permissions)", () => {
   it("each role gets only its reports", async () => {
     // KoboToolbox surveys (T-50): reports.read + surveys.read — Super Admin only at release (D-51).
     // Vouchers (V5, T-58): reports.read + vouchers.read wider than own — Super Admin and Team Leaders (their team).
-    expect((await catalogue(SA)).map((r) => r.report)).toEqual(["sales", "classification", "agents", "free_month", "refunds", "follow_up", "stock", "audit", "leave", "surveys", "vouchers", "export_log"]);
+    // Leads (L4, T-62): reports.read + leads.read wider than own (or a Branch Manager's branch) — Super Admin, Team Leaders.
+    expect((await catalogue(SA)).map((r) => r.report)).toEqual(["sales", "classification", "agents", "free_month", "refunds", "follow_up", "stock", "audit", "leave", "surveys", "vouchers", "leads", "export_log"]);
     expect((await catalogue(AUD)).length).toBe(9); // every report except Leave (Super Admin only, Phase 17)
     expect((await catalogue(FIN)).map((r) => r.report)).toEqual(["sales", "classification", "agents", "free_month", "refunds", "follow_up", "stock"]);
     expect((await catalogue(STK)).map((r) => r.report)).toEqual(["stock"]);
-    expect((await catalogue(TL)).map((r) => r.report)).toEqual(["sales", "classification", "agents", "free_month", "refunds", "follow_up", "stock", "vouchers"]);
+    expect((await catalogue(TL)).map((r) => r.report)).toEqual(["sales", "classification", "agents", "free_month", "refunds", "follow_up", "stock", "vouchers", "leads"]);
     expect(await catalogue(AG1)).toEqual([]);
     expect(await catalogue(FU)).toEqual([]);
   });

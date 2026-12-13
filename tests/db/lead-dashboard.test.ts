@@ -71,7 +71,7 @@ beforeAll(async () => {
 describe("roles and permissions", () => {
   it("adds the Marketing Manager role and the dashboard / branch permissions", async () => {
     const grants = await db.query<{ role_key: string; permission_key: string; scope: string }>(
-      "select role_key, permission_key, scope from public.role_permissions where permission_key in ('leads.dashboard', 'leads.read_branch') or role_key = 'marketing_manager' or (role_key = 'branch_manager' and permission_key like 'leads.%') order by 1, 2");
+      "select role_key, permission_key, scope from public.role_permissions where permission_key in ('leads.dashboard', 'leads.read_branch') or (role_key = 'marketing_manager' and permission_key like 'leads.%') or (role_key = 'branch_manager' and permission_key like 'leads.%') order by 1, 2");
     expect(grants.rows).toEqual([
       { role_key: "branch_manager", permission_key: "leads.dashboard", scope: "own" },
       { role_key: "branch_manager", permission_key: "leads.read", scope: "own" },

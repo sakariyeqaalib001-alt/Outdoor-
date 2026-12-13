@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
-import { AlarmClock, BadgeCheck, Flame, Hourglass, Magnet, Percent, Snowflake, Sprout } from "lucide-react";
+import Link from "next/link";
+import { AlarmClock, BadgeCheck, Download, Flame, Hourglass, Magnet, Percent, Snowflake, Sprout } from "lucide-react";
 import { AccessDenied } from "@/components/access-denied";
 import { Composition, FigureList, MonthBars, OverviewKpi } from "@/components/dashboard/overview";
 import { Empty, formatCount } from "@/components/dashboard/parts";
 import { PageShell } from "@/components/layout/page-shell";
 import { ListSkeleton } from "@/components/page-skeleton";
 import { Panel } from "@/components/panel";
+import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { palette, productColors } from "@/lib/brand";
 import { businessMonth, businessToday, formatDateOnly, formatMonthLabel, formatPickLabel, MONTH_NAMES, pickedMonth } from "@/lib/dates";
@@ -95,6 +97,13 @@ async function Board({ searchParams }: { searchParams: Search }) {
         const key = `${d.from.slice(0, 7)}-${String(day).padStart(2, "0")}`;
         return { short: day === 1 || day % 5 === 0 ? String(day) : "", full: formatDateOnly(key), units: counts.get(key) ?? 0, current: key === today };
       });
+  // Download (L4 answer d): Reports → Leads with the same month or year and filters.
+  const reportQuery = new URLSearchParams(
+    Object.entries({
+      period: d.year ? "year" : "month", at: d.year ? `${values.period.slice(0, 4)}-01` : values.period,
+      city_id: values.city_id, branch_id: values.branch_id, agent_id: values.agent_id, service: values.service,
+    }).filter(([, v]) => v)
+  ).toString();
   const services = [...options.products.map((p) => ({ id: p.id, name: p.code })), { id: "other", name: t("leads.service.other") }];
 
   return (
@@ -107,7 +116,17 @@ async function Board({ searchParams }: { searchParams: Search }) {
         people={people}
         services={services}
       />
-      <p className="text-[13px] text-muted-foreground">{t("leads.board.basis", { period: formatPickLabel(values.period) })}</p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[13px] text-muted-foreground">{t("leads.board.basis", { period: formatPickLabel(values.period) })}</p>
+        {can(access, "reports.read") ? (
+          <Button asChild variant="outline" className="h-11 md:h-9">
+            <Link href={`/reports/leads?${reportQuery}`}>
+              <Download aria-hidden="true" />
+              {t("leads.board.download")}
+            </Link>
+          </Button>
+        ) : null}
+      </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-3.5 xl:gap-4">
         <OverviewKpi icon={Magnet} zero={tl.total === 0} label={t("leads.board.total")} value={formatCount(tl.total)} wrapLabel />
         <OverviewKpi icon={Flame} zero={tl.hot === 0} label={t("leads.kpi.hot")} value={formatCount(tl.hot)} wrapLabel />

@@ -36,7 +36,7 @@ async function Report({ params, searchParams }: Props) {
   const filters = parseReportFilters(report, query);
   const now = new Date();
 
-  const optionsLoad = getReportOptions().catch(() => null);
+  const optionsLoad = getReportOptions(report).catch(() => null);
   let data: Awaited<ReturnType<typeof loadReport>> | null = null;
   let failed: MessageKey | null = null;
   try {
@@ -86,11 +86,11 @@ async function Report({ params, searchParams }: Props) {
         <>
           {data.summary ? (
             <Panel title={t(`reports.summaryBox.${report}` as MessageKey)}>
-              <ReportTable data={data.summary} empty={t("reports.empty")} totalLast={report === "sales" || report === "free_month" || report === "vouchers" || (report === "surveys" && !filters.survey)} wrapHeads={report === "surveys"} />
+              <ReportTable data={data.summary} empty={t("reports.empty")} totalLast={report === "sales" || report === "free_month" || report === "vouchers" || report === "leads" || (report === "surveys" && !filters.survey)} wrapHeads={report === "surveys"} />
             </Panel>
           ) : null}
           <Panel
-            title={t(!data.summary ? "reports.resultsTitle" : report === "surveys" ? "reports.rowsBoxSurveys" : report === "vouchers" ? "reports.rowsBoxVouchers" : "reports.rowsBox")}
+            title={t(!data.summary ? "reports.resultsTitle" : report === "surveys" ? "reports.rowsBoxSurveys" : report === "vouchers" ? "reports.rowsBoxVouchers" : report === "leads" ? "reports.rowsBoxLeads" : "reports.rowsBox")}
             description={
               data.truncated
                 ? t("reports.truncated", { n: PREVIEW })

@@ -1699,6 +1699,7 @@
       "survey_leads": "Survey leads",
       "surveys": "KoboToolbox surveys",
       "vouchers": "Vouchers",
+      "leads": "Leads",
       "voucher_redemptions": "Voucher redemptions"
     },
     "about": {
@@ -1713,7 +1714,8 @@
       "export_log": "Who downloaded which report, when, with which filters.",
       "leave": "Leave requests whose dates fall in the period: person, type, leave days, annual and sick days left, status, decision and whether the medical certificate and signed form are attached.",
       "surveys": "Submissions per survey with internet use, SOGASHO share, leads and the Follow-up Team's CRM checks, and every submission with its verification.",
-      "vouchers": "Voucher cards issued, printed, handed out and redeemed, by campaign, agent, city, branch or print batch, and every card with its print batch, redemption and sale."
+      "vouchers": "Voucher cards issued, printed, handed out and redeemed, by campaign, agent, city, branch or print batch, and every card with its print batch, redemption and sale.",
+      "leads": "Leads registered in the period, by agent, team, branch, city, service, day or month, and every lead with its status, follow-ups, outcome and conversion."
     },
     "basis": {
       "sales": "Eligible sales by the month they count in (week and dates: by day submitted).",
@@ -1727,7 +1729,8 @@
       "export_log": "Downloads in the period's dates.",
       "leave": "Leave requests by their dates (any part inside the period).",
       "surveys": "Submissions by the day they were made (East Africa Time); test entries and entries deleted in Kobo left out.",
-      "vouchers": "Campaigns running at some time in the period (a chosen campaign shows all its cards, whatever the period). City = the customer's city; branch = where the card was redeemed. Redemption % = redeemed ÷ handed to customers."
+      "vouchers": "Campaigns running at some time in the period (a chosen campaign shows all its cards, whatever the period). City = the customer's city; branch = where the card was redeemed. Redemption % = redeemed ÷ handed to customers.",
+      "leads": "Leads registered in the period (East Africa Time). Converted, overdue and No activity are as of today. Conversion % = converted ÷ registered. The Excel file adds every follow-up of these leads."
     },
     "summaryTitle": {
       "sales": "totals",
@@ -1735,7 +1738,8 @@
       "refunds": "by status",
       "leave": "approved leave by type",
       "surveys": "by survey",
-      "vouchers": "totals"
+      "vouchers": "totals",
+      "leads": "totals"
     },
     "rowsTitle": "the sales and records behind the totals",
     "exportable": "Excel, CSV and PDF download",
@@ -1777,7 +1781,10 @@
       "agent": "Agent",
       "month": "Month",
       "campaign": "Campaign",
-      "batch": "Print batch"
+      "batch": "Print batch",
+      "team": "Team",
+      "service": "Service",
+      "day": "Day"
     },
     "filters": {
       "period": "Period",
@@ -1793,7 +1800,9 @@
       "rule": "Rule",
       "group": "Group by",
       "survey": "Survey",
-      "campaign": "Campaign"
+      "campaign": "Campaign",
+      "outcome": "Outcome",
+      "service": "Service"
     },
     "bands": {
       "target_met": "Target met",
@@ -1960,7 +1969,8 @@
       "refunds": "By Status",
       "leave": "Approved Leave by Type",
       "surveys": "By Survey",
-      "vouchers": "Totals"
+      "vouchers": "Totals",
+      "leads": "Totals"
     },
     "rowsBox": "The Sales and Records Behind the Totals",
     "allSurveys": "All surveys",
@@ -1975,7 +1985,64 @@
       "noCampaign": "—"
     },
     "rowsBoxVouchers": "Every Card Behind the Totals",
-    "rowsTitleVouchers": "every card behind the totals"
+    "rowsTitleVouchers": "every card behind the totals",
+    "rowsBoxLeads": "Every Lead Behind the Totals",
+    "rowsTitleLeads": "every lead behind the totals",
+    "leadReport": {
+      "other": "Other",
+      "noTeam": "No team",
+      "none": "—",
+      "sheetTotals": "Totals",
+      "sheetLeads": "Leads",
+      "sheetFollowUps": "Follow-ups"
+    },
+    "leadCol": {
+      "leads": "Leads",
+      "hot": "Hot",
+      "potential": "Potential",
+      "cold": "Cold",
+      "open": "Open",
+      "converted": "Converted",
+      "lost": "Lost",
+      "conversion": "Conversion %",
+      "due_today": "Due today",
+      "overdue": "Overdue",
+      "stale": "No activity",
+      "lead_no": "Lead no.",
+      "created_at": "Registered",
+      "full_name": "Customer",
+      "business_name": "Business name",
+      "phone": "Phone",
+      "customer_kind": "Customer type",
+      "existing_customer": "Existing customer",
+      "service": "Service",
+      "status": "Status",
+      "outcome": "Outcome",
+      "lost_reason": "Lost reason",
+      "lost_at": "Lost at",
+      "converted_at": "Converted at",
+      "sold_by": "Sold by",
+      "sold_product": "Product sold",
+      "next_follow_up": "Next follow-up",
+      "overdue_flag": "Overdue",
+      "last_activity_at": "Last activity",
+      "stale_flag": "No activity",
+      "follow_ups": "Follow-ups",
+      "agent": "Agent",
+      "team": "Team",
+      "branch": "Branch",
+      "city": "City",
+      "district": "District",
+      "area": "Area",
+      "notes": "Notes",
+      "recorded_at": "Recorded at",
+      "method": "How",
+      "reached": "Reached",
+      "comment": "What the customer said",
+      "status_before": "Status before",
+      "status_after": "Status after",
+      "recorded_by": "Recorded by"
+    }
   },
   "payroll": {
     "title": "Payroll",
@@ -3691,7 +3758,8 @@
       "followTitle": "Follow-up",
       "followBody": "Where the period's leads stand today.",
       "lostReasons": "Why leads were lost",
-      "none": "No leads in this period."
+      "none": "No leads in this period.",
+      "download": "Download Report"
     }
   }
 }

@@ -2,7 +2,7 @@ import type { MessageKey } from "@/lib/i18n";
 import { isSurveyProject } from "@/lib/kobo";
 
 /** Reports and exports (Phase 15, BRD §6.14, §9.2). The database decides who may see and export each report. */
-export const REPORTS = ["sales", "classification", "agents", "free_month", "refunds", "follow_up", "stock", "audit", "leave", "surveys", "vouchers", "export_log"] as const;
+export const REPORTS = ["sales", "classification", "agents", "free_month", "refunds", "follow_up", "stock", "audit", "leave", "surveys", "vouchers", "leads", "export_log"] as const;
 export type ReportKey = (typeof REPORTS)[number];
 
 export function isReport(value: string): value is ReportKey {
@@ -17,26 +17,36 @@ export type SalesGroup = (typeof SALES_GROUPS)[number];
 /** Vouchers report totals (V5, T-58). */
 export const VOUCHER_GROUPS = ["campaign", "agent", "city", "branch", "batch"] as const;
 export type VoucherGroup = (typeof VOUCHER_GROUPS)[number];
+/** Leads report totals (L4, T-62). */
+export const LEAD_GROUPS = ["agent", "team", "branch", "city", "service", "day", "month"] as const;
+export type LeadGroup = (typeof LEAD_GROUPS)[number];
 
 /** The "Group by" choices of a report, and its default. */
 export function groupChoices(report: ReportKey): { values: readonly string[]; fallback: string } {
   if (report === "vouchers") return { values: VOUCHER_GROUPS, fallback: "campaign" };
+  if (report === "leads") return { values: LEAD_GROUPS, fallback: "agent" };
   return { values: SALES_GROUPS, fallback: report === "free_month" ? "agent" : "city" };
 }
 
 export const REFUND_STATUS_FILTER = ["pending", "approved", "rejected"] as const;
 export const LEAVE_STATUS_FILTER = ["pending", "approved", "rejected", "cancelled"] as const;
+/** Leads: the outcome (L4). */
+export const LEAD_OUTCOME_FILTER = ["open", "converted", "lost"] as const;
 
-/** The status choices of a report with a status filter, and where their labels are. */
-export function statusChoices(report: ReportKey): { values: readonly string[]; labels: string } {
-  return report === "leave" ? { values: LEAVE_STATUS_FILTER, labels: "leave.statuses" } : { values: REFUND_STATUS_FILTER, labels: "refunds.statuses" };
+/** The status choices of a report with a status filter, where their labels are, and the filter name. */
+export function statusChoices(report: ReportKey): { values: readonly string[]; labels: string; label: MessageKey } {
+  if (report === "leads") return { values: LEAD_OUTCOME_FILTER, labels: "leads.outcomes", label: "reports.filters.outcome" };
+  return report === "leave"
+    ? { values: LEAVE_STATUS_FILTER, labels: "leave.statuses", label: "reports.filters.status" }
+    : { values: REFUND_STATUS_FILTER, labels: "refunds.statuses", label: "reports.filters.status" };
 }
 
 /**
  * Which filters each report uses (FR-REP-01). survey: the KoboToolbox survey (all five or one, T-50). campaign: a voucher
- * campaign (V5); for Vouchers, city = the customer's city and branch = where the card was redeemed.
+ * campaign (V5); for Vouchers, city = the customer's city and branch = where the card was redeemed. service: a lead's
+ * service — a product or Other (L4); for Leads, status = the outcome.
  */
-export const REPORT_FILTERS: Record<ReportKey, { dims: ("city_id" | "branch_id" | "product_id" | "plan_id" | "agent_id")[]; group?: boolean; status?: boolean; rule?: boolean; survey?: boolean; campaign?: boolean }> = {
+export const REPORT_FILTERS: Record<ReportKey, { dims: ("city_id" | "branch_id" | "product_id" | "plan_id" | "agent_id")[]; group?: boolean; status?: boolean; rule?: boolean; survey?: boolean; campaign?: boolean; service?: boolean }> = {
   sales: { dims: ["city_id", "branch_id", "product_id", "plan_id", "agent_id"], group: true },
   classification: { dims: ["city_id", "branch_id", "product_id", "plan_id", "agent_id"] },
   agents: { dims: ["city_id", "branch_id", "product_id", "plan_id", "agent_id"] },
@@ -48,6 +58,7 @@ export const REPORT_FILTERS: Record<ReportKey, { dims: ("city_id" | "branch_id" 
   leave: { dims: [], status: true },
   surveys: { dims: [], survey: true },
   vouchers: { dims: ["city_id", "branch_id", "agent_id"], group: true, campaign: true },
+  leads: { dims: ["city_id", "branch_id", "agent_id"], group: true, status: true, service: true },
   export_log: { dims: [] },
 };
 
@@ -61,11 +72,12 @@ export type ReportFilters = {
   product_id?: string;
   plan_id?: string;
   agent_id?: string;
-  group?: SalesGroup | VoucherGroup;
+  group?: SalesGroup | VoucherGroup | LeadGroup;
   status?: string;
   rule?: string;
   survey?: string;
   campaign?: string;
+  service?: string; // a product id or "other" (Leads)
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -98,6 +110,10 @@ export function parseReportFilters(report: ReportKey, params: Record<string, str
     const c = get("campaign");
     if (c && UUID.test(c)) f.campaign = c;
   }
+  if (REPORT_FILTERS[report].service) {
+    const s = get("service");
+    if (s && (s === "other" || UUID.test(s))) f.service = s;
+  }
   if (REPORT_FILTERS[report].status) {
     const s = get("status");
     if (s && statusChoices(report).values.includes(s)) f.status = s;
@@ -121,7 +137,7 @@ export function reportPayload(f: ReportFilters): Record<string, string> {
     p.from = f.from;
     p.to = f.to;
   }
-  for (const k of ["city_id", "branch_id", "product_id", "plan_id", "agent_id", "status", "rule", "survey", "campaign"] as const) if (f[k]) p[k] = f[k]!;
+  for (const k of ["city_id", "branch_id", "product_id", "plan_id", "agent_id", "status", "rule", "survey", "campaign", "service"] as const) if (f[k]) p[k] = f[k]!;
   return p;
 }
 

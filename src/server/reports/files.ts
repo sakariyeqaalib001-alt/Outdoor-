@@ -63,9 +63,9 @@ export function csvStream(data: Dataset, h: FileHeader): ReadableStream<Uint8Arr
   });
 }
 
-/** XLSX workbook as bytes: header rows, bold column titles, typed cells (numbers stay numbers). */
-export async function xlsxBuffer(data: Dataset, h: FileHeader): Promise<Buffer> {
-  const sheet = [
+/** One sheet: header rows, bold column titles, typed cells (numbers stay numbers). */
+function sheetData(data: Dataset, h: FileHeader) {
+  return [
     ...headerLines(h).map((line, n) => line.map((v) => ({ value: v, fontWeight: n === 0 ? ("bold" as const) : undefined }))),
     data.columns.map((c) => ({ value: t(c.label), fontWeight: "bold" as const })),
     ...data.rows.map((row) =>
@@ -77,5 +77,15 @@ export async function xlsxBuffer(data: Dataset, h: FileHeader): Promise<Buffer> 
       })
     ),
   ];
-  return writeExcelFile(sheet, { columns: data.columns.map((c) => ({ width: c.kind === "text" ? 22 : 14 })), sheet: "Report" }).toBuffer();
+}
+const widths = (data: Dataset) => data.columns.map((c) => ({ width: c.kind === "text" ? 22 : 14 }));
+
+/** XLSX workbook as bytes, one sheet. */
+export async function xlsxBuffer(data: Dataset, h: FileHeader): Promise<Buffer> {
+  return writeExcelFile(sheetData(data, h), { columns: widths(data), sheet: "Report" }).toBuffer();
+}
+
+/** XLSX workbook with several named sheets (Leads: Totals, Leads, Follow-ups — L4), each with the same header. */
+export async function xlsxWorkbook(sheets: { name: string; data: Dataset }[], h: FileHeader): Promise<Buffer> {
+  return writeExcelFile(sheets.map((s) => ({ data: sheetData(s.data, h), sheet: s.name, columns: widths(s.data) }))).toBuffer();
 }

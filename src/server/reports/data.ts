@@ -2,6 +2,7 @@ import "server-only";
 import { t, type MessageKey } from "@/lib/i18n";
 import { reportPayload, type Column, type DataRow, type ReportFilters, type ReportKey } from "@/lib/reports";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { loadLeadReport } from "./leads";
 import { loadSurveyReport } from "./surveys";
 import { loadVoucherReport } from "./vouchers";
 
@@ -30,9 +31,10 @@ export async function getCatalogue(): Promise<CatalogueEntry[]> {
 export type Option = { id: string; name: string; city_id?: string | null; product_id?: string };
 export type ReportOptions = { cities: Option[]; branches: Option[]; products: Option[]; plans: Option[]; people: Option[]; rules: Option[]; campaigns: Option[] };
 
-export async function getReportOptions(): Promise<ReportOptions> {
+/** Filter choices. For Leads the agents are the lead agents the caller may see (lead_people), not the sales people. */
+export async function getReportOptions(report?: ReportKey): Promise<ReportOptions> {
   const supabase = await client();
-  const [cities, branches, products, plans, people, rules, campaigns] = await Promise.all([
+  const [cities, branches, products, plans, people, rules, campaigns, leadPeople] = await Promise.all([
     supabase.from("cities").select("id, name").order("name"),
     supabase.from("branches").select("id, name, city_id").order("name"),
     supabase.from("products").select("id, code").order("sort_order"),
@@ -40,6 +42,7 @@ export async function getReportOptions(): Promise<ReportOptions> {
     supabase.rpc("report_people"),
     supabase.from("audit_rules").select("code, name").order("sort_order"),
     supabase.from("voucher_campaigns").select("id, name").order("start_date", { ascending: false }),
+    report === "leads" ? supabase.rpc("lead_people") : Promise.resolve({ data: null }),
   ]);
   return {
     cities: (cities.data ?? []) as Option[],
@@ -50,7 +53,10 @@ export async function getReportOptions(): Promise<ReportOptions> {
       name: `${p.products?.code ?? ""} · ${p.name}`,
       product_id: p.product_id,
     })),
-    people: ((people.data ?? []) as { user_id: string; full_name: string; city_id: string | null }[]).map((p) => ({ id: p.user_id, name: p.full_name, city_id: p.city_id })),
+    people:
+      report === "leads"
+        ? ((leadPeople.data ?? []) as { id: string; full_name: string }[]).map((p) => ({ id: p.id, name: p.full_name }))
+        : ((people.data ?? []) as { user_id: string; full_name: string; city_id: string | null }[]).map((p) => ({ id: p.user_id, name: p.full_name, city_id: p.city_id })),
     rules: ((rules.data ?? []) as { code: string; name: string }[]).map((r) => ({ id: r.code, name: r.name })),
     campaigns: (campaigns.data ?? []) as Option[],
   };
@@ -71,8 +77,11 @@ async function fetchAll<T>(fn: string, args: Record<string, unknown>, limit = MA
 }
 
 export type Dataset = { columns: Column[]; rows: DataRow[] };
-/** main = the table that is exported; summary = an extra table shown on screen (optional). */
-export type ReportData = { main: Dataset; summary?: Dataset; truncated: boolean };
+/**
+ * main = the table that is exported; summary = an extra table shown on screen (optional). sheets: when given, the Excel
+ * file has these sheets instead of main alone (Leads, L4). pdfColumns: a narrower set of main's columns for the PDF.
+ */
+export type ReportData = { main: Dataset; summary?: Dataset; truncated: boolean; sheets?: { name: string; data: Dataset }[]; pdfColumns?: Column[] };
 
 const tr = (key: string) => t(key as MessageKey);
 const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
@@ -259,6 +268,8 @@ export async function loadReport(report: ReportKey, f: ReportFilters, limit = MA
       return loadSurveyReport(f, limit);
     case "vouchers":
       return loadVoucherReport(f, limit);
+    case "leads":
+      return loadLeadReport(f, limit);
     case "export_log": {
       const rows = await fetchAll<Raw>("report_export_log", { p }, limit + 1);
       return {

@@ -11,6 +11,7 @@ import {
   Gift,
   History,
   type LucideIcon,
+  Magnet,
   PhoneCall,
   ReceiptText,
   ShieldAlert,
@@ -45,6 +46,7 @@ const ICON: Record<string, LucideIcon> = {
   leave: CalendarDays,
   surveys: ClipboardList,
   vouchers: Ticket,
+  leads: Magnet,
   survey_submissions: ClipboardList,
   survey_leads: ClipboardList,
 };
