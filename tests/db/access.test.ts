@@ -71,7 +71,7 @@ describe("reference data (BRD §4, §6.2.1, SDD §7.1)", () => {
   it("seeds the 7 roles of BRD §4 plus the 2 branch roles (Vouchers V4, D-58) and gives Super Admin every permission", async () => {
     const roles = await db.query<{ key: string }>("select key from public.roles order by sort_order");
     expect(roles.rows.map((r) => r.key)).toEqual([
-      "super_admin", "team_leader", "agent", "follow_up", "stock_officer", "finance", "auditor", "branch_staff", "branch_manager",
+      "super_admin", "team_leader", "agent", "follow_up", "stock_officer", "finance", "auditor", "branch_staff", "branch_manager", "marketing_manager",
     ]);
     const missing = await db.query<{ n: number }>(
       "select count(*)::int as n from public.permissions p where not exists (select 1 from public.role_permissions rp where rp.role_key = 'super_admin' and rp.permission_key = p.key and rp.scope = 'all')"

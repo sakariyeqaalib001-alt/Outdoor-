@@ -30,6 +30,7 @@ import {
   ScanLine,
   ListChecks,
   Magnet,
+  PieChart,
   type LucideIcon,
 } from "lucide-react";
 import type { MessageKey } from "@/lib/i18n";
@@ -82,8 +83,19 @@ export const navigation: NavGroup[] = [
       { key: "approvals", label: "nav.approvals", href: "/approvals", icon: BadgeCheck, brd: ["6.4", "6.5"], phase: 8, permission: ["retention.review","refunds.approve","stock.adjust.approve","leave.review"] },
       { key: "switches", label: "nav.switches", href: "/switches", icon: ArrowLeftRight, brd: ["6.10"], phase: 8, permission: ["switches.create"] },
       { key: "refunds", label: "nav.refunds", href: "/refunds", icon: ReceiptText, brd: ["6.5"], phase: 12, permission: ["refunds.submit","refunds.approve"] },
-      { key: "leads", label: "nav.leads", href: "/leads", icon: Magnet, brd: [], permission: ["leads.read","leads.create"] },
       { key: "follow-up", label: "nav.followUp", href: "/follow-up", icon: PhoneCall, brd: ["6.7"], phase: 13, permission: ["followup.read","followup.update"] },
+    ],
+  },
+  {
+    label: "nav.leadsGroup",
+    items: [
+      { key: "leads", label: "nav.leads", href: "/leads", icon: Magnet, brd: [], permission: ["leads.read","leads.create"] },
+      { key: "lead-dashboard", label: "nav.leadDashboard", href: "/leads/dashboard", icon: PieChart, brd: [], permission: ["leads.dashboard"] },
+    ],
+  },
+  {
+    label: "nav.vouchersGroup",
+    items: [
       { key: "vouchers", label: "nav.vouchers", href: "/vouchers", icon: Ticket, brd: [], permission: ["vouchers.manage","vouchers.allocate"] },
       { key: "my-vouchers", label: "nav.myVouchers", href: "/vouchers/mine", icon: Ticket, brd: [], permission: ["vouchers.distribute"] },
       { key: "voucher-print", label: "nav.voucherPrint", href: "/vouchers/print", icon: Printer, brd: [], permission: ["vouchers.print"] },

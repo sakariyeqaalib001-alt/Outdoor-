@@ -44,7 +44,9 @@ async function Leads({ searchParams }: { searchParams: Search }) {
     stale: get("stale") === "1" ? "1" : "",
   };
   const scope = access.permissions["leads.read"];
-  const wide = scope === "team" || scope === "all";
+  // A Branch Manager sees their branch's leads (L3): read-only, phones masked, with the Agent column and filter.
+  const branchView = scope === "own" && can(access, "leads.read_branch") && !can(access, "leads.create");
+  const wide = scope === "team" || scope === "all" || branchView;
   const [overview, options, people] = await Promise.all([
     getLeadOverview(Object.fromEntries(Object.entries(values).filter(([, v]) => v))),
     getLeadFilterOptions(),
@@ -58,7 +60,7 @@ async function Leads({ searchParams }: { searchParams: Search }) {
   return (
     <div className="flex flex-col gap-4 md:gap-[18px] xl:gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-3xl text-[13.5px] text-muted-foreground">{t(`leads.intro.${scope === "all" ? "all" : scope === "team" ? "team" : "own"}`)}</p>
+        <p className="max-w-3xl text-[13.5px] text-muted-foreground">{t(`leads.intro.${scope === "all" ? "all" : scope === "team" ? "team" : branchView ? "branch" : "own"}`)}</p>
         {canCreate ? <Button asChild className="h-11 md:h-9"><Link href="/leads/new"><Plus aria-hidden="true" />{t("leads.newLead")}</Link></Button> : null}
       </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-3.5 xl:gap-4">

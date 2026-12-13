@@ -69,7 +69,7 @@ beforeAll(async () => {
 describe("permissions and settings", () => {
   it("adds the three lead permissions: agents own, Team Leaders team, Super Admin all", async () => {
     const grants = await db.query<{ role_key: string; permission_key: string; scope: string }>(
-      "select role_key, permission_key, scope from public.role_permissions where permission_key like 'leads.%' order by 1, 2");
+      "select role_key, permission_key, scope from public.role_permissions where permission_key in ('leads.create', 'leads.read', 'leads.update') and role_key in ('agent', 'team_leader', 'super_admin') order by 1, 2");
     expect(grants.rows).toEqual([
       { role_key: "agent", permission_key: "leads.create", scope: "own" },
       { role_key: "agent", permission_key: "leads.read", scope: "own" },

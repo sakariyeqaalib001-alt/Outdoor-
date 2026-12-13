@@ -139,3 +139,26 @@ export async function getAssignableAgents(leadId: string): Promise<Option[]> {
   if (error) return [];
   return ((data ?? []) as { id: string; full_name: string }[]).map((p) => ({ id: p.id, name: p.full_name }));
 }
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * L3 — the Lead Dashboard (D-59, T-61)
+ * ------------------------------------------------------------------------------------------------------------- */
+
+export type LeadPerf = { name: string; team?: string | null; city?: string; leads: number; hot: number; converted: number; overdue: number };
+export type LeadDashboard = {
+  from: string; to: string; year: boolean;
+  tiles: { total: number; hot: number; potential: number; cold: number; converted: number; lost: number; open: number; due_today: number; overdue: number; stale: number };
+  services: { label: string; n: number; other: boolean }[];
+  trend: { key: string; n: number }[];
+  agents: LeadPerf[];
+  branches: LeadPerf[];
+  cities: LeadPerf[];
+  lost_reasons: { reason: string; n: number }[];
+};
+
+/** Leads registered in the period ('YYYY-MM' or 'YYYY') that the caller may see, with the breakdowns. */
+export async function getLeadDashboard(p: Record<string, string>): Promise<LeadDashboard> {
+  const { data, error } = await (await client()).rpc("lead_dashboard", { p });
+  if (error) throw new Error(error.message);
+  return data as LeadDashboard;
+}

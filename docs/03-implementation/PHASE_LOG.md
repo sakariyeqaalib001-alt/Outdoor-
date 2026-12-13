@@ -1960,3 +1960,31 @@ Under each value: who changed it last and when; every change also goes to the ac
 **Browser check (13 Dec 2026, training site rebuilt after the paste, signed in as Super Admin):** every page loads with the reminder call in the bell; the Leads list shows the 8 tiles (Open Leads, Hot, Potential, Cold, Follow-up Due Today, Overdue Follow-ups, No Activity → `/leads?stale=1`, Converted → `/leads?outcome=converted`), the **Outcome** pill (Open by default, Converted, Lost, All outcomes) and **No activity only**; `?outcome=all&stale=1` keeps both choices, shows Clear filters and "No leads match these filters.". Not tried in the browser: Record Follow-up, Lost, Reopen, Move to agent, the timeline and conversion — training has no leads yet and registering one needs a Sales Agent or Team Leader sign-in (owner only); all of it is covered by `tests/db/lead-follow-ups.test.ts` (conversion through the real `create_sale` + `approve_sale`).
 
 **Owner steps (done):** paste `supabase/sql-editor/20261226090000_lead_follow_ups.sql` into the SQL Editor of **Outdoor** and of **Outdoor Training**.
+
+## Lead Management L3 — Branch Manager, Marketing Manager and the Lead Dashboard — 13 Dec 2026
+
+**Status:** Built and checked locally; the SQL was pasted on Outdoor and Outdoor Training ("Pasted on both"); browser-checked on the training site as Super Admin. ✅ **Accepted by owner 13 Dec 2026** ("Accept L3"); CI pending. Owner: "Agree, build L3" to the L3 plan (dashboard for Team Leaders, Branch Managers, Marketing Manager and Super Admin — not agents; Branch Managers see phones masked; leads registered in the chosen month or year; Marketing Manager read-only; Branch Managers open their branch's lead pages). Decisions: D-59, T-61.
+
+- **Branch Manager** (the voucher role): menu **Leads** and **Lead Dashboard**; the leads whose branch is their branch — list (with the Agent column and filter), lead pages with the timeline, dashboard — read-only, phones shown as `063 ••• 3456`. Branch Staff: no lead access.
+- **Marketing Manager** (new role, given on the user form): every lead nationwide with full phone numbers, the lead pages and the Lead Dashboard; read-only; starts on the Lead Dashboard. Downloads come with the L4 report.
+- **Lead Dashboard** (`/leads/dashboard`): Month / Year (All months = the year), City (nationwide viewers), Branch, Agent, Service; tiles Total Leads, Hot, Potential, Cold, Converted, Conversion % (converted ÷ registered), Overdue Follow-ups, No Activity; **Lead Classification** and **Service Demand** rings; **Leads per Day / per Month** bars; **Agent Performance**, **Branch Performance**, **City Performance** (leads, Hot, converted, Conversion %, overdue); **Follow-up** (open, due today, overdue, No activity, Lost and why). Team Leader: their team · Branch Manager: their branch · Marketing / Super Admin: all.
+- **Menu groups** (owner request at the L3 browser check, "Agree, build it"): the sidebar gets its own **LEADS** group (Leads, Lead Dashboard) and **VOUCHERS** group (Vouchers, My Vouchers, Design & Print, Verify Voucher, Redemptions) after SALES; Follow-up (existing customers, BRD 6.7) stays in SALES. Menu only — same pages, links and permissions; a group shows only when the person holds one of its items.
+- **Not in L3:** the Leads report with Excel / CSV / PDF downloads (L4).
+- **Changed:**
+  - Database: `supabase/migrations/20261227090000_lead_dashboard.sql` (+ `supabase/sql-editor/20261227090000_lead_dashboard.sql`, `supabase/fresh-project/all_changes_in_order.sql`).
+  - App: new `src/app/(app)/leads/dashboard/` (page, filters); `leads/page.tsx` (Branch Manager view); `src/app/(app)/page.tsx` (Marketing Manager start page); `src/components/dashboard/overview.tsx` (`MonthBars` wording options); `src/lib/navigation.ts` (Lead Dashboard item; LEADS and VOUCHERS groups); `src/server/leads/queries.ts`; `messages/en.json`.
+  - Tests: new `tests/db/lead-dashboard.test.ts` (6); `tests/db/access.test.ts` expects the Marketing Manager role; `tests/db/leads.test.ts` checks only its own three permissions.
+  - Docs: `DECISIONS.md` (T-61, L3 answers in D-59).
+
+**Commands run (13 Dec 2026, local)**
+| Command | Result |
+|---|---|
+| `npx vitest run` lead-dashboard, leads, lead-follow-ups, access | 1 failed: the L1 permission test listed every `leads.*` grant (now incl. L3's); narrowed to its three permissions; then **all passed** |
+| `npm run typecheck` · `npm run lint` | clean · clean |
+| `npm run db:sql-editor` | paste file written: `supabase/sql-editor/20261227090000_lead_dashboard.sql` |
+| `npm run check` | **55 files / 796 tests passed**, build OK |
+| `npm run check` (after the menu groups) | **55 files / 796 tests passed**, build OK |
+
+**Browser check (13 Dec 2026, training site rebuilt after the paste, signed in as Super Admin):** the menu shows **Lead Dashboard** under Leads. `/leads/dashboard` opens on December 2026 with the six filter pills; with the one practice lead it shows Total Leads 1, Hot 1, Conversion % 0%, the Lead Classification and Service Demand rings (Hot / FTTA 100%), Leads per Day, and Agent / Branch / City Performance rows (Andi Cige · Guuled, Hargeisa · Hargeisa) and the Follow-up panel (Open 1). `?period=2026&service=other` switches to the whole year ("Leads registered in 2026", Leads per Month Jan–Dec), shows Clear filters and the empty states ("No leads in this period", Conversion % —). The Leads list and the lead page (LD-000001, timeline) still load after the functions were redefined, with the full phone for Super Admin. Roles & Permissions lists **Marketing Manager**, "View the Lead Dashboard" and "View the leads of their own branch (read-only, phones masked)". Not tried in the browser: the Branch Manager (masked phones, own branch only) and Marketing Manager views — they need those sign-ins (owner only); covered by `tests/db/lead-dashboard.test.ts`. After the menu groups (training rebuilt): the sidebar shows SALES ending at Follow-up, then **LEADS** (Leads, Lead Dashboard) and **VOUCHERS** (Vouchers, Design & Print, Verify Voucher, Redemptions), then STOCK.
+
+**Owner steps (done):** paste `supabase/sql-editor/20261227090000_lead_dashboard.sql` into the SQL Editor of **Outdoor** and of **Outdoor Training**.

@@ -7,6 +7,8 @@
   "nav": {
     "main": "main",
     "salesGroup": "sales",
+    "leadsGroup": "leads",
+    "vouchersGroup": "vouchers",
     "stockGroup": "stock",
     "controlGroup": "control",
     "peopleGroup": "people & pay",
@@ -45,7 +47,8 @@
     "voucherPrint": "Design & Print",
     "voucherVerify": "Verify Voucher",
     "voucherRedemptions": "Redemptions",
-    "leads": "Leads"
+    "leads": "Leads",
+    "leadDashboard": "Lead Dashboard"
   },
   "dashboard": {
     "title": "dashboard",
@@ -3431,7 +3434,8 @@
     "intro": {
       "own": "Potential customers you met in the field. Register a lead, keep its status up to date and follow it up.",
       "team": "Leads registered by you and your team.",
-      "all": "Every lead registered by Sales Agents and Team Leaders."
+      "all": "Every lead registered by Sales Agents and Team Leaders.",
+      "branch": "Leads registered for your branch. Read-only; phone numbers are partly hidden."
     },
     "kpi": {
       "total": "Open Leads",
@@ -3661,6 +3665,33 @@
       "lostFor": "Lost because",
       "confirm": "Reopen lead",
       "done": "Lead reopened."
+    },
+    "board": {
+      "title": "Lead Dashboard",
+      "basis": "Leads registered in {period}. Converted, overdue and No activity are as of today.",
+      "total": "Total Leads",
+      "rate": "Conversion %",
+      "rateNote": "converted ÷ registered",
+      "leads": "Leads",
+      "classTitle": "Lead Classification",
+      "classBody": "Hot, Potential and Cold leads registered in the period.",
+      "serviceTitle": "Service Demand",
+      "serviceBody": "The services customers asked about.",
+      "trendMonth": "Leads per Day",
+      "trendYear": "Leads per Month",
+      "trendBody": "When the leads were registered (East Africa Time).",
+      "count": "{n} leads",
+      "countOne": "1 lead",
+      "noLeads": "No leads in this period",
+      "agentTitle": "Agent Performance",
+      "perfBody": "Leads registered by each agent, how many are Hot, converted and overdue.",
+      "branchTitle": "Branch Performance",
+      "branchBody": "By the branch chosen on each lead.",
+      "cityTitle": "City Performance",
+      "followTitle": "Follow-up",
+      "followBody": "Where the period's leads stand today.",
+      "lostReasons": "Why leads were lost",
+      "none": "No leads in this period."
     }
   }
 }

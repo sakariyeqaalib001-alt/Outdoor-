@@ -23,6 +23,8 @@ async function Overview({ searchParams }: { searchParams: Search }) {
     if (can(access, "stock.read") && access.permissions["stock.read"] !== "own") redirect("/dashboard/operations");
     // Branch Staff and Branch Managers start at the voucher check (Vouchers V4).
     if (can(access, "vouchers.redeem")) redirect("/vouchers/verify");
+    // The Marketing Manager starts at the Lead Dashboard (Lead Management L3, D-59).
+    if (can(access, "leads.dashboard")) redirect("/leads/dashboard");
     return <DashboardDenied />;
   }
   const loaded = await loadDashboard(searchParams);

@@ -139,7 +139,15 @@ function scale(peak: number): { max: number; step: number } {
 }
 
 /** Eligible sales per month as bars; hover (or keyboard focus) shows the month and the count. */
-export function MonthBars({ data, label }: { data: MonthBar[]; label: string }) {
+export function MonthBars({ data, label, countText, emptyText }: {
+  data: MonthBar[];
+  label: string;
+  /** The tooltip count, e.g. "3 leads" (default: sales units). */
+  countText?: (n: number) => string;
+  /** Shown when every bar is 0 (default: no sales yet). */
+  emptyText?: string;
+}) {
+  const count = countText ?? ((n: number) => t("dashboard.unitsCount", { n }));
   const { max, step } = scale(Math.max(0, ...data.map((d) => d.units)));
   const ticks: number[] = [];
   for (let v = 0; v <= max; v += step) ticks.push(v);
@@ -164,7 +172,7 @@ export function MonthBars({ data, label }: { data: MonthBar[]; label: string }) 
                 <div
                   key={d.full}
                   tabIndex={0}
-                  aria-label={`${d.full}: ${t("dashboard.unitsCount", { n: d.units })}`}
+                  aria-label={`${d.full}: ${count(d.units)}`}
                   className="group/col relative flex flex-1 items-end justify-center rounded-md outline-none hover:bg-primary/6 focus-visible:bg-primary/6 focus-visible:ring-2 focus-visible:ring-ring/50"
                 >
                   <div className="w-[58%] max-w-9 rounded-t bg-primary transition-colors group-hover/col:bg-brand-link group-focus-visible/col:bg-brand-link" style={{ height: at(d.units) }} />
@@ -173,7 +181,7 @@ export function MonthBars({ data, label }: { data: MonthBar[]; label: string }) 
                     style={{ bottom: `calc(${at(d.units)} + 10px)` }}
                   >
                     <span className="text-[11.5px] text-white/75">{d.full}</span>
-                    <span className="font-semibold">{t("dashboard.unitsCount", { n: d.units })}</span>
+                    <span className="font-semibold">{count(d.units)}</span>
                   </div>
                 </div>
               ))}
@@ -182,7 +190,7 @@ export function MonthBars({ data, label }: { data: MonthBar[]; label: string }) 
               <div className="pointer-events-none absolute inset-0 z-[4] flex items-center justify-center">
                 <span className="flex items-center gap-2 rounded-[10px] border border-dashed border-border bg-card px-3.5 py-2.5 text-[13px] text-muted-foreground">
                   <BarChart3 aria-hidden="true" className="size-4 stroke-[1.9] text-primary" />
-                  {t("dashboard.noSalesYet")}
+                  {emptyText ?? t("dashboard.noSalesYet")}
                 </span>
               </div>
             ) : null}
