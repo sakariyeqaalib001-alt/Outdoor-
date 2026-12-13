@@ -1902,7 +1902,7 @@ Under each value: who changed it last and when; every change also goes to the ac
 
 ## Lead Management L1 — Registering Leads — 13 Dec 2026
 
-**Status:** Built and checked locally; the SQL was pasted on Outdoor and Outdoor Training ("Pasted on both"); browser-checked on the training site as Super Admin. ✅ **Accepted by owner 13 Dec 2026** ("Accept L1"). CI pending. Owner: "Agree, build L1" to the L1 plan (lead number LD-000123; Team Leaders register, Super Admins do not; optional business name; a blocked duplicate is an Audit event only; the phone of an open lead may be changed). Decisions: D-59, T-59.
+**Status:** Built and checked locally; the SQL was pasted on Outdoor and Outdoor Training ("Pasted on both"); browser-checked on the training site as Super Admin. ✅ **Accepted by owner 13 Dec 2026** ("Accept L1"). **PASSED** — CI green on 7026aa3 (checks, supabase-db, secret-scan, migrate-staging). Owner: "Agree, build L1" to the L1 plan (lead number LD-000123; Team Leaders register, Super Admins do not; optional business name; a blocked duplicate is an Audit event only; the phone of an open lead may be changed). Decisions: D-59, T-59.
 
 - **Menu:** new **Leads** (Sales group) for Sales Agents, Team Leaders and Super Admin.
 - **Leads** (`/leads`): tiles Total, Hot, Potential, Cold, Follow-up Due Today, Overdue Follow-ups; filter pills Status, Service, Branch, Agent (Team Leader / Super Admin), City (Super Admin) and the search pill (name, business name, phone, lead number); the list with status, next follow-up (red when overdue), branch, agent and date. An agent sees their own leads, a Team Leader their team's, Super Admin all.
