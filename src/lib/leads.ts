@@ -9,6 +9,8 @@ export type LeadStatus = (typeof LEAD_STATUSES)[number];
 export const LEAD_OUTCOMES = ["open", "converted", "lost"] as const;
 export type LeadOutcome = (typeof LEAD_OUTCOMES)[number];
 export const CUSTOMER_KINDS = ["individual", "business"] as const;
+export const FOLLOW_UP_METHODS = ["call", "visit", "message"] as const;
+export type FollowUpMethod = (typeof FOLLOW_UP_METHODS)[number];
 export type CustomerKind = (typeof CUSTOMER_KINDS)[number];
 
 /** Badge colours (brand status colours): Hot strong orange, Potential light orange, Cold blue. */
@@ -30,6 +32,12 @@ export const LEAD_ERRORS: Record<string, MessageKey> = {
   LEAD_INVALID: "leads.errors.invalid",
   LEAD_REASON_NAME: "leads.errors.reasonName",
   LEAD_REASON_TAKEN: "leads.errors.reasonTaken",
+  LEAD_COMMENT: "leads.errors.comment",
+  LEAD_LOST_REASON: "leads.errors.lostReason",
+  LEAD_REASON: "leads.errors.reason",
+  LEAD_AGENT: "leads.errors.agent",
+  LEAD_NOT_LOST: "leads.errors.notLost",
+  LEAD_PHONE_OPEN: "leads.errors.phoneOpen",
   INVALID_PHONE: "leads.errors.phone",
   PHONE_PREFIX: "leads.errors.phonePrefix",
 };

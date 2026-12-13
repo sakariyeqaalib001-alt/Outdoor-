@@ -54,14 +54,16 @@ export async function getLeadFormData(cityId?: string): Promise<LeadFormData> {
 export type LeadRow = {
   id: string; lead_no: string; full_name: string; business_name: string | null; customer_kind: CustomerKind; phone: string;
   service: string; is_other: boolean; status: LeadStatus; outcome: LeadOutcome; next_follow_up: string | null; branch: string;
-  city: string; agent: string; existing_customer: boolean; created_at: string;
+  city: string; agent: string; existing_customer: boolean; created_at: string; stale: boolean;
 };
 export type LeadOverview = {
-  counts: { total: number; hot: number; potential: number; cold: number; due_today: number; overdue: number };
+  counts: { total: number; hot: number; potential: number; cold: number; due_today: number; overdue: number; stale: number; converted: number };
   shown_total: number;
   rows: LeadRow[];
 };
-export type LeadFilters = { status?: string; service?: string; branch_id?: string; agent_id?: string; city_id?: string; q?: string };
+export type LeadFilters = {
+  status?: string; service?: string; branch_id?: string; agent_id?: string; city_id?: string; q?: string; outcome?: string; stale?: string;
+};
 
 export async function getLeadOverview(filters: LeadFilters): Promise<LeadOverview> {
   const { data, error } = await (await client()).rpc("leads_overview", { p: filters });
@@ -69,13 +71,19 @@ export async function getLeadOverview(filters: LeadFilters): Promise<LeadOvervie
   return data as LeadOverview;
 }
 
-export type LeadEvent = { action: "created" | "updated" | "status_changed"; details: Record<string, unknown>; actor: string | null; occurred_at: string };
+export type LeadEvent = {
+  action: "created" | "updated" | "status_changed" | "follow_up" | "reassigned" | "lost" | "converted" | "reopened";
+  details: Record<string, unknown>; actor: string | null; occurred_at: string;
+  follow_up: { method: "call" | "visit" | "message"; reached: boolean; comment: string; next_follow_up: string | null; status_after: string } | null;
+};
 export type LeadDetail = {
   id: string; lead_no: string; customer_kind: CustomerKind; full_name: string; business_name: string | null; phone: string;
   product_id: string | null; service: string; service_other: string | null; city_id: string; city: string; branch_id: string; branch: string;
   district_id: string; district: string; area: string; status: LeadStatus; outcome: LeadOutcome; next_follow_up: string | null;
   notes: string | null; existing_customer: boolean; agent_id: string; agent: string; created_at: string; last_activity_at: string;
   can_edit: boolean; events: LeadEvent[];
+  stale: boolean; lost_reason: string | null; lost_at: string | null; converted_sale_id: string | null; converted_at: string | null;
+  can_follow_up: boolean; can_reassign: boolean; can_reopen: boolean;
 };
 
 /** One lead with its history, or null when it does not exist or is outside the caller's scope. */
@@ -110,4 +118,24 @@ export type LostReason = { id: string; name: string; is_active: boolean };
 export async function getLostReasons(): Promise<LostReason[]> {
   const { data } = await (await client()).from("lead_lost_reasons").select("id, name, is_active").order("sort_order");
   return (data ?? []) as LostReason[];
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * L2 — follow-ups and outcomes (D-59, T-60)
+ * ------------------------------------------------------------------------------------------------------------- */
+
+/** Make today's "follow-up due" messages for the signed-in agent (once per lead per day). Never fails a page. */
+export async function makeLeadReminders(): Promise<void> {
+  try {
+    await (await client()).rpc("lead_reminders_for_me");
+  } catch {
+    // Reminders are a convenience; the Leads page still shows what is due.
+  }
+}
+
+/** The people an open lead may be moved to (Team Leader: their team · Super Admin: the lead's city). */
+export async function getAssignableAgents(leadId: string): Promise<Option[]> {
+  const { data, error } = await (await client()).rpc("lead_assignable_agents", { p_lead: leadId });
+  if (error) return [];
+  return ((data ?? []) as { id: string; full_name: string }[]).map((p) => ({ id: p.id, name: p.full_name }));
 }

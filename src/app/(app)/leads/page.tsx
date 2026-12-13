@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AlarmClock, CalendarClock, Flame, Magnet, Plus, Snowflake, Sprout } from "lucide-react";
+import { AlarmClock, BadgeCheck, CalendarClock, Flame, Hourglass, Magnet, Plus, Snowflake, Sprout } from "lucide-react";
 import { AccessDenied } from "@/components/access-denied";
 import { OverviewKpi } from "@/components/dashboard/overview";
 import { Empty, formatCount } from "@/components/dashboard/parts";
@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { businessToday, formatBusinessDate, formatDateOnly } from "@/lib/dates";
 import { t } from "@/lib/i18n";
-import { displayPhone, LEAD_STATUS_BADGE, LEAD_STATUSES } from "@/lib/leads";
+import { displayPhone, LEAD_OUTCOME_BADGE, LEAD_STATUS_BADGE, LEAD_STATUSES } from "@/lib/leads";
 import { cn } from "@/lib/utils";
 import { can, getAccess } from "@/server/auth/access";
 import { getLeadFilterOptions, getLeadOverview, getLeadPeople } from "@/server/leads/queries";
@@ -25,7 +25,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Leads (Lead Management L1, D-59): counts, filters and the list. An agent sees their own leads, a Team Leader their
- * team's, Super Admin all — the database decides. Counts follow every filter except status.
+ * team's, Super Admin all — the database decides. Opens on Open leads (L2); counts follow every filter except status,
+ * outcome and No activity.
  */
 async function Leads({ searchParams }: { searchParams: Search }) {
   const access = await getAccess();
@@ -39,6 +40,8 @@ async function Leads({ searchParams }: { searchParams: Search }) {
     agent_id: UUID.test(get("agent_id")) ? get("agent_id") : "",
     city_id: UUID.test(get("city_id")) ? get("city_id") : "",
     q: get("q").slice(0, 60),
+    outcome: ["converted", "lost", "all"].includes(get("outcome")) ? get("outcome") : "",
+    stale: get("stale") === "1" ? "1" : "",
   };
   const scope = access.permissions["leads.read"];
   const wide = scope === "team" || scope === "all";
@@ -58,13 +61,15 @@ async function Leads({ searchParams }: { searchParams: Search }) {
         <p className="max-w-3xl text-[13.5px] text-muted-foreground">{t(`leads.intro.${scope === "all" ? "all" : scope === "team" ? "team" : "own"}`)}</p>
         {canCreate ? <Button asChild className="h-11 md:h-9"><Link href="/leads/new"><Plus aria-hidden="true" />{t("leads.newLead")}</Link></Button> : null}
       </div>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-3.5 xl:grid-cols-6 xl:gap-4">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-3.5 xl:gap-4">
         <OverviewKpi icon={Magnet} zero={counts.total === 0} label={t("leads.kpi.total")} value={formatCount(counts.total)} wrapLabel />
         <OverviewKpi icon={Flame} zero={counts.hot === 0} label={t("leads.kpi.hot")} value={formatCount(counts.hot)} wrapLabel />
         <OverviewKpi icon={Sprout} zero={counts.potential === 0} label={t("leads.kpi.potential")} value={formatCount(counts.potential)} wrapLabel />
         <OverviewKpi icon={Snowflake} zero={counts.cold === 0} label={t("leads.kpi.cold")} value={formatCount(counts.cold)} wrapLabel />
         <OverviewKpi icon={CalendarClock} zero={counts.due_today === 0} label={t("leads.kpi.dueToday")} value={formatCount(counts.due_today)} wrapLabel />
         <OverviewKpi icon={AlarmClock} zero={counts.overdue === 0} label={t("leads.kpi.overdue")} value={formatCount(counts.overdue)} wrapLabel />
+        <OverviewKpi icon={Hourglass} zero={counts.stale === 0} label={t("leads.kpi.stale")} value={formatCount(counts.stale)} href="/leads?stale=1" wrapLabel />
+        <OverviewKpi icon={BadgeCheck} zero={counts.converted === 0} label={t("leads.kpi.converted")} value={formatCount(counts.converted)} href="/leads?outcome=converted" wrapLabel />
       </div>
       <LeadFilters
         values={values}
@@ -110,6 +115,12 @@ async function Leads({ searchParams }: { searchParams: Search }) {
                         {r.customer_kind === "business" && r.business_name ? ` · ${r.full_name}` : ""}
                         {r.existing_customer ? ` · ${t("leads.existingCustomer")}` : ""}
                       </span>
+                      {r.outcome !== "open" || r.stale ? (
+                        <span className="mt-1 flex flex-wrap gap-1.5">
+                          {r.outcome !== "open" ? <StatusBadge status={LEAD_OUTCOME_BADGE[r.outcome]} label={t(`leads.outcomes.${r.outcome}`)} /> : null}
+                          {r.stale ? <StatusBadge status="pending" label={t("leads.noActivity")} /> : null}
+                        </span>
+                      ) : null}
                     </TableCell>
                     <TableCell className="tabular-nums">{displayPhone(r.phone)}</TableCell>
                     <TableCell>{r.service}</TableCell>

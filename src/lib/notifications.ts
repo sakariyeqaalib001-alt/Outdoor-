@@ -20,6 +20,9 @@ export const NOTIFICATION_KINDS = [
   "leave_rejected",
   "leave_cancelled",
   "voucher_redeemed",
+  "lead_follow_up_due",
+  "lead_converted",
+  "lead_assigned",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -35,6 +38,7 @@ export function notificationText(kind: string, data: Record<string, string>): st
     branch: data.branch ?? "—",
     deadline: data.deadline ?? "—",
     days: data.days ?? "?",
+    leadNo: data.lead_no ?? "—",
     leaveType: data.type && ["annual", "sick", "maternity"].includes(data.type) ? t(`leave.types.${data.type}` as MessageKey) : "—",
   });
 }
@@ -49,5 +53,6 @@ export function notificationLink(kind: string, entityId: string): string {
   if (kind.startsWith("refund_")) return "/refunds";
   if (kind.startsWith("leave_")) return "/leave";
   if (kind === "voucher_redeemed") return "/vouchers/mine";
+  if (kind.startsWith("lead_")) return `/leads/${entityId}`;
   return "/";
 }

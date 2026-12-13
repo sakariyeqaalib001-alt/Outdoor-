@@ -1930,3 +1930,33 @@ Under each value: who changed it last and when; every change also goes to the ac
 **Browser check (13 Dec 2026, training site rebuilt after the paste, signed in as Super Admin):** the menu shows **Leads**; the Leads page shows "Every lead registered by Sales Agents and Team Leaders.", the six tiles at 0, the Status / Service / Branch / Agent / City pills and the search, and "No leads yet."; it fits a 375 px phone screen. New Lead as Super Admin shows "Super Admins do not register leads…" (no form). Settings → Leads: the new **Leads** tab with Hot 3, Potential 14, No activity 60, Conversion 90 and the six Lost reasons; saving Hot = 20 is refused with "The Hot follow-up limit cannot be longer than the Potential one." and the value stays 3. Roles & Permissions lists Register leads, View leads and Update leads. Not tried in the browser: registering, editing and the duplicate check — they need a Sales Agent or Team Leader sign-in (owner only); they are covered by `tests/db/leads.test.ts`.
 
 **Owner steps (done):** paste `supabase/sql-editor/20261225090000_leads.sql` into the SQL Editor of **Outdoor** and of **Outdoor Training**.
+
+## Lead Management L2 — Follow-ups and Outcomes — 13 Dec 2026
+
+**Status:** Built and checked locally; the SQL was pasted on Outdoor and Outdoor Training ("Pasted on both"); browser-checked on the training site as Super Admin. ✅ **Accepted by owner 13 Dec 2026** ("Accept L2"). CI pending. Owner: "Agree, build L2" to the L2 plan (reminders when the agent opens the app; Team Leader / Super Admin reopen a Lost lead; a Lost lead still converts; a refunded sale leaves the lead Converted; moving needs a reason; Call / Visit / SMS-WhatsApp; the list opens on Open leads). Decisions: D-59, T-60.
+
+- **Record Follow-up** (`/leads/<id>/follow-up`, the lead's agent or their Team Leader): a full page like New Sale — how (Call, Visit, SMS / WhatsApp), reached or not, what the customer said, then **Keep following up** (status + next date, same limits as L1) or **Close as Lost** (reason from Settings → Leads). The summary card shows the result before saving.
+- **Converted automatically:** when a sale with the lead's phone is approved within 90 days of the lead (New or Retention, by any agent), the lead becomes **Converted**, linked to the sale; the lead's agent gets an in-app message. A Lost lead converts too. Nobody marks Converted by hand. Sales and approvals are unchanged.
+- **Reminders:** a "follow-up due today" message on the bell, once per lead per day, made when the agent opens the app. **No activity:** open leads untouched for 60 days get a badge, a tile and a filter; never closed automatically.
+- **Move to agent** (Team Leader within the team, Super Admin any agent of the lead's city, with a reason; the new agent is told) and **Reopen** a Lost lead (Team Leader / Super Admin, reason, status and date) — short confirmations with a summary box.
+- **The lead's page:** Record follow-up, Edit, Move to agent and Reopen buttons as allowed; a strip for Converted (link to the sale), Lost (reason) or No activity; the **full timeline** (registered, changes, status, each follow-up with its comment, moved, Lost, Converted, reopened).
+- **Leads list:** opens on **Open** leads with an **Outcome** pill (Open, Converted, Lost, All) and **No activity only**; 8 tiles (Open Leads, Hot, Potential, Cold, Due Today, Overdue, No Activity, Converted); Converted / Lost / No activity badges.
+- **Not in L2:** Branch Manager, Marketing Manager and the Lead Dashboard (L3); the Leads report (L4).
+- **Changed:**
+  - Database: `supabase/migrations/20261226090000_lead_follow_ups.sql` (+ `supabase/sql-editor/20261226090000_lead_follow_ups.sql`, `supabase/fresh-project/all_changes_in_order.sql`).
+  - App: new `src/app/(app)/leads/[id]/follow-up/` (page, form), `src/app/(app)/leads/[id]/lead-actions.tsx` (Move, Reopen); `leads/[id]/page.tsx` (actions, strips, timeline), `leads/page.tsx`, `lead-filters.tsx`; `src/server/leads/queries.ts`, `actions.ts`, `src/lib/leads.ts`, `src/lib/notifications.ts`, `src/components/layout/notification-bell.tsx`; `messages/en.json`.
+  - Tests: new `tests/db/lead-follow-ups.test.ts` (12, incl. conversion through `create_sale` + `approve_sale`).
+  - Docs: `DECISIONS.md` (T-60, L2 answers in D-59).
+
+**Commands run (13 Dec 2026, local)**
+| Command | Result |
+|---|---|
+| `npx vitest run tests/db/lead-follow-ups.test.ts tests/db/leads.test.ts` | **25 passed** |
+| `npm run db:sql-editor` | paste file written: `supabase/sql-editor/20261226090000_lead_follow_ups.sql` |
+| `npx vitest run` sales, approvals, refunds, audit, follow-up, voucher-redemption, sql-editor, notifications (unit) | 1 failed as expected: the app's notification list lacked the three new lead messages; added; then passed |
+| `npm run typecheck` | clean |
+| `npm run check` | **54 files / 790 tests passed**, build OK |
+
+**Browser check (13 Dec 2026, training site rebuilt after the paste, signed in as Super Admin):** every page loads with the reminder call in the bell; the Leads list shows the 8 tiles (Open Leads, Hot, Potential, Cold, Follow-up Due Today, Overdue Follow-ups, No Activity → `/leads?stale=1`, Converted → `/leads?outcome=converted`), the **Outcome** pill (Open by default, Converted, Lost, All outcomes) and **No activity only**; `?outcome=all&stale=1` keeps both choices, shows Clear filters and "No leads match these filters.". Not tried in the browser: Record Follow-up, Lost, Reopen, Move to agent, the timeline and conversion — training has no leads yet and registering one needs a Sales Agent or Team Leader sign-in (owner only); all of it is covered by `tests/db/lead-follow-ups.test.ts` (conversion through the real `create_sale` + `approve_sale`).
+
+**Owner steps (done):** paste `supabase/sql-editor/20261226090000_lead_follow_ups.sql` into the SQL Editor of **Outdoor** and of **Outdoor Training**.

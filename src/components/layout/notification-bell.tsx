@@ -5,11 +5,14 @@ import { palette } from "@/lib/brand";
 import { t } from "@/lib/i18n";
 import { unreadCount } from "@/server/approvals/queries";
 import { deliverPendingEmails } from "@/server/email/deliver";
+import { makeLeadReminders } from "@/server/leads/queries";
 
 /** Bell with the unread count, in the top bar (SDD §18). Rendered inside a Suspense boundary. */
 export async function NotificationBell() {
   let count = 0;
   try {
+    // Lead Management L2: today's "follow-up due" messages are made when the agent opens the app (D-59).
+    await makeLeadReminders();
     count = await unreadCount();
   } catch {
     return null;

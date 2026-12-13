@@ -1129,7 +1129,10 @@
       "leave_approved": "Your {leaveType} leave ({days} leave days) was approved.",
       "leave_rejected": "Your {leaveType} leave was rejected: {reason}",
       "leave_cancelled": "Your approved {leaveType} leave was cancelled: {reason}",
-      "voucher_redeemed": "{customer}'s voucher {code} was redeemed at {branch}. Register the sale by {deadline}."
+      "voucher_redeemed": "{customer}'s voucher {code} was redeemed at {branch}. Register the sale by {deadline}.",
+      "lead_follow_up_due": "Follow-up due today: lead {leadNo} ({customer}).",
+      "lead_converted": "Your lead {leadNo} ({customer}) became a customer.",
+      "lead_assigned": "Lead {leadNo} ({customer}) was moved to you."
     }
   },
   "audit": {
@@ -3431,12 +3434,14 @@
       "all": "Every lead registered by Sales Agents and Team Leaders."
     },
     "kpi": {
-      "total": "Total Leads",
+      "total": "Open Leads",
       "hot": "Hot",
       "potential": "Potential",
       "cold": "Cold",
       "dueToday": "Follow-up Due Today",
-      "overdue": "Overdue Follow-ups"
+      "overdue": "Overdue Follow-ups",
+      "stale": "No Activity",
+      "converted": "Converted"
     },
     "listTitle": "Leads",
     "listCount": "{n} leads.",
@@ -3454,7 +3459,9 @@
     "saved": {
       "new": "Lead {no} saved.",
       "existing": "Lead {no} saved. This phone number already belongs to a customer, so it is marked Existing customer.",
-      "updated": "Lead {no} updated."
+      "updated": "Lead {no} updated.",
+      "followUp": "Follow-up saved for lead {no}.",
+      "lost": "Lead {no} closed as Lost."
     },
     "statuses": {
       "hot": "Hot",
@@ -3489,7 +3496,10 @@
       "branch": "Branch",
       "agent": "Agent",
       "city": "City",
-      "searchHint": "Name, phone or lead number"
+      "searchHint": "Name, phone or lead number",
+      "outcome": "Outcome",
+      "allOutcomes": "All outcomes",
+      "staleOnly": "No activity only"
     },
     "col": {
       "lead": "Lead",
@@ -3552,7 +3562,15 @@
       "created": "Registered as {status}",
       "statusChanged": "Status changed from {from} to {to}",
       "updated": "Details changed: {fields}",
-      "other": "other details"
+      "other": "other details",
+      "followUp": "{method} · {reached}",
+      "followUpShort": "Follow-up",
+      "next": "next follow-up {date}",
+      "reassigned": "Moved from {from} to {to}",
+      "lost": "Closed as Lost: {reason}",
+      "converted": "Converted: the customer's sale was approved",
+      "convertedFromLost": "Converted after being Lost: the customer's sale was approved",
+      "reopened": "Reopened as {status}"
     },
     "settings": {
       "reasonsTitle": "Lost Reasons",
@@ -3582,7 +3600,67 @@
       "notAllowed": "You do not have permission to do this.",
       "cannotEdit": "This lead can no longer be edited.",
       "reasonName": "Enter a reason of 2 to 80 characters.",
-      "reasonTaken": "This reason already exists."
+      "reasonTaken": "This reason already exists.",
+      "comment": "Write what the customer said (2 to 1,000 characters).",
+      "lostReason": "Choose why the lead was lost.",
+      "reason": "Give a reason of at least 5 characters.",
+      "agent": "Choose an agent who can take this lead.",
+      "notLost": "Only a Lost lead can be reopened.",
+      "phoneOpen": "Another open lead already has this phone number.",
+      "followUpRole": "Only the lead's agent and their Team Leader record follow-ups."
+    },
+    "noActivity": "No activity",
+    "openSale": "Open the sale",
+    "convertedStrip": "Converted on {date}: a sale with this customer's phone was approved.",
+    "lostStrip": "Closed as Lost on {date}: {reason}.",
+    "staleStrip": "No follow-up or change for a long time. Follow this lead up, or close it as Lost.",
+    "methods": {
+      "call": "Call",
+      "visit": "Visit",
+      "message": "SMS / WhatsApp"
+    },
+    "followUp": {
+      "title": "Record Follow-up",
+      "button": "Record follow-up",
+      "intro": "Record how you contacted the customer and what they said, then choose what happens next.",
+      "contactSection": "Contact",
+      "method": "How",
+      "reached": "Reached the customer?",
+      "reachedYes": "Reached",
+      "reachedNo": "Not reached",
+      "comment": "What the customer said",
+      "commentHint": "For example: wants FTTH next month, call after salary day.",
+      "nextSection": "What Happens Next",
+      "actions": {
+        "continue": "Keep following up",
+        "lost": "Close as Lost"
+      },
+      "actionHints": {
+        "continue": "Set the status and the next follow-up date.",
+        "lost": "The customer is not interested now. Choose the reason."
+      },
+      "lostReason": "Reason",
+      "summary": "Follow-up",
+      "save": "Save follow-up",
+      "saveLost": "Close as Lost"
+    },
+    "reassign": {
+      "button": "Move to agent",
+      "title": "Move This Lead?",
+      "body": "The lead goes to another agent, who is told in the app. Its history stays.",
+      "from": "Current agent",
+      "to": "New agent",
+      "none": "No other agent can take this lead.",
+      "confirm": "Move lead",
+      "done": "Lead moved to {name}."
+    },
+    "reopen": {
+      "button": "Reopen",
+      "title": "Reopen This Lead?",
+      "body": "The lead becomes open again with the status and date you choose. Its history stays.",
+      "lostFor": "Lost because",
+      "confirm": "Reopen lead",
+      "done": "Lead reopened."
     }
   }
 }

@@ -94,3 +94,72 @@ export async function saveLostReason(id: string | null, name: string, active: bo
   revalidatePath("/settings/leads");
   return { ok: true, message: t("leads.settings.reasonSaved") };
 }
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * L2 — follow-ups, moving a lead, reopening (D-59, T-60)
+ * ------------------------------------------------------------------------------------------------------------- */
+
+export type FollowUpInput = {
+  method: "call" | "visit" | "message";
+  reached: boolean;
+  comment: string;
+  action: "continue" | "lost";
+  status: "hot" | "potential" | "cold";
+  next_follow_up: string;
+  lost_reason_id: string;
+};
+export type SimpleResult = { ok: true; message?: string } | { ok: false; error: string };
+
+const followUpSchema = z.object({
+  method: z.enum(["call", "visit", "message"]),
+  reached: z.boolean(),
+  comment: z.string().trim().min(2).max(1000),
+  action: z.enum(["continue", "lost"]),
+  status: z.enum(["hot", "potential", "cold"]),
+  next_follow_up: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]),
+  lost_reason_id: z.union([z.literal(""), uuid]),
+});
+
+/** Record a follow-up: keep following up (status + next date) or close the lead as Lost (reason). */
+export async function recordFollowUp(leadId: string, input: FollowUpInput): Promise<SimpleResult> {
+  const parsed = followUpSchema.safeParse(input);
+  if (!uuid.safeParse(leadId).success) return { ok: false, error: t("leads.errors.invalid") };
+  if (!parsed.success) return { ok: false, error: t(input.comment.trim().length < 2 ? "leads.errors.comment" : "leads.errors.invalid") };
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return { ok: false, error: t("auth.notConfigured") };
+  const p = parsed.data;
+  const { error } = await supabase.rpc("lead_follow_up", {
+    p_lead: leadId,
+    p: { ...p, next_follow_up: p.next_follow_up || null, lost_reason_id: p.lost_reason_id || null },
+  });
+  if (error) return { ok: false, error: t(leadErrorKey(error.message)) };
+  revalidatePath("/leads", "layout");
+  return { ok: true };
+}
+
+/** Move an open lead to another agent (Team Leader: their team · Super Admin: the lead's city), with a reason. */
+export async function reassignLead(leadId: string, agentId: string, reason: string, agentName: string): Promise<SimpleResult> {
+  if (!uuid.safeParse(leadId).success || !uuid.safeParse(agentId).success) return { ok: false, error: t("leads.errors.agent") };
+  if (reason.trim().length < 5) return { ok: false, error: t("leads.errors.reason") };
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return { ok: false, error: t("auth.notConfigured") };
+  const { error } = await supabase.rpc("lead_reassign", { p_lead: leadId, p_agent: agentId, p_reason: reason.trim() });
+  if (error) return { ok: false, error: t(leadErrorKey(error.message)) };
+  revalidatePath("/leads", "layout");
+  return { ok: true, message: t("leads.reassign.done", { name: agentName }) };
+}
+
+/** Reopen a Lost lead (Team Leader: their team · Super Admin), with a reason, the status and the next date. */
+export async function reopenLead(leadId: string, input: { reason: string; status: "hot" | "potential" | "cold"; next_follow_up: string }): Promise<SimpleResult> {
+  if (!uuid.safeParse(leadId).success) return { ok: false, error: t("leads.errors.invalid") };
+  if (input.reason.trim().length < 5) return { ok: false, error: t("leads.errors.reason") };
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return { ok: false, error: t("auth.notConfigured") };
+  const { error } = await supabase.rpc("lead_reopen", {
+    p_lead: leadId,
+    p: { reason: input.reason.trim(), status: input.status, next_follow_up: input.next_follow_up || null },
+  });
+  if (error) return { ok: false, error: t(leadErrorKey(error.message)) };
+  revalidatePath("/leads", "layout");
+  return { ok: true, message: t("leads.reopen.done") };
+}
