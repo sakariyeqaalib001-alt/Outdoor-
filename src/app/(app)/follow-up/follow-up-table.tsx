@@ -40,7 +40,9 @@ export function FollowUpTotals({ counts }: { counts: FollowUpCounts }) {
 }
 
 /** The due list: only the fields the Follow-up Team may see (FR-FUP-02). */
-export function FollowUpTable({ rows, canUpdate, showMonth = false, empty }: { rows: FollowUpRow[]; canUpdate: boolean; showMonth?: boolean; empty: string }) {
+export function FollowUpTable({ rows, canUpdate, showMonth = false, empty, consents }: {
+  rows: FollowUpRow[]; canUpdate: boolean; showMonth?: boolean; empty: string; consents?: Map<string, boolean>;
+}) {
   if (rows.length === 0) return <Empty text={empty} />;
   return (
     <Table className="min-w-[1040px]">
@@ -82,7 +84,7 @@ export function FollowUpTable({ rows, canUpdate, showMonth = false, empty }: { r
             </TableCell>
             {canUpdate ? (
               <TableCell className="text-right">
-                <RecordButton id={r.id} name={r.customer_name} outcome={r.outcome} note={r.note} />
+                <RecordButton id={r.id} name={r.customer_name} outcome={r.outcome} note={r.note} consent={consents?.get(r.id) === true} />
               </TableCell>
             ) : null}
           </TableRow>

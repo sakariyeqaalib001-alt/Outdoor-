@@ -54,7 +54,7 @@ export async function getOptOuts(q: string, removed: boolean): Promise<OptOutRow
 }
 
 /** The answers for many records of one kind (e.g. the My Vouchers list): id → agreed. */
-export async function getConsents(source: "sale" | "lead" | "voucher", ids: string[]): Promise<Map<string, boolean>> {
+export async function getConsents(source: "sale" | "lead" | "voucher" | "follow_up", ids: string[]): Promise<Map<string, boolean>> {
   if (ids.length === 0) return new Map();
   const { data } = await (await client()).rpc("whatsapp_consents_for", { p_source: source, p_ids: ids });
   return new Map(((data ?? []) as { source_id: string; agreed: boolean }[]).map((r) => [r.source_id, r.agreed]));

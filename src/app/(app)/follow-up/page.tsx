@@ -8,6 +8,7 @@ import { t } from "@/lib/i18n";
 import { monthStart } from "@/lib/sales";
 import { can, getAccess } from "@/server/auth/access";
 import { listFollowUps, refreshFollowUps } from "@/server/follow-up/queries";
+import { getConsents } from "@/server/whatsapp/queries";
 import { FollowUpFilter } from "./follow-up-filter";
 import { countRows, FollowUpTable, FollowUpTotals } from "./follow-up-table";
 import { FollowUpShell } from "./follow-up-shell";
@@ -34,6 +35,8 @@ async function DueList({ searchParams }: { searchParams: Search }) {
   const [loaded, access] = await Promise.all([listFollowUps(wholeYear ? null : monthStart(month)), getAccess()]);
   const rows = wholeYear ? loaded.filter((r) => r.due_month.startsWith(month)) : loaded;
   const shown = rows.filter((r) => show === "all" || (show === "done" ? r.outcome !== null : r.outcome === null));
+  // The WhatsApp answer each customer gave on a follow-up call (W3), for the record pop-up.
+  const consents = can(access, "followup.update") ? await getConsents("follow_up", shown.map((r) => r.id)) : undefined;
   let line: string;
   if (wholeYear) {
     line = t("followUp.yearLine", { year: month, from: formatMonthLabel(`${Number(month) - 1}-12`), to: formatMonthLabel(`${month}-11`) });
@@ -56,6 +59,7 @@ async function DueList({ searchParams }: { searchParams: Search }) {
         <FollowUpTable
           rows={shown}
           canUpdate={can(access, "followup.update")}
+          consents={consents}
           showMonth={wholeYear}
           empty={rows.length ? t("followUp.noneShown") : wholeYear ? t("followUp.noneYear", { year: month }) : t("followUp.none")}
         />

@@ -10,6 +10,7 @@
     "leadsGroup": "leads",
     "vouchersGroup": "vouchers",
     "whatsappGroup": "whatsapp",
+    "whatsappAudiences": "Audiences",
     "whatsappTemplates": "Templates",
     "stockGroup": "stock",
     "controlGroup": "control",
@@ -4105,6 +4106,113 @@
         "INCORRECT_CATEGORY": "the type does not match the text",
         "TAG_CONTENT_MISMATCH": "the language or type does not match the text",
         "SCAM": "Meta considered it misleading"
+      }
+    },
+    "audiences": {
+      "title": "Audiences",
+      "newTitle": "New Audience",
+      "new": "New Audience",
+      "back": "All audiences",
+      "intro": "Who a campaign goes to. Each audience is worked out fresh from today's data and shows who is left out and why — nobody's details are copied.",
+      "listTitle": "Saved Audiences",
+      "count": "{n} audiences.",
+      "countOne": "1 audience.",
+      "none": "No saved audiences yet.",
+      "col": {
+        "audience": "Audience",
+        "group": "Group",
+        "canMessage": "Can be messaged today",
+        "status": "Status",
+        "updated": "Updated"
+      },
+      "on": "In use",
+      "off": "Switched off",
+      "builderIntro": "Choose who it is for and narrow it down. The count on the right updates as you go; only people who agreed to WhatsApp messages and did not opt out are counted.",
+      "who": "Who",
+      "filters": "Filters",
+      "filtersBody": "Every filter you set must match (leave a filter on \"Any\" to include everyone).",
+      "any": "Any",
+      "chooseSurvey": "Choose a survey",
+      "chooseSurveyFirst": "Choose a survey first.",
+      "groupHints": {
+        "expired": "Latest Follow-up says Expire, or the estimated paid-until date has passed. No pending sale.",
+        "survey": "People who answered one KoboToolbox survey (read only).",
+        "lead": "Leads from the Leads module. Open by default; Converted never.",
+        "voucher": "Given a voucher not yet redeemed, revoked or expired."
+      },
+      "f": {
+        "city": "City",
+        "branch": "Branch",
+        "product": "Product",
+        "customerType": "Customer type",
+        "reason": "Why expired",
+        "daysMin": "Days since expiry — from",
+        "daysMax": "to",
+        "survey": "Survey",
+        "crm": "Follow-up Team's check",
+        "from": "Submitted from",
+        "to": "Submitted to",
+        "agent": "Agent",
+        "district": "District",
+        "service": "Service",
+        "status": "Status",
+        "registeredFrom": "Registered from",
+        "registeredTo": "Registered to",
+        "includeLost": "Include Lost leads",
+        "overdueOnly": "Only overdue follow-ups",
+        "campaign": "Voucher campaign",
+        "givenBy": "Given by",
+        "expiresWithin": "Expires within (days)",
+        "expiresWithinHint": "e.g. 7 for vouchers ending this week."
+      },
+      "reasons": {
+        "follow_up": "Follow-up Expire",
+        "estimated": "Estimated date passed"
+      },
+      "crm": {
+        "verified_active": "Verified – Active",
+        "verified_expired": "Verified – Expired",
+        "not_found": "Not Found",
+        "pending": "Not checked yet"
+      },
+      "roles": {
+        "internet": "Has internet",
+        "oldCustomer": "Old SOGASHO customer",
+        "provider": "Current provider"
+      },
+      "canMessage": "Can be messaged",
+      "counting": "Counting…",
+      "ofTotal": "out of {n} found",
+      "leftOut": "Left out",
+      "excluded": {
+        "not_agreed": "Did not agree / not asked",
+        "opted_out": "Opted out",
+        "no_number": "No valid WhatsApp number",
+        "duplicate": "Same number twice"
+      },
+      "sample": "First people who would be messaged",
+      "name": "Audience name",
+      "nameHint": "e.g. Hargeisa expired FTTH",
+      "save": "Save Audience",
+      "saveChanges": "Save Changes",
+      "saved": "Audience saved.",
+      "switchOff": "Switch Off",
+      "switchOn": "Switch On",
+      "offNote": "This audience is switched off: campaigns cannot use it until it is switched on.",
+      "consentNote": "Consent is collected on New Sale, New Lead, Give Voucher and Follow-up calls.",
+      "summary": {
+        "everyone": "Everyone in the group",
+        "within": "ends within {n} days",
+        "daysMin": "{n}+ days",
+        "daysMax": "up to {n} days",
+        "withLost": "with Lost",
+        "overdue": "overdue only"
+      },
+      "errors": {
+        "filter": "A filter value is not valid. Check the dates and numbers.",
+        "survey": "This survey has no phone-number question, so its respondents cannot be messaged.",
+        "group": "Choose who the audience is for.",
+        "name": "Give the audience a name of 3 to 120 characters."
       }
     }
   }

@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { FOLLOW_UP_OUTCOMES, OUTCOME_BADGE, type FollowUpOutcome, type FollowUpState } from "@/lib/follow-up";
 import { t } from "@/lib/i18n";
 import { recordFollowUp, type ActionResult } from "@/server/follow-up/actions";
+import { WhatsAppConsentBox } from "@/components/whatsapp-consent";
 
 /** Outcome, or the open state (Due / Not Reviewed) when nothing is recorded yet. */
 export function FollowUpBadge({ outcome, state }: { outcome: FollowUpOutcome | null; state: FollowUpState }) {
@@ -20,8 +21,11 @@ export function FollowUpBadge({ outcome, state }: { outcome: FollowUpOutcome | n
 }
 
 /** Follow-up Team: record Active / Expire / Not Reached with an optional note (FR-FUP-03, FR-FUP-05). */
-export function RecordButton({ id, name, outcome, note }: { id: string; name: string; outcome: FollowUpOutcome | null; note: string | null }) {
+export function RecordButton({ id, name, outcome, note, consent = false }: {
+  id: string; name: string; outcome: FollowUpOutcome | null; note: string | null; consent?: boolean;
+}) {
   const [open, setOpen] = useState(false);
+  const [agreed, setAgreed] = useState(consent);
   const [choice, setChoice] = useState<FollowUpOutcome | "">(outcome ?? "");
   const [text, setText] = useState(note ?? "");
   const [result, setResult] = useState<ActionResult>();
@@ -30,12 +34,13 @@ export function RecordButton({ id, name, outcome, note }: { id: string; name: st
   const openDialog = () => {
     setChoice(outcome ?? "");
     setText(note ?? "");
+    setAgreed(consent);
     setResult(undefined);
     setOpen(true);
   };
   const save = () =>
     start(async () => {
-      const r = await recordFollowUp({ id, outcome: choice, note: text });
+      const r = await recordFollowUp({ id, outcome: choice, note: text, whatsapp: agreed });
       setResult(r);
       if (r.ok) setOpen(false);
     });
@@ -78,6 +83,7 @@ export function RecordButton({ id, name, outcome, note }: { id: string; name: st
               <Label htmlFor={`note-${id}`}>{t("followUp.noteLabel")}</Label>
               <Input id={`note-${id}`} value={text} maxLength={500} onChange={(e) => setText(e.target.value)} className="h-11 md:h-9" />
             </div>
+            <WhatsAppConsentBox id={`wa-${id}`} checked={agreed} onChange={setAgreed} />
             {outcome ? <p className="text-xs text-muted-foreground">{t("followUp.changeHint")}</p> : null}
             {result?.error ? <FormMessage error={result.error} /> : null}
             <DialogFooter>

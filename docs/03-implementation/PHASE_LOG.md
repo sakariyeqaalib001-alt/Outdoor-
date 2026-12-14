@@ -2068,3 +2068,49 @@ Under each value: who changed it last and when; every change also goes to the ac
 **Browser check (14 Dec 2026, training site rebuilt after the paste, signed in as Super Admin):** WHATSAPP shows **Templates** above Opt-outs; the list starts empty with the intro, **New Template** and the Group / Status / search pills. New Template: name, **Vouchers** chosen (its eight variable buttons only), title "SOGASHO", the Marketing footer filled with "Reply STOP to stop these messages"; typing "Salaan, koodhkaaga waa " and pressing **Voucher code** inserted `{{voucher_code}}` at the cursor and the warning "Meta does not accept a message that starts or ends with a variable…" showed; finishing the sentence with **Voucher expiry date** and a full stop removed it; the preview card showed the bubble with SG-7KQ4M-X2PHD and 31/12/2026. **Save Draft** opened the template's page with "Template saved.", Draft, the draft strip, the preview, details and history ("Created … Sakariye Qalib"); Submit to Meta is off with "Sending to Meta needs the WhatsApp keys on this server (never on the training site)." Edit Template loads the saved values. The list filtered by Vouchers shows the template (Draft, Marketing, English). Found and fixed: the Group filter listed "All groups" twice (the no-filter choice and the audience) — the audience is now "Any group" (training rebuilt, re-checked). The practice draft "Voucher reminder December" stays on the training site. Not tried in the browser: Submit to Meta, Refresh, Switch On/Off and Duplicate on a submitted template — they need the Meta keys (owner's computer, not the training site); the database side is covered by `tests/db/whatsapp-templates.test.ts`.
 
 **Owner steps (done):** paste `supabase/sql-editor/20261230090000_whatsapp_templates.sql` into the SQL Editor of **Outdoor** and of **Outdoor Training**.
+
+## WhatsApp W3 — audiences — 14 Dec 2026
+
+**Status:** Built and checked locally; the SQL was pasted on Outdoor and Outdoor Training ("Pasted on both"); the browser check on the training site as Super Admin found survey questions named with capitals refused — fixed in a second file, pasted on both ("Pasted fix on both") and rechecked. ✅ **Accepted by owner 14 Dec 2026** ("Accept W3"); CI pending. Owner: "Agree, build W3" to the W3 plan with the recommended answers (strict consent with the Follow-up Team recording consent; an Audiences page; simple filters; pending sales left out; Open leads by default; unused vouchers of running campaigns; campaign-history filters later). Decisions: D-60, T-65.
+
+- **WHATSAPP → Audiences**: saved audiences with their group, a few words about their filters, **how many can be messaged today**, and In use / Switched off; **New Audience**.
+- **The builder** (full page): choose **Expired customers, Survey respondents, Leads or Voucher holders**, then that group's filters (e.g. city, branch, product, days since expiry; survey, dates, the Follow-up Team's check, has internet / old SOGASHO customer / provider when the survey asks them; agent, district, service, status, Lost, overdue; campaign, given by, expires within). The card on the right counts **as you change filters**: can be messaged, out of how many, **left out** — did not agree / not asked, opted out, no valid WhatsApp number, same number twice — and the first people who would be messaged; then a name and **Save Audience** (or Save Changes and Switch Off / On).
+- **Rules**: an audience is always worked out fresh (nobody is copied); only people who **agreed** and did not opt out are counted; the same number gets one message; Converted leads, pending sales, used / revoked / expired vouchers never; survey data is only read.
+- **Consent from calls**: the Follow-up record pop-up has "Customer agreed to receive WhatsApp messages from SOGASHO", kept for the customer's current phone.
+- **Not in W3:** campaigns and approval (W4), sending (W5), Inbox (W6), history and report (W7); filters on earlier campaigns (W5/W7).
+- **Changed:**
+  - Database: `supabase/migrations/20261231090000_whatsapp_audiences.sql` (+ `supabase/sql-editor/20261231090000_whatsapp_audiences.sql`, `supabase/fresh-project/all_changes_in_order.sql`).
+  - App: new `src/lib/whatsapp-audiences.ts`, `src/server/whatsapp/audiences.ts`, `src/server/whatsapp/audience-actions.ts`, `src/app/(app)/whatsapp/audiences/` (list, builder, summary, new, [id]); edited the Follow-up pop-up, table, both lists and action (`src/app/(app)/follow-up/`, `src/server/follow-up/actions.ts`), `src/server/whatsapp/consent.ts`, `queries.ts`, `src/lib/whatsapp.ts` (audience errors), `src/lib/navigation.ts` (Audiences), `messages/en.json`.
+  - Tests: new `tests/db/whatsapp-audiences.test.ts` (7, then 8 with the fix).
+  - Fix after the browser check: `supabase/migrations/20261231100000_whatsapp_audience_field_case.sql` (+ its `supabase/sql-editor/` file) — survey phone / name questions in any letter case.
+  - Docs: `DECISIONS.md` (T-65, W3 answers in D-60).
+
+**Commands run (14 Dec 2026, local)**
+| Command | Result |
+|---|---|
+| `npx vitest run tests/db/whatsapp-audiences.test.ts` | first: 3 failed — the test set up a Lost lead and a revoked voucher without their required details, and "Bad" is a valid 3-letter name; fixed the tests (real `voucher_revoke`); **7 passed**, then with the W1 tests **18 passed** |
+| `npx eslint` (audiences) | 2 errors — state set directly inside effects; restructured; clean |
+| `npm run db:sql-editor` | paste file written: `supabase/sql-editor/20261231090000_whatsapp_audiences.sql` |
+| `npm run check` | **60 files / 838 tests passed**, build OK |
+
+**Browser check (14 Dec 2026, training site :3001, Super Admin)** — after the owner pasted the W3 file on both:
+| Check | Result |
+|---|---|
+| WHATSAPP → Audiences | menu item, page and "No saved audiences yet" ✔ |
+| New Audience — Expired customers | 3 found, 0 can be messaged, 3 did not agree ✔ |
+| Leads | 1 found, left out as no valid WhatsApp number — the practice lead's phone 063 987 456 is one digit short (correct) ✔ |
+| Vouchers | campaign / given by / city / expires within; 0 found (no handed-out cards on training) ✔ |
+| Survey respondents (Hargeisa) | **failed** — "This survey has no phone-number question": the question is `group_…/Contact_Number` and the database check matched lower case only. **Fixed** in a new migration (`20261231100000_whatsapp_audience_field_case`); has internet / old customer / provider filters shown ✔ |
+| Follow-up record pop-up | consent tick box shown; ticked and saved for practice customer ayaanle ducaale ✔ |
+| Expired customers after that | **1 can be messaged** (ayaanle ducaale, FTTA, Follow-up Expire), 2 did not agree ✔ |
+| Save Audience "Practice expired customers" → Switch Off | saved (Audience saved.), list shows it Switched off ✔ |
+| Survey respondents (Hargeisa), after the owner pasted the fix on both | **2 found** — both left out as no valid WhatsApp number (the dashboard also flags 2 phone numbers that do not look right); Has internet = Yes → **1 found** (as the dashboard's 1 of 2) ✔ |
+
+**Commands run (fix)**
+| Command | Result |
+|---|---|
+| `npx vitest run tests/db/whatsapp-audiences.test.ts` | **8 passed** |
+| `npm run db:sql-editor` | paste file written: `supabase/sql-editor/20261231100000_whatsapp_audience_field_case.sql` |
+| `npm run check` | exit 0 — **60 files / 839 tests passed**, build OK |
+
+**Owner steps:** paste `supabase/sql-editor/20261231090000_whatsapp_audiences.sql` and then `supabase/sql-editor/20261231100000_whatsapp_audience_field_case.sql` into the SQL Editor of **Outdoor** and of **Outdoor Training** — both done (owner: "Pasted fix on both"). In KoboToolbox, consider adding a question "May SOGASHO send you WhatsApp messages?" to the surveys (new answers only; the sync is not changed).
