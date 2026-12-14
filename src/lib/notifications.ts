@@ -23,6 +23,9 @@ export const NOTIFICATION_KINDS = [
   "lead_follow_up_due",
   "lead_converted",
   "lead_assigned",
+  "wa_campaign_pending",
+  "wa_campaign_approved",
+  "wa_campaign_rejected",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -39,6 +42,7 @@ export function notificationText(kind: string, data: Record<string, string>): st
     deadline: data.deadline ?? "—",
     days: data.days ?? "?",
     leadNo: data.lead_no ?? "—",
+    campaign: data.campaign ?? "—",
     leaveType: data.type && ["annual", "sick", "maternity"].includes(data.type) ? t(`leave.types.${data.type}` as MessageKey) : "—",
   });
 }
@@ -54,5 +58,6 @@ export function notificationLink(kind: string, entityId: string): string {
   if (kind.startsWith("leave_")) return "/leave";
   if (kind === "voucher_redeemed") return "/vouchers/mine";
   if (kind.startsWith("lead_")) return `/leads/${entityId}`;
+  if (kind.startsWith("wa_campaign_")) return `/whatsapp/campaigns/${entityId}`;
   return "/";
 }

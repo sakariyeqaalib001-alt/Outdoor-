@@ -10,6 +10,7 @@
     "leadsGroup": "leads",
     "vouchersGroup": "vouchers",
     "whatsappGroup": "whatsapp",
+    "whatsappCampaigns": "Campaigns",
     "whatsappAudiences": "Audiences",
     "whatsappTemplates": "Templates",
     "stockGroup": "stock",
@@ -1140,7 +1141,10 @@
       "voucher_redeemed": "{customer}'s voucher {code} was redeemed at {branch}. Register the sale by {deadline}.",
       "lead_follow_up_due": "Follow-up due today: lead {leadNo} ({customer}).",
       "lead_converted": "Your lead {leadNo} ({customer}) became a customer.",
-      "lead_assigned": "Lead {leadNo} ({customer}) was moved to you."
+      "lead_assigned": "Lead {leadNo} ({customer}) was moved to you.",
+      "wa_campaign_pending": "{agent} submitted the WhatsApp campaign {campaign} — waiting for your approval.",
+      "wa_campaign_approved": "Your WhatsApp campaign {campaign} was approved.",
+      "wa_campaign_rejected": "Your WhatsApp campaign {campaign} was rejected: {reason}"
     }
   },
   "audit": {
@@ -4213,6 +4217,202 @@
         "survey": "This survey has no phone-number question, so its respondents cannot be messaged.",
         "group": "Choose who the audience is for.",
         "name": "Give the audience a name of 3 to 120 characters."
+      }
+    },
+    "campaigns": {
+      "title": "Campaigns",
+      "newTitle": "New Campaign",
+      "editTitle": "Edit Campaign",
+      "new": "New Campaign",
+      "back": "All campaigns",
+      "backToCampaign": "Back to the campaign",
+      "intro": "A campaign sends one template to one saved audience. Every campaign is approved by someone other than the person who prepared it. Nothing is sent yet — sending is switched on in the next step.",
+      "listTitle": "Campaigns",
+      "count": "{n} campaigns.",
+      "countOne": "1 campaign.",
+      "none": "No campaigns yet.",
+      "noMatch": "No campaigns match these filters.",
+      "waiting": "{n} campaigns are waiting for your approval.",
+      "waitingOne": "1 campaign is waiting for your approval.",
+      "showWaiting": "Show them",
+      "asSoon": "As soon as approved",
+      "days": "About {n} days at {limit} messages a day.",
+      "daysOne": "About 1 day at {limit} messages a day.",
+      "daysShort": "About {n} days ({limit} a day)",
+      "daysShortOne": "About 1 day ({limit} a day)",
+      "filters": {
+        "status": "Status",
+        "group": "Group",
+        "allStatuses": "All statuses"
+      },
+      "statuses": {
+        "draft": "Draft",
+        "pending": "Waiting for Approval",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "cancelled": "Cancelled"
+      },
+      "col": {
+        "campaign": "Campaign",
+        "group": "Group",
+        "audience": "Audience",
+        "template": "Template",
+        "people": "People",
+        "when": "When to send",
+        "status": "Status",
+        "updated": "Updated"
+      },
+      "excluded": {
+        "not_agreed": "Did not agree / not asked",
+        "opted_out": "Opted out",
+        "no_number": "No valid WhatsApp number",
+        "recent": "Messaged recently (7 days)",
+        "missing": "Missing details for this message",
+        "duplicate": "Same number twice"
+      },
+      "form": {
+        "intro": "Choose a saved audience and a template, then when to send. The count and the preview use today's real people. Submit sends it for approval; nothing is sent from this page.",
+        "nameTitle": "Campaign",
+        "name": "Campaign name",
+        "nameHint": "e.g. Hargeisa expired FTTH, December",
+        "audienceTitle": "Audience",
+        "audienceBody": "Only audiences that are in use. The group comes from the audience.",
+        "audience": "Saved audience",
+        "chooseAudience": "Choose an audience",
+        "noAudiences": "There are no audiences in use. Build one first under WHATSAPP → Audiences.",
+        "templateTitle": "Template",
+        "templateBody": "Templates of this group (or of any group). Rejected and switched-off templates are not offered.",
+        "audienceFirst": "Choose an audience first.",
+        "noTemplates": "There is no template for this group yet. Write one under WHATSAPP → Templates.",
+        "waitingMeta": "Meta has not approved this template yet. The campaign can be prepared and approved now; it is only sent once Meta approves the template.",
+        "whenTitle": "When to Send",
+        "whenBody": "Messages go out only between 08:00 and 20:00 East Africa Time.",
+        "when": {
+          "approved": "As soon as approved",
+          "later": "On a date and time"
+        },
+        "whenHint": {
+          "approved": "Starts once it is approved (within sending hours).",
+          "later": "Pick a day and time, 08:00–20:00."
+        },
+        "at": "Date and time (East Africa Time)",
+        "atHint": "Between 08:00 and 20:00, within the next 90 days.",
+        "previewTitle": "Message Preview",
+        "previewBody": "Exactly what the first people would receive. Use the arrows to see the next person.",
+        "previous": "Previous person",
+        "next": "Next person",
+        "sampleValues": "Nobody can be messaged yet, so example values are shown.",
+        "templateFirst": "Choose a template to see the message.",
+        "chooseBoth": "Choose an audience and a template.",
+        "submit": "Submit for Approval",
+        "saveDraft": "Save Draft",
+        "approvalNote": "The Marketing Manager's campaigns are approved by a Super Admin, and a Super Admin's by the Marketing Manager."
+      },
+      "page": {
+        "edit": "Edit",
+        "submit": "Submit for Approval",
+        "approve": "Approve",
+        "reject": "Reject",
+        "cancel": "Cancel Campaign",
+        "duplicate": "Duplicate",
+        "draftStrip": "Draft — not submitted yet. Edit it or submit it for approval.",
+        "pendingStrip": "Waiting for approval. Check the message and the people, then approve or reject it.",
+        "pendingOwn": "Waiting for approval by someone else — you cannot approve your own campaign.",
+        "rejectedStrip": "Rejected by {who}: {reason}. Edit it and submit it again.",
+        "approvedStrip": "Approved by {who}. The list of people is fixed. Sending: {when} — sending is switched on in the next step, so nothing is sent yet.",
+        "cancelledStrip": "Cancelled by {who}: {reason}.",
+        "templateWaiting": "Meta has not approved the template yet (it is {status}). This campaign is only sent once Meta approves it.",
+        "audienceOff": "Its audience is switched off. Switch it on or choose another audience before submitting.",
+        "savedNotSubmitted": "Saved as a draft, but not submitted: {problem}",
+        "message": "Message",
+        "messageFirst": "As the first person will receive it.",
+        "messageSample": "With example values.",
+        "liveCounts": "People Today",
+        "liveCountsBody": "Worked out now; fixed when the campaign is approved.",
+        "fixedCounts": "People (Fixed)",
+        "fixedCountsBody": "Fixed when the campaign was approved. Each person is checked again just before their message is sent.",
+        "daysNeeded": "Time to send",
+        "details": "Details",
+        "createdBy": "Prepared by",
+        "submittedBy": "Submitted",
+        "decidedBy": "Decided",
+        "openAudience": "Open the audience",
+        "openSource": "Open the campaign it was copied from",
+        "people": "People",
+        "peopleBody": "The fixed list. Only the first 500 are shown.",
+        "willGet": "Will be messaged",
+        "leftOutList": "Left out",
+        "nobody": "Nobody here.",
+        "person": "Name",
+        "phone": "Phone",
+        "record": "Record",
+        "why": "Why left out",
+        "state": "Status",
+        "stateWaiting": "Waiting to be sent",
+        "stateCancelled": "Cancelled",
+        "firstOf": "Showing the first {shown} of {n}.",
+        "history": "History"
+      },
+      "confirm": {
+        "back": "Go Back",
+        "rejectReason": "Why is it rejected? (the person who prepared it sees this)",
+        "cancelReason": "Why is it cancelled?",
+        "submit": {
+          "title": "Submit for Approval?",
+          "body": "The campaign is locked and the approvers are told. To change it later, it must be rejected or duplicated.",
+          "button": "Submit"
+        },
+        "approve": {
+          "title": "Approve This Campaign?",
+          "body": "The list of people is fixed now. It is sent at the time below once sending is switched on and Meta has approved the template.",
+          "button": "Approve"
+        },
+        "reject": {
+          "title": "Reject This Campaign?",
+          "body": "It goes back to the person who prepared it, with your reason.",
+          "button": "Reject"
+        },
+        "cancel": {
+          "title": "Cancel This Campaign?",
+          "body": "Nobody will be messaged by it. It stays on record and cannot be restarted — duplicate it to run it again.",
+          "button": "Cancel Campaign"
+        }
+      },
+      "history": {
+        "created": "Created",
+        "copied": "Created as a copy",
+        "edited": "Edited",
+        "submitted": "Submitted for approval",
+        "submittedCount": "Submitted for approval ({n} people)",
+        "submittedCountOne": "Submitted for approval (1 person)",
+        "approved": "Approved",
+        "approvedCount": "Approved — {n} people fixed",
+        "approvedCountOne": "Approved — 1 person fixed",
+        "rejected": "Rejected",
+        "cancelled": "Cancelled",
+        "duplicated": "Duplicated"
+      },
+      "done": {
+        "saved": "Campaign saved.",
+        "submitted": "Submitted for approval.",
+        "approved": "Campaign approved. The list of people is fixed.",
+        "rejected": "Campaign rejected.",
+        "cancelled": "Campaign cancelled."
+      },
+      "errors": {
+        "name": "Give the campaign a name of 3 to 120 characters.",
+        "input": "Something in the form is not valid. Check it and try again.",
+        "audience": "Choose an audience that is in use.",
+        "template": "Choose a template of this audience's group.",
+        "templateStatus": "This template cannot be used: Meta rejected, paused or disabled it, or it is switched off.",
+        "templatePlace": "This template is for another city or survey than the audience.",
+        "time": "Choose a time between 08:00 and 20:00 East Africa Time, within the next 90 days.",
+        "timePassed": "The chosen sending time has passed. Reject it so the time can be changed.",
+        "locked": "This campaign is already submitted and cannot be changed. Duplicate it instead.",
+        "state": "This cannot be done at the campaign's current status.",
+        "empty": "Nobody in this audience can be messaged with this template.",
+        "self": "You cannot approve or reject a campaign you prepared or submitted.",
+        "reason": "Give a reason of 3 to 300 characters."
       }
     }
   }

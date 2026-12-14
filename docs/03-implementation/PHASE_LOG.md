@@ -2114,3 +2114,45 @@ Under each value: who changed it last and when; every change also goes to the ac
 | `npm run check` | exit 0 — **60 files / 839 tests passed**, build OK |
 
 **Owner steps:** paste `supabase/sql-editor/20261231090000_whatsapp_audiences.sql` and then `supabase/sql-editor/20261231100000_whatsapp_audience_field_case.sql` into the SQL Editor of **Outdoor** and of **Outdoor Training** — both done (owner: "Pasted fix on both"). In KoboToolbox, consider adding a question "May SOGASHO send you WhatsApp messages?" to the surveys (new answers only; the sync is not changed).
+
+## WhatsApp W4 — campaigns — 14 Dec 2026
+
+**Status:** Built and checked locally; the SQL was pasted on Outdoor and Outdoor Training ("Pasted on both"); browser-checked on the training site as Super Admin (Approve / Reject by database tests only — no second approver on training). ✅ **Accepted by owner 14 Dec 2026** ("Accept W4"); CI pending. Owner: "Agree, build W4" to the W4 plan with the recommended answers (templates still waiting for Meta may be used, sent only once approved; the list fixed at approval and checked again before each message; 7-day rest between campaigns; sending 08:00–20:00 East Africa Time; people with a blank in their message left out; in-app notifications). Decisions: D-60, T-66.
+
+- **WHATSAPP → Campaigns** (first in the group): every campaign with its group, template, people, when to send and status; filters by status and group; a strip "N campaigns are waiting for your approval"; **New Campaign**.
+- **New / Edit Campaign** (full page): name; a saved audience in use; the templates of its group as cards with their Meta status (a note when Meta has not approved it yet); **when to send** — as soon as approved, or a date and time (08:00–20:00 East Africa Time); the **message preview with real people** (arrows to the next person); the card on the right counts live — can be messaged, out of how many, left out (did not agree, opted out, no valid number, **messaged recently**, **missing details**, same number twice) and about how many days at 250 a day; **Submit for Approval** or **Save Draft**.
+- **The campaign page**: state strip (Draft, Waiting for Approval, Approved, Rejected with the reason, Cancelled); buttons **Approve**, **Reject** (reason), **Edit**, **Submit for Approval**, **Duplicate**, **Cancel Campaign** (reason), each with a summary pop-up; the message; the counts (today's, or fixed once approved); once approved the **fixed list** — Will be messaged / Left out; details and history.
+- **Rules**: Marketing Manager and Super Admin only; nobody approves or rejects a campaign they prepared or submitted; once submitted it is locked (change = Reject → fix, or Duplicate); approval fixes the list of people; a sending time that passed while waiting must be fixed first; approvers are notified on submit, the creator on approve / reject (bell and Notifications page).
+- **Not in W4:** sending, pause / resume, delivered / read (W5); Inbox (W6); history and report (W7).
+- **Changed:**
+  - Database: `supabase/migrations/20270101090000_whatsapp_campaigns.sql` (+ `supabase/sql-editor/20270101090000_whatsapp_campaigns.sql`, `supabase/fresh-project/all_changes_in_order.sql`).
+  - App: new `src/lib/whatsapp-campaigns.ts`, `src/server/whatsapp/campaigns.ts`, `src/server/whatsapp/campaign-actions.ts`, `src/app/(app)/whatsapp/campaigns/` (list, filters, labels, form, new, [id], [id]/edit, [id]/campaign-actions); edited `src/lib/whatsapp.ts` (campaign errors), `src/lib/navigation.ts` (Campaigns), `src/lib/notifications.ts` (three campaign notifications), `messages/en.json`.
+  - Tests: new `tests/db/whatsapp-campaigns.test.ts` (7), `tests/unit/whatsapp-campaigns.test.ts` (4).
+  - Docs: `DECISIONS.md` (T-66, W4 answers in D-60).
+
+**Commands run (14 Dec 2026, local)**
+| Command | Result |
+|---|---|
+| `npx vitest run tests/db/whatsapp-campaigns.test.ts` | first: the migration failed ("syntax error at end of input") — a CASE … THEN inside an IF condition ends the condition early in PL/pgSQL; moved it to a variable. Then the test leads were Hot without a follow-up date (LEAD_FOLLOW_UP_REQUIRED); made them Cold. **7 passed** |
+| `npx tsc --noEmit`, `npx eslint` (campaign files) | clean |
+| `npm run check` | first: the SQL Editor paste files were out of date (expected); after `npm run db:sql-editor`: exit 0 — **62 files / 850 tests passed**, build OK |
+
+**Browser check (14 Dec 2026, training site :3001, Super Admin)** — after the owner pasted the W4 file on both ("Pasted on both"):
+| Check | Result |
+|---|---|
+| WHATSAPP → Campaigns | first in the group; list, status / group filters, "No campaigns yet" ✔ |
+| Practice set-up | switched "Practice expired customers" back on; wrote a Draft template "Practice expired offer" (Expired customers) ✔ |
+| New Campaign | audience list, the group's template as a card with its Draft badge and the "Meta has not approved" note; live count **1 can be messaged out of 3**, 2 did not agree, about 1 day at 250 a day; preview with the real person: "Hello ayaanle ducaale, your SOGASHO FTTA service ended on 25/11/2026. Visit Adna to renew this week." ✔ |
+| Sending time | 21:00 refused in the form (hint turns red, buttons off); 09:00 tomorrow accepted ✔ |
+| Submit for Approval | saved and submitted → "Waiting for Approval"; **no Approve / Reject buttons on my own campaign**, strip "you cannot approve your own campaign"; history ✔ |
+| Duplicate → Edit → Save Draft | copy opens in the form, saved as Draft ✔ |
+| Cancel Campaign | pop-up with summary, button off until a reason is typed; "Cancelled by Sakariye Qalib: Practice copy, not needed." ✔ |
+| Fixed after the check | "Submitted for approval (1 people)" → "(1 person)"; "The template is Draft at Meta" → "Meta has not approved the template yet (it is Draft)"; a cancelled campaign that was never approved no longer shows "People Today" — rebuilt and rechecked ✔ |
+| Approve / Reject | **not clicked in the browser**: the training site has only one Super Admin and no Marketing Manager, so there is nobody else to approve. Covered by the database tests (approve fixes the list, reject with reason, self-approval refused, time passed, notifications) |
+
+**Commands run (after the fixes)**
+| Command | Result |
+|---|---|
+| `npm run check` | exit 0 — **62 files / 850 tests passed**, build OK |
+
+**Owner steps:** paste `supabase/sql-editor/20270101090000_whatsapp_campaigns.sql` into the SQL Editor of **Outdoor** and of **Outdoor Training** — done on both ("Pasted on both").
