@@ -112,3 +112,36 @@ export async function sendHelloWorld(toE164: string): Promise<MetaCall<{ message
   const id = r.data?.messages?.[0]?.id;
   return { ...r, data: r.ok && id ? { messageId: id } : null };
 }
+
+/** One template for Meta's review: named variables with an example for each (Meta needs them). */
+export type MetaTemplateInput = {
+  name: string; language: string; category: "marketing" | "utility"; header: string | null; body: string; footer: string | null;
+  examples: { param_name: string; example: string }[];
+};
+
+/** Send a template to Meta for review (POST /{business account}/message_templates). */
+export async function submitTemplate(t: MetaTemplateInput): Promise<MetaCall<{ id: string; status: string; category: string | null }>> {
+  const env = metaEnv();
+  if (!env) return notConfigured();
+  const components: unknown[] = [];
+  if (t.header) components.push({ type: "HEADER", format: "TEXT", text: t.header });
+  components.push(t.examples.length ? { type: "BODY", text: t.body, example: { body_text_named_params: t.examples } } : { type: "BODY", text: t.body });
+  if (t.footer) components.push({ type: "FOOTER", text: t.footer });
+  const r = await graph<{ id?: string; status?: string; category?: string }>(env, `${env.businessAccountId}/message_templates`, {
+    method: "POST",
+    body: { name: t.name, language: t.language, category: t.category.toUpperCase(), parameter_format: "named", components },
+  });
+  return { ...r, data: r.ok && r.data?.id ? { id: r.data.id, status: r.data.status ?? "PENDING", category: r.data.category ?? null } : null };
+}
+
+/** A template's current review status at Meta, and the reason when it was rejected. */
+export async function templateStatus(metaTemplateId: string): Promise<MetaCall<{ status: string; reason: string | null; category: string | null }>> {
+  const env = metaEnv();
+  if (!env) return notConfigured();
+  const id = metaTemplateId.replace(/\D/g, "");
+  const r = await graph<{ status?: string; rejected_reason?: string; category?: string }>(env, `${id}?fields=status,rejected_reason,category`);
+  return { ...r, data: r.ok && r.data ? { status: r.data.status ?? "", reason: r.data.rejected_reason ?? null, category: r.data.category ?? null } : null };
+}
+
+/** Whether this server can talk to Meta (keys set, not the training site). */
+export const metaReady = () => metaEnv() !== null;

@@ -31,6 +31,7 @@ import {
   ListChecks,
   Magnet,
   MessageCircleOff,
+  MessageSquareText,
   PieChart,
   type LucideIcon,
 } from "lucide-react";
@@ -108,6 +109,7 @@ export const navigation: NavGroup[] = [
     // WhatsApp Customer Engagement (D-60): Campaigns, Inbox and Templates join this group in their own steps (W2–W6).
     label: "nav.whatsappGroup",
     items: [
+      { key: "whatsapp-templates", label: "nav.whatsappTemplates", href: "/whatsapp/templates", icon: MessageSquareText, brd: [], permission: ["whatsapp.templates"] },
       { key: "whatsapp-opt-outs", label: "nav.whatsappOptOuts", href: "/whatsapp/opt-outs", icon: MessageCircleOff, brd: [], permission: ["whatsapp.optouts"] },
     ],
   },

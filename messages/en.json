@@ -10,6 +10,7 @@
     "leadsGroup": "leads",
     "vouchersGroup": "vouchers",
     "whatsappGroup": "whatsapp",
+    "whatsappTemplates": "Templates",
     "stockGroup": "stock",
     "controlGroup": "control",
     "peopleGroup": "people & pay",
@@ -3793,7 +3794,9 @@
     },
     "operations": {
       "connection_check": "Connection check",
-      "test_message": "Test message"
+      "test_message": "Test message",
+      "template_submit": "Template sent to Meta",
+      "template_status": "Template status check"
     },
     "reasons": {
       "customer_asked": "Customer asked",
@@ -3925,6 +3928,184 @@
       "agreed": "Agreed",
       "declined": "Did not agree",
       "notAsked": "Not asked"
+    },
+    "templates": {
+      "title": "Templates",
+      "intro": "Meta only lets SOGASHO start a WhatsApp conversation with a template it approved first. Write the message once; each customer's details are filled in when it is sent.",
+      "listTitle": "Message Templates",
+      "count": "{n} templates.",
+      "countOne": "1 template.",
+      "none": "No templates yet.",
+      "noMatch": "No template matches these filters.",
+      "new": "New Template",
+      "newTitle": "New Template",
+      "editTitle": "Edit Template",
+      "back": "All templates",
+      "allGroups": "All groups",
+      "allStatuses": "All statuses",
+      "audiences": {
+        "expired": "Expired customers",
+        "survey": "Survey respondents",
+        "lead": "Leads",
+        "voucher": "Vouchers",
+        "all": "Any group"
+      },
+      "audienceHints": {
+        "expired": "Customers marked Expire or past their estimated paid-until date.",
+        "survey": "People who answered a KoboToolbox survey.",
+        "lead": "Potential customers registered by agents.",
+        "voucher": "Customers who were given a voucher.",
+        "all": "Any group, using only name, city and support contact."
+      },
+      "statuses": {
+        "draft": "Draft",
+        "pending": "Waiting for Meta",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "paused": "Paused by Meta",
+        "disabled": "Disabled by Meta"
+      },
+      "categories": {
+        "marketing": "Marketing",
+        "utility": "Utility"
+      },
+      "categoryHints": {
+        "marketing": "Offers and promotions. Needs the STOP footer.",
+        "utility": "Service information about something the customer already has, e.g. a voucher reminder. Meta may change it to Marketing."
+      },
+      "languages": {
+        "en": "English (also for Somali text)",
+        "ar": "Arabic"
+      },
+      "languageHint": "Meta has no Somali. Write Somali text under English; if Meta rejects it, adjust and submit again.",
+      "filters": {
+        "group": "Group",
+        "status": "Status",
+        "search": "Template name"
+      },
+      "col": {
+        "template": "Template",
+        "group": "Group",
+        "language": "Language",
+        "type": "Type",
+        "status": "Status",
+        "inUse": "In use",
+        "updated": "Updated"
+      },
+      "on": "On",
+      "off": "Off",
+      "anyCity": "Any city",
+      "anySurvey": "Any survey",
+      "versionShort": "v{n}",
+      "vars": {
+        "customer_name": "Customer name",
+        "city": "City",
+        "branch_name": "Branch",
+        "product_name": "Product",
+        "expiry_date": "Expiry date (estimated)",
+        "agent_name": "Agent name",
+        "survey_project": "Survey",
+        "voucher_code": "Voucher code",
+        "campaign_name": "Campaign",
+        "offer_description": "Offer",
+        "voucher_expiry_date": "Voucher expiry date",
+        "support_contact": "Support contact"
+      },
+      "form": {
+        "intro": "Write the message once. Use the variable buttons for each customer's details; the preview shows how it will look.",
+        "basics": "Basics",
+        "name": "Template name (for staff)",
+        "nameHint": "Only staff see this, e.g. \"Hargeisa expired FTTH – December\".",
+        "audience": "Who it is for",
+        "city": "City",
+        "survey": "Survey",
+        "language": "Language",
+        "category": "Type",
+        "message": "Message",
+        "header": "Title line (optional)",
+        "headerHint": "Up to 60 characters, no variables.",
+        "body": "Message text",
+        "bodyHint": "Up to 1,024 characters. Do not start or end with a variable.",
+        "insert": "Insert a variable",
+        "footer": "Footer",
+        "footerOptional": "Footer (optional)",
+        "footerHint": "Marketing templates must keep a line with STOP.",
+        "chars": "{n} / {max}",
+        "preview": "Preview",
+        "previewNote": "With sample values. Each customer's own details are filled in when sending.",
+        "save": "Save Draft",
+        "saving": "Saving…",
+        "reset": "Start Again",
+        "saved": "Template saved."
+      },
+      "errors": {
+        "name": "Give the template a name of 3 to 120 characters.",
+        "audience": "Choose who the template is for.",
+        "category": "Choose Marketing or Utility.",
+        "language": "Choose English or Arabic.",
+        "place": "This city or survey does not fit the chosen group.",
+        "body": "The message text must be 1 to 1,024 characters.",
+        "header": "The title line must be at most 60 characters and cannot hold variables.",
+        "footer": "The footer must be at most 60 characters and cannot hold variables.",
+        "stop": "Marketing templates need a footer with STOP, e.g. \"Reply STOP to stop these messages\".",
+        "variable": "Use only this group's variable buttons, written exactly like {{customer_name}}.",
+        "edge": "Meta does not accept a message that starts or ends with a variable. Add words before or after it.",
+        "locked": "This template was sent to Meta and is locked. Use Duplicate to make a new version.",
+        "notApproved": "Only templates Meta approved can be switched on.",
+        "status": "Meta's answer could not be saved."
+      },
+      "page": {
+        "details": "Details",
+        "history": "History",
+        "preview": "Preview",
+        "metaName": "Name at Meta",
+        "metaType": "Type at Meta",
+        "version": "Version",
+        "copiedFrom": "New version of",
+        "openSource": "the earlier version",
+        "submittedAt": "Sent to Meta",
+        "checkedAt": "Status checked",
+        "createdBy": "Created by",
+        "rejectedStrip": "Meta rejected this template: {reason}. Edit it and submit again.",
+        "pendingStrip": "Waiting for Meta's review. This usually takes minutes, sometimes up to 24 hours.",
+        "pausedStrip": "Meta paused or disabled this template, usually after customers blocked or reported it. It cannot be used. Make a new version.",
+        "draftStrip": "A draft. Submit it to Meta when it is ready; it is locked after that.",
+        "edit": "Edit",
+        "refresh": "Refresh from Meta",
+        "duplicate": "Duplicate",
+        "switchOn": "Switch On",
+        "switchOff": "Switch Off",
+        "submit": "Submit to Meta",
+        "submitTitle": "Submit this template to Meta?",
+        "submitBody": "Meta reviews it, usually within minutes. After this it cannot be changed — use Duplicate for a new version.",
+        "submitted": "Sent to Meta. Waiting for review.",
+        "submittedApproved": "Sent to Meta and approved straight away.",
+        "submittedRejected": "Meta rejected it at once. See the reason below.",
+        "refreshed": "Status updated from Meta.",
+        "duplicated": "New version made. Edit it, then submit it.",
+        "switchedOn": "Switched on. Campaigns can use it.",
+        "switchedOff": "Switched off.",
+        "notReady": "Sending to Meta needs the WhatsApp keys on this server (never on the training site).",
+        "onHint": "Only Approved templates that are switched on can be chosen for campaigns."
+      },
+      "history": {
+        "created": "Created",
+        "edited": "Edited",
+        "submitted": "Sent to Meta",
+        "status": "Meta: {from} → {to}",
+        "switched_on": "Switched on",
+        "switched_off": "Switched off",
+        "duplicated": "New version made",
+        "replaced": "Switched off (a new version was switched on)"
+      },
+      "reasons": {
+        "INVALID_FORMAT": "the format is not valid",
+        "ABUSIVE_CONTENT": "Meta considered the content abusive",
+        "PROMOTIONAL": "it is promotional, so it must be Marketing",
+        "INCORRECT_CATEGORY": "the type does not match the text",
+        "TAG_CONTENT_MISMATCH": "the language or type does not match the text",
+        "SCAM": "Meta considered it misleading"
+      }
     }
   }
 }

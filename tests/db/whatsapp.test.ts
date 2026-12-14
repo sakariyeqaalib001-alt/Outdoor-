@@ -85,7 +85,7 @@ beforeAll(async () => {
 
 describe("permissions", () => {
   it("adds the three WhatsApp permissions to the right roles", async () => {
-    const grants = await db.query<Row>("select role_key, permission_key, scope from public.role_permissions where permission_key like 'whatsapp.%' order by 1, 2");
+    const grants = await db.query<Row>("select role_key, permission_key, scope from public.role_permissions where permission_key in ('whatsapp.settings', 'whatsapp.optouts', 'whatsapp.optouts_remove') order by 1, 2");
     expect(grants.rows).toEqual([
       { role_key: "follow_up", permission_key: "whatsapp.optouts", scope: "all" },
       { role_key: "marketing_manager", permission_key: "whatsapp.optouts", scope: "all" },
