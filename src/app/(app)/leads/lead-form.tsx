@@ -19,6 +19,7 @@ import { CUSTOMER_KINDS, followUpLimit, LEAD_STATUS_BADGE, LEAD_STATUSES, type L
 import { cn } from "@/lib/utils";
 import { createLead, updateLead, type LeadInput } from "@/server/leads/actions";
 import type { LeadDetail, LeadFormData } from "@/server/leads/queries";
+import { WhatsAppConsentBox } from "@/components/whatsapp-consent";
 
 /** An option card (New Sale customer type, R5). */
 const CARD_OPTION =
@@ -36,15 +37,15 @@ const localPhone = (e164: string) => (e164.startsWith("+252") ? `0${e164.slice(4
 function blank(): Values {
   return {
     customer_kind: "individual", full_name: "", business_name: "", phone: "", service: "", service_other: "", branch_id: "", district_id: "",
-    area: "", status: "hot", next_follow_up: "", notes: "",
+    area: "", status: "hot", next_follow_up: "", notes: "", whatsapp_consent: false,
   };
 }
 
-function fromLead(l: LeadDetail): Values {
+function fromLead(l: LeadDetail, consent: boolean): Values {
   return {
     customer_kind: l.customer_kind, full_name: l.full_name, business_name: l.business_name ?? "", phone: localPhone(l.phone),
     service: l.product_id ?? "other", service_other: l.service_other ?? "", branch_id: l.branch_id, district_id: l.district_id, area: l.area,
-    status: l.status, next_follow_up: l.next_follow_up ?? "", notes: l.notes ?? "",
+    status: l.status, next_follow_up: l.next_follow_up ?? "", notes: l.notes ?? "", whatsapp_consent: consent,
   };
 }
 
@@ -66,9 +67,9 @@ function loadDraft(userId: string): Draft {
  * card with the main button on the right. A new lead's draft stays on this device until it is saved; the request id
  * makes a retry return the same lead. The database checks everything again.
  */
-export function LeadForm({ data, lead }: { data: LeadFormData; lead?: LeadDetail }) {
+export function LeadForm({ data, lead, consent = false }: { data: LeadFormData; lead?: LeadDetail; consent?: boolean }) {
   const router = useRouter();
-  const [draft, setDraft] = useState<Draft>(() => (lead ? { requestId: crypto.randomUUID(), values: fromLead(lead) } : loadDraft(data.userId)));
+  const [draft, setDraft] = useState<Draft>(() => (lead ? { requestId: crypto.randomUUID(), values: fromLead(lead, consent) } : loadDraft(data.userId)));
   const [result, setResult] = useState<{ error?: string; own?: { id: string; no: string } }>({});
   const [pending, start] = useTransition();
   const v = draft.values;
@@ -108,7 +109,7 @@ export function LeadForm({ data, lead }: { data: LeadFormData; lead?: LeadDetail
   };
 
   const reset = () => {
-    setDraft(lead ? { requestId: crypto.randomUUID(), values: fromLead(lead) } : { requestId: crypto.randomUUID(), values: blank() });
+    setDraft(lead ? { requestId: crypto.randomUUID(), values: fromLead(lead, consent) } : { requestId: crypto.randomUUID(), values: blank() });
     setResult({});
   };
 
@@ -157,6 +158,7 @@ export function LeadForm({ data, lead }: { data: LeadFormData; lead?: LeadDetail
                 <p id="phone-hint" className="text-xs text-muted-foreground">{t("leads.form.phoneHint")}</p>
               </div>
             </div>
+            <WhatsAppConsentBox id="whatsapp_consent" checked={v.whatsapp_consent} onChange={(c) => set({ whatsapp_consent: c })} />
           </div>
         </Panel>
 

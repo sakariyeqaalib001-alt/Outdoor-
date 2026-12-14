@@ -18,6 +18,8 @@ import { displayPhone, LEAD_OUTCOME_BADGE, LEAD_STATUS_BADGE } from "@/lib/leads
 import { can, getAccess } from "@/server/auth/access";
 import { getAssignableAgents, getLead, getLeadFormData, type LeadEvent } from "@/server/leads/queries";
 import { ReassignDialog, ReopenDialog } from "./lead-actions";
+import { getConsent } from "@/server/whatsapp/queries";
+import { consentText } from "@/components/whatsapp-consent";
 
 export const metadata: Metadata = { title: t("nav.leads") };
 
@@ -80,9 +82,10 @@ async function Lead({ params, searchParams }: { params: Params; searchParams: Se
   const today = businessToday();
   const overdue = l.outcome === "open" && l.next_follow_up !== null && l.next_follow_up < today;
   const title = l.customer_kind === "business" && l.business_name ? l.business_name : l.full_name;
-  const [options, formData] = await Promise.all([
+  const [options, formData, consent] = await Promise.all([
     l.can_reassign ? getAssignableAgents(l.id) : Promise.resolve([]),
     l.can_reopen ? getLeadFormData(l.city_id) : Promise.resolve(null),
+    getConsent("lead", l.id),
   ]);
 
   return (
@@ -138,6 +141,7 @@ async function Lead({ params, searchParams }: { params: Params; searchParams: Se
             [t("leads.form.phone"), displayPhone(l.phone)],
             [t(l.customer_kind === "business" ? "leads.form.contactName" : "leads.form.fullName"), l.full_name],
             ...(l.customer_kind === "business" ? [[t("leads.form.businessName"), l.business_name ?? "—"] as [string, string]] : []),
+            [t("whatsapp.consent.line"), consentText(consent)],
           ]} />
         </Panel>
         <Panel title={t("leads.form.interestSection")}>

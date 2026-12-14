@@ -9,6 +9,7 @@
     "salesGroup": "sales",
     "leadsGroup": "leads",
     "vouchersGroup": "vouchers",
+    "whatsappGroup": "whatsapp",
     "stockGroup": "stock",
     "controlGroup": "control",
     "peopleGroup": "people & pay",
@@ -48,7 +49,8 @@
     "voucherVerify": "Verify Voucher",
     "voucherRedemptions": "Redemptions",
     "leads": "Leads",
-    "leadDashboard": "Lead Dashboard"
+    "leadDashboard": "Lead Dashboard",
+    "whatsappOptOuts": "Opt-outs"
   },
   "dashboard": {
     "title": "dashboard",
@@ -660,7 +662,8 @@
     "countMany": "{n} shown.",
     "holidaysOne": "1 holiday.",
     "holidaysMany": "{n} holidays.",
-    "tabLeads": "Leads"
+    "tabLeads": "Leads",
+    "tabWhatsApp": "WhatsApp"
   },
   "products": {
     "title": "Products & Plans",
@@ -3760,6 +3763,168 @@
       "lostReasons": "Why leads were lost",
       "none": "No leads in this period.",
       "download": "Download Report"
+    }
+  },
+  "whatsapp": {
+    "cancel": "Cancel",
+    "working": "Working…",
+    "modes": {
+      "off": "Off",
+      "test": "Test",
+      "live": "Live"
+    },
+    "modeHints": {
+      "off": "Nothing is sent to anyone.",
+      "test": "Messages go only to the test numbers below.",
+      "live": "Campaigns go to real customers. Use only after go-live."
+    },
+    "categories": {
+      "auth": "Meta refused the keys (expired or wrong access token, or wrong number ID).",
+      "rate_limit": "Meta says too many messages right now. Try again later.",
+      "invalid_number": "This number cannot receive WhatsApp messages.",
+      "template": "Meta refused the message template.",
+      "recipient_not_allowed": "Meta allows this number only after it is added as a test recipient in Meta's WhatsApp settings.",
+      "policy": "Meta blocked the message under its WhatsApp rules.",
+      "network": "Meta could not be reached (network problem).",
+      "timeout": "Meta did not answer in time.",
+      "not_configured": "The WhatsApp keys are not set on this server.",
+      "provider": "Meta answered with an error.",
+      "unknown": "Something went wrong."
+    },
+    "operations": {
+      "connection_check": "Connection check",
+      "test_message": "Test message"
+    },
+    "reasons": {
+      "customer_asked": "Customer asked",
+      "stop_reply": "Replied STOP",
+      "wrong_number": "Wrong number",
+      "other": "Other"
+    },
+    "errors": {
+      "mode": "Choose Off, Test or Live.",
+      "testNumbers": "Add 1 to 10 test numbers (063 or 065) for Test mode.",
+      "support": "The support contact must be 3 to 80 characters.",
+      "reason": "Choose a reason.",
+      "note": "Add a short note (at least 3 characters) for \"Other\".",
+      "alreadyOptedOut": "This number is already opted out.",
+      "removeReason": "Give a reason of at least 5 characters.",
+      "notFound": "This opt-out was not found or is already removed.",
+      "phone": "Enter a valid 063 or 065 number.",
+      "notAllowed": "You are not allowed to do this."
+    },
+    "connection": {
+      "title": "Connection",
+      "body": "Meta's WhatsApp Cloud API. The keys are set on the server, never here.",
+      "status": {
+        "training": "Off on the training site",
+        "keys": "Keys missing",
+        "unchecked": "Not checked yet",
+        "connected": "Connected",
+        "failed": "Last check failed"
+      },
+      "trainingNote": "WhatsApp is always off on the training site, so practice never messages real people.",
+      "number": "WhatsApp number",
+      "name": "Display name",
+      "nameStatus": "Name approval",
+      "quality": "Quality rating",
+      "limit": "Daily limit",
+      "lastCheck": "Last check",
+      "keyToken": "Access token",
+      "keyPhone": "Phone number ID",
+      "keyAccount": "Business account ID",
+      "keySet": "Set",
+      "keyMissing": "Missing",
+      "lastOk": "Last successful call",
+      "lastFailed": "Last failed call",
+      "keysHint": "The keys WHATSAPP_ACCESS_TOKEN, WHATSAPP_PHONE_NUMBER_ID and WHATSAPP_BUSINESS_ACCOUNT_ID go in the server settings (.env.local on this computer); then restart the app.",
+      "test": "Test Connection",
+      "ok": "Connected to Meta. The number's details are updated."
+    },
+    "sending": {
+      "title": "Sending",
+      "body": "Keep WhatsApp Off or in Test until go-live. Test numbers are your own phones.",
+      "mode": "Sending mode",
+      "testNumbers": "Test numbers",
+      "testNumbersHint": "One per line, up to 10 (063 or 065).",
+      "support": "Support contact",
+      "supportHint": "Used in messages as {{support_contact}}, e.g. \"Call 063 400 0000\".",
+      "save": "Save Sending Settings",
+      "liveTitle": "Switch to Live?",
+      "liveBody": "Approved campaigns will go to real customers. Do this only on go-live day.",
+      "liveConfirm": "Switch to Live"
+    },
+    "settings": {
+      "saved": "WhatsApp settings saved."
+    },
+    "test": {
+      "title": "Test Message",
+      "body": "Sends Meta's ready-made \"hello_world\" message to one of your test numbers.",
+      "to": "Send to",
+      "template": "Template",
+      "send": "Send Test Message",
+      "confirmTitle": "Send a test message?",
+      "confirmBody": "One WhatsApp message goes to this test number. Meta may charge for it.",
+      "sent": "Test message sent to {phone}. Check that phone.",
+      "modeOff": "Sending is Off. Choose Test and save to send a test message.",
+      "notTestNumber": "Test messages go only to the saved test numbers.",
+      "needKeys": "The WhatsApp keys are not set on this server yet.",
+      "needNumbers": "Add a test number under Sending first."
+    },
+    "log": {
+      "title": "Call Log",
+      "body": "The last 20 calls to Meta. Keys and message text are never recorded.",
+      "none": "No calls to Meta yet.",
+      "when": "When",
+      "what": "What",
+      "result": "Result",
+      "by": "By",
+      "reference": "Meta reference",
+      "ok": "OK",
+      "failed": "Failed",
+      "code": "Meta code {code}"
+    },
+    "optOuts": {
+      "title": "Opt-outs",
+      "intro": "Numbers on this list never get a WhatsApp campaign, whatever else says yes. Nothing here is deleted; a removal keeps who, when and why.",
+      "listTitle": "Opted-out Numbers",
+      "count": "{n} numbers opted out.",
+      "countOne": "1 number opted out.",
+      "none": "No opted-out numbers yet.",
+      "noMatch": "No opted-out number matches this search.",
+      "searchHint": "Phone number",
+      "showRemoved": "Show removed too",
+      "phone": "Phone number",
+      "reason": "Reason",
+      "note": "Note (optional)",
+      "noteNeeded": "Note",
+      "addedBy": "Added by",
+      "status": "Status",
+      "system": "System",
+      "activeBadge": "Opted out",
+      "removedBadge": "Removed",
+      "removedLine": "By {by} on {at}",
+      "add": "Add Opt-out",
+      "addTitle": "Add an opt-out",
+      "addBody": "This number will never get a WhatsApp campaign until a Marketing Manager or Super Admin removes it.",
+      "addEffect": "Campaigns will skip this number from now on.",
+      "addConfirm": "Add Opt-out",
+      "added": "Number opted out.",
+      "remove": "Remove",
+      "removeTitle": "Remove this opt-out?",
+      "removeBody": "Campaigns may message this number again if the customer agreed. The record stays in the history.",
+      "removeReason": "Reason",
+      "removeHint": "e.g. Customer asked to receive messages again",
+      "removeConfirm": "Remove Opt-out",
+      "removed": "Opt-out removed."
+    },
+    "consent": {
+      "label": "Customer agreed to receive WhatsApp messages from SOGASHO",
+      "hint": "Ask the customer. Leave it unticked if they did not agree.",
+      "line": "WhatsApp messages",
+      "agreed": "Agreed",
+      "declined": "Did not agree",
+      "notAsked": "Not asked"
     }
   }
 }

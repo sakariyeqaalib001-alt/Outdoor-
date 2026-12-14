@@ -19,6 +19,7 @@ import { amountCollected, freeMonthQualifies, isValidIndex, MONTHS_PAID_MAX, typ
 import { submitSale, submitVoucherSale } from "@/server/sales/actions";
 import type { SaleFormData } from "@/server/sales/queries";
 import type { SalePrefill } from "@/server/vouchers/redeem-queries";
+import { WhatsAppConsentBox } from "@/components/whatsapp-consent";
 
 /** One draft per signed-in user on this device, so a draft never carries over to another account. */
 const draftKey = (userId: string, voucher?: SalePrefill) =>
@@ -45,6 +46,7 @@ type Values = {
   planId: string;
   monthsPaid: number;
   freeMonth: boolean;
+  whatsappConsent?: boolean; // W1 (D-60); older drafts on the device do not have it
 };
 type Draft = { requestId: string; startedMonth: string; values: Values };
 
@@ -163,7 +165,8 @@ export function SaleForm({ data, currentMonth, voucher }: { data: SaleFormData; 
         months_paid: months,
         free_month: freeMonth,
       };
-      const r = voucher ? await submitVoucherSale(voucher.voucher_id, payload) : await submitSale(payload);
+      const consent = Boolean(v.whatsappConsent);
+      const r = voucher ? await submitVoucherSale(voucher.voucher_id, payload, consent) : await submitSale(payload, consent);
       if (!r.ok) {
         setResult({ error: r.error });
         return;
@@ -234,6 +237,7 @@ export function SaleForm({ data, currentMonth, voucher }: { data: SaleFormData; 
                 <p id="index-hint" className="text-xs text-muted-foreground">{t("sales.indexHint")}</p>
               </div>
             </div>
+            <WhatsAppConsentBox id="whatsappConsent" checked={Boolean(v.whatsappConsent)} onChange={(c) => set({ whatsappConsent: c })} />
           </div>
         </Panel>
 

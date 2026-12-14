@@ -8,6 +8,7 @@ import { FormSkeleton } from "@/components/page-skeleton";
 import { t } from "@/lib/i18n";
 import { can, getAccess } from "@/server/auth/access";
 import { getLead, getLeadFormData } from "@/server/leads/queries";
+import { getConsent } from "@/server/whatsapp/queries";
 import { LeadFormLoader } from "../../lead-form-loader";
 
 export const metadata: Metadata = { title: t("leads.editTitle") };
@@ -23,8 +24,8 @@ async function EditLead({ params }: { params: Params }) {
   const lead = await getLead(id);
   if (!lead) notFound();
   if (!lead.can_edit) return <Notice icon={Lock} body={t("leads.errors.cannotEdit")} className="mx-auto w-full max-w-2xl" />;
-  const data = await getLeadFormData(lead.city_id);
-  return <LeadFormLoader data={data} lead={lead} />;
+  const [data, consent] = await Promise.all([getLeadFormData(lead.city_id), getConsent("lead", id)]);
+  return <LeadFormLoader data={data} lead={lead} consent={consent === true} />;
 }
 
 export default function EditLeadPage({ params }: { params: Params }) {

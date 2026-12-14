@@ -30,6 +30,7 @@ import {
   ScanLine,
   ListChecks,
   Magnet,
+  MessageCircleOff,
   PieChart,
   type LucideIcon,
 } from "lucide-react";
@@ -101,6 +102,13 @@ export const navigation: NavGroup[] = [
       { key: "voucher-print", label: "nav.voucherPrint", href: "/vouchers/print", icon: Printer, brd: [], permission: ["vouchers.print"] },
       { key: "voucher-verify", label: "nav.voucherVerify", href: "/vouchers/verify", icon: ScanLine, brd: [], permission: ["vouchers.redeem"] },
       { key: "voucher-redemptions", label: "nav.voucherRedemptions", href: "/vouchers/redemptions", icon: ListChecks, brd: [], permission: ["vouchers.redeem"] },
+    ],
+  },
+  {
+    // WhatsApp Customer Engagement (D-60): Campaigns, Inbox and Templates join this group in their own steps (W2–W6).
+    label: "nav.whatsappGroup",
+    items: [
+      { key: "whatsapp-opt-outs", label: "nav.whatsappOptOuts", href: "/whatsapp/opt-outs", icon: MessageCircleOff, brd: [], permission: ["whatsapp.optouts"] },
     ],
   },
   {

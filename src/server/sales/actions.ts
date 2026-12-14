@@ -6,6 +6,7 @@ import { t } from "@/lib/i18n";
 import { duplicateMessage, MONTHS_PAID_MAX, SALE_ERRORS } from "@/lib/sales";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { sendAlertEmailsLater } from "@/server/audit/actions";
+import { recordConsent } from "@/server/whatsapp/consent";
 
 /**
  * Sales registration (Phase 7). The form's values go to public.create_sale, which runs AS the signed-in
@@ -38,7 +39,8 @@ function dbError(message: string | undefined): string {
   return t(key ? SALE_ERRORS[key] : "users.errors.genericError");
 }
 
-export async function submitSale(input: SaleInput): Promise<SubmitResult> {
+/** whatsappConsent: the "agreed to receive WhatsApp messages" tick box (W1, D-60), kept after the sale is saved. */
+export async function submitSale(input: SaleInput, whatsappConsent = false): Promise<SubmitResult> {
   const parsed = saleSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: t("users.errors.checkFields") };
   const supabase = await createSupabaseServerClient();
@@ -51,6 +53,7 @@ export async function submitSale(input: SaleInput): Promise<SubmitResult> {
   if (result.status === "duplicate") {
     return { ok: false, duplicate: true, error: t(duplicateMessage(result.rule ?? "", result.field ?? "")) };
   }
+  await recordConsent(supabase, "sale", result.sale_id!, whatsappConsent);
   revalidatePath("/sales");
   return { ok: true, saleId: result.sale_id!, saleMonth: result.sale_month!, saleStatus: result.sale_status!, existing: Boolean(result.existing) };
 }
@@ -60,7 +63,7 @@ export async function submitSale(input: SaleInput): Promise<SubmitResult> {
  * agent's own, redeemed, this month, no other sale), fixes customer type, phone, branch and "no Free month", then runs
  * the normal create_sale and links the sale to the voucher.
  */
-export async function submitVoucherSale(voucherId: string, input: SaleInput): Promise<SubmitResult> {
+export async function submitVoucherSale(voucherId: string, input: SaleInput, whatsappConsent = false): Promise<SubmitResult> {
   const parsed = saleSchema.safeParse(input);
   if (!uuid.safeParse(voucherId).success || !parsed.success) return { ok: false, error: t("users.errors.checkFields") };
   const supabase = await createSupabaseServerClient();
@@ -73,6 +76,7 @@ export async function submitVoucherSale(voucherId: string, input: SaleInput): Pr
   if (result.status === "duplicate") {
     return { ok: false, duplicate: true, error: t(duplicateMessage(result.rule ?? "", result.field ?? "")) };
   }
+  await recordConsent(supabase, "sale", result.sale_id!, whatsappConsent);
   revalidatePath("/sales");
   revalidatePath("/vouchers", "layout");
   return { ok: true, saleId: result.sale_id!, saleMonth: result.sale_month!, saleStatus: result.sale_status!, existing: Boolean(result.existing) };

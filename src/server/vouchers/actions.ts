@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { t, type MessageKey } from "@/lib/i18n";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { recordConsent } from "@/server/whatsapp/consent";
 
 import { parseCardList } from "@/lib/voucher-print";
 import { batchInput, layoutInput, type BatchInput } from "@/lib/voucher-print-input";
@@ -176,10 +177,14 @@ export async function takeBackVouchers(campaign: string, agent: string, count: n
   return "error" in r ? { error: r.error } : { ok: true, message: t("vouchers.takeBack.done", { n: count }) };
 }
 
-export async function giveVoucher(code: string, name: string, phone: string, city: string): Promise<VoucherResult> {
+export async function giveVoucher(code: string, name: string, phone: string, city: string, whatsappConsent = false): Promise<VoucherResult> {
   if (!uuid.safeParse(city).success) return { error: t("vouchers.errors.city") };
   if (name.trim().length < 2) return { error: t("vouchers.errors.customerName") };
   const r = await run("voucher_distribute", { p_code: code, p_name: name.trim(), p_phone: phone, p_city: city });
+  if (!("error" in r)) {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) await recordConsent(supabase, "voucher", r.data as string, whatsappConsent);
+  }
   return "error" in r ? { error: r.error } : { ok: true, id: r.data as string, message: t("vouchers.give.done", { code: code.toUpperCase(), name: name.trim() }) };
 }
 

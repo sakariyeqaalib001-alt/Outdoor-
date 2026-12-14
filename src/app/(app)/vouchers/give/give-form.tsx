@@ -15,6 +15,7 @@ import { formatDateOnly } from "@/lib/dates";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { giveVoucher, type VoucherResult } from "@/server/vouchers/actions";
+import { WhatsAppConsentBox } from "@/components/whatsapp-consent";
 
 export type HeldCard = { code: string; seq: number; campaign: string; offer: string; customerType: string; expiry: string };
 type City = { id: string; name: string };
@@ -32,6 +33,7 @@ export function GiveForm({ cards, cities, myCity }: { cards: HeldCard[]; cities:
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [city, setCity] = useState(myCity ?? "");
+  const [consent, setConsent] = useState(false);
   const [result, setResult] = useState<VoucherResult>({});
   const [pending, start] = useTransition();
 
@@ -41,12 +43,13 @@ export function GiveForm({ cards, cities, myCity }: { cards: HeldCard[]; cities:
 
   const submit = () =>
     start(async () => {
-      const r = await giveVoucher(code, name, phone, city);
+      const r = await giveVoucher(code, name, phone, city, consent);
       setResult(r);
       if (r.ok) {
         setCode("");
         setName("");
         setPhone("");
+        setConsent(false);
         router.refresh();
       }
     });
@@ -98,6 +101,7 @@ export function GiveForm({ cards, cities, myCity }: { cards: HeldCard[]; cities:
                 </NativeSelect>
               </div>
             </div>
+            <WhatsAppConsentBox id="vg-whatsapp" checked={consent} onChange={setConsent} />
           </div>
         </Panel>
       </div>

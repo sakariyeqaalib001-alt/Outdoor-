@@ -18,6 +18,8 @@ import { can, getAccess } from "@/server/auth/access";
 import { getMyVouchers } from "@/server/vouchers/queries";
 import { getMyRedeemed } from "@/server/vouchers/redeem-queries";
 import { PHASE_BADGE, SALE_STATE_BADGE, VOUCHER_BADGE } from "../voucher-labels";
+import { getConsents } from "@/server/whatsapp/queries";
+import { consentText } from "@/components/whatsapp-consent";
 
 export const metadata: Metadata = { title: t("nav.myVouchers") };
 
@@ -27,6 +29,7 @@ async function Mine() {
   if (!can(access, "vouchers.distribute")) return <AccessDenied />;
   if (access.roles.includes("super_admin")) return <Notice icon={Ban} body={t("vouchers.mine.superAdmin")} className="mx-auto w-full max-w-2xl" />;
   const [{ campaigns, vouchers }, redeemed] = await Promise.all([getMyVouchers(), getMyRedeemed()]);
+  const consents = await getConsents("voucher", vouchers.filter((v) => v.customer_name).map((v) => v.id));
   const toRegister = redeemed.filter((r) => r.state === "open").length;
   const sum = (k: "holding" | "distributed" | "redeemed") => campaigns.reduce((s, c) => s + c[k], 0);
   const canGive = campaigns.some((c) => c.phase !== "ended" && c.holding > 0);
@@ -135,6 +138,7 @@ async function Mine() {
                         <>
                           <span className="font-semibold">{v.customer_name}</span>
                           {v.customer_phone ? <span className="block text-xs text-muted-foreground tabular-nums">{maskPhone(v.customer_phone)}</span> : null}
+                          <span className="block text-xs text-muted-foreground">{`${t("whatsapp.consent.line")}: ${consentText(consents.has(v.id) ? consents.get(v.id)! : null)}`}</span>
                         </>
                       ) : "—"}
                     </TableCell>

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { t } from "@/lib/i18n";
 import { leadErrorKey } from "@/lib/leads";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { recordConsent } from "@/server/whatsapp/consent";
 
 /**
  * Lead Management L1 (D-59, T-59). The database (public.lead_create / lead_update / lead_lost_reason_save) checks the
@@ -25,6 +26,7 @@ export type LeadInput = {
   status: "hot" | "potential" | "cold";
   next_follow_up: string;
   notes: string;
+  whatsapp_consent: boolean; // "agreed to receive WhatsApp messages" (W1, D-60) — kept apart from the lead itself
 };
 
 export type LeadResult =
@@ -46,9 +48,12 @@ const schema = z.object({
   status: z.enum(["hot", "potential", "cold"]),
   next_follow_up: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]),
   notes: z.string().trim().max(1000),
+  whatsapp_consent: z.boolean(),
 });
 
-function payload(input: LeadInput) {
+function payload(full: LeadInput) {
+  const input: Omit<LeadInput, "whatsapp_consent"> & { whatsapp_consent?: boolean } = { ...full };
+  delete input.whatsapp_consent; // kept apart from the lead (W1)
   return { ...input, next_follow_up: input.next_follow_up || null, business_name: input.business_name || null, notes: input.notes || null };
 }
 
@@ -67,8 +72,10 @@ export async function createLead(input: LeadInput): Promise<LeadResult> {
   if (!supabase) return { ok: false, error: t("auth.notConfigured") };
   const { data, error } = await supabase.rpc("lead_create", { p: payload(parsed.data) });
   if (error) return { ok: false, error: t(leadErrorKey(error.message)) };
+  const result = interpret(data as Raw);
+  if (result.ok) await recordConsent(supabase, "lead", result.leadId, parsed.data.whatsapp_consent);
   revalidatePath("/leads", "layout");
-  return interpret(data as Raw);
+  return result;
 }
 
 export async function updateLead(id: string, input: LeadInput): Promise<LeadResult> {
@@ -78,8 +85,10 @@ export async function updateLead(id: string, input: LeadInput): Promise<LeadResu
   if (!supabase) return { ok: false, error: t("auth.notConfigured") };
   const { data, error } = await supabase.rpc("lead_update", { p_lead: id, p: payload(parsed.data) });
   if (error) return { ok: false, error: t(leadErrorKey(error.message)) };
+  const result = interpret(data as Raw);
+  if (result.ok) await recordConsent(supabase, "lead", id, parsed.data.whatsapp_consent);
   revalidatePath("/leads", "layout");
-  return interpret(data as Raw);
+  return result;
 }
 
 export type ReasonResult = { ok?: boolean; error?: string; message?: string };

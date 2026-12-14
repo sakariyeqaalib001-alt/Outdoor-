@@ -21,6 +21,8 @@ import { NewCaseButton } from "../../audit/case-forms";
 import { saleRefunds } from "@/server/refunds/queries";
 import { getSale } from "@/server/sales/queries";
 import { getSaleVoucher } from "@/server/vouchers/redeem-queries";
+import { getConsent } from "@/server/whatsapp/queries";
+import { consentText } from "@/components/whatsapp-consent";
 import { RefundStatusBadge, RequestRefundButton } from "../../refunds/refund-ui";
 import { SaleStatusBadge } from "../sales-table";
 
@@ -44,7 +46,9 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const sale = UUID.test(id) ? await getSale(id) : null;
   if (!sale) return <Notice icon={SearchX} body={t("sales.notFound")} />;
   const saved = typeof query.saved === "string" ? SAVED[query.saved] : undefined;
-  const [decisions, access, refunds, voucher] = await Promise.all([listDecisions("sales", sale.id), getAccess(), saleRefunds(sale.id), getSaleVoucher(sale.id)]);
+  const [decisions, access, refunds, voucher, consent] = await Promise.all([
+    listDecisions("sales", sale.id), getAccess(), saleRefunds(sale.id), getSaleVoucher(sale.id), getConsent("sale", sale.id),
+  ]);
   // Refund (Phase 12): an approved sale with no refund waiting or approved; the database checks scope again.
   const canRequestRefund =
     can(access, "refunds.submit") && sale.status === "approved" && !refunds.some((r) => r.status !== "rejected");
@@ -89,11 +93,12 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
         <Panel title={t("sales.groups.customer")}>
           <FigureList
             size="md"
-            className="grid-cols-1 sm:grid-cols-3"
+            className="grid-cols-1 sm:grid-cols-2"
             items={[
               [t("sales.type"), t(`sales.types.${sale.customer_type}`)],
               [t("sales.phone"), sale.phone ?? "—"],
               [t("sales.index"), sale.index ?? "—"],
+              [t("whatsapp.consent.line"), consentText(consent)],
             ]}
           />
         </Panel>
