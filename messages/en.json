@@ -1144,7 +1144,9 @@
       "lead_assigned": "Lead {leadNo} ({customer}) was moved to you.",
       "wa_campaign_pending": "{agent} submitted the WhatsApp campaign {campaign} — waiting for your approval.",
       "wa_campaign_approved": "Your WhatsApp campaign {campaign} was approved.",
-      "wa_campaign_rejected": "Your WhatsApp campaign {campaign} was rejected: {reason}"
+      "wa_campaign_rejected": "Your WhatsApp campaign {campaign} was rejected: {reason}",
+      "wa_campaign_completed": "Your WhatsApp campaign {campaign} has finished sending.",
+      "wa_campaign_paused": "Your WhatsApp campaign {campaign} paused itself: Meta stopped its template. Check the template, then resume it."
     }
   },
   "audit": {
@@ -3801,7 +3803,9 @@
       "connection_check": "Connection check",
       "test_message": "Test message",
       "template_submit": "Template sent to Meta",
-      "template_status": "Template status check"
+      "template_status": "Template status check",
+      "campaign_send": "Campaign message",
+      "campaign_test": "Campaign test"
     },
     "reasons": {
       "customer_asked": "Customer asked",
@@ -3819,7 +3823,8 @@
       "removeReason": "Give a reason of at least 5 characters.",
       "notFound": "This opt-out was not found or is already removed.",
       "phone": "Enter a valid 063 or 065 number.",
-      "notAllowed": "You are not allowed to do this."
+      "notAllowed": "You are not allowed to do this.",
+      "dailyLimit": "The daily limit must be a whole number from 1 to 100,000."
     },
     "connection": {
       "title": "Connection",
@@ -3860,7 +3865,9 @@
       "save": "Save Sending Settings",
       "liveTitle": "Switch to Live?",
       "liveBody": "Approved campaigns will go to real customers. Do this only on go-live day.",
-      "liveConfirm": "Switch to Live"
+      "liveConfirm": "Switch to Live",
+      "dailyLimit": "Daily limit (people per 24 hours)",
+      "dailyLimitHint": "250 until Meta verifies the business. Raise it only when Meta raises your limit."
     },
     "settings": {
       "saved": "WhatsApp settings saved."
@@ -4226,7 +4233,7 @@
       "new": "New Campaign",
       "back": "All campaigns",
       "backToCampaign": "Back to the campaign",
-      "intro": "A campaign sends one template to one saved audience. Every campaign is approved by someone other than the person who prepared it. Nothing is sent yet — sending is switched on in the next step.",
+      "intro": "A campaign sends one template to one saved audience. Every campaign is approved by someone other than the person who prepared it, then sent at a safe pace (08:00–20:00, within the daily limit).",
       "listTitle": "Campaigns",
       "count": "{n} campaigns.",
       "countOne": "1 campaign.",
@@ -4249,6 +4256,9 @@
         "draft": "Draft",
         "pending": "Waiting for Approval",
         "approved": "Approved",
+        "sending": "Sending",
+        "paused": "Paused",
+        "completed": "Completed",
         "rejected": "Rejected",
         "cancelled": "Cancelled"
       },
@@ -4319,7 +4329,7 @@
         "pendingStrip": "Waiting for approval. Check the message and the people, then approve or reject it.",
         "pendingOwn": "Waiting for approval by someone else — you cannot approve your own campaign.",
         "rejectedStrip": "Rejected by {who}: {reason}. Edit it and submit it again.",
-        "approvedStrip": "Approved by {who}. The list of people is fixed. Sending: {when} — sending is switched on in the next step, so nothing is sent yet.",
+        "approvedStrip": "Approved by {who}. The list of people is fixed. Sending: {when}.",
         "cancelledStrip": "Cancelled by {who}: {reason}.",
         "templateWaiting": "Meta has not approved the template yet (it is {status}). This campaign is only sent once Meta approves it.",
         "audienceOff": "Its audience is switched off. Switch it on or choose another audience before submitting.",
@@ -4339,7 +4349,7 @@
         "openAudience": "Open the audience",
         "openSource": "Open the campaign it was copied from",
         "people": "People",
-        "peopleBody": "The fixed list. Only the first 500 are shown.",
+        "peopleBody": "The fixed list with each person's status. Only the first 500 are shown.",
         "willGet": "Will be messaged",
         "leftOutList": "Left out",
         "nobody": "Nobody here.",
@@ -4351,7 +4361,17 @@
         "stateWaiting": "Waiting to be sent",
         "stateCancelled": "Cancelled",
         "firstOf": "Showing the first {shown} of {n}.",
-        "history": "History"
+        "history": "History",
+        "sendingStrip": "Sending since {when}. Each person is checked again just before their message.",
+        "pausedStrip": "Paused by {who}. Nothing more is sent until it is resumed.",
+        "pausedTemplate": "Paused by itself: Meta paused, disabled or rejected the template, or it was switched off. Fix the template, then resume.",
+        "completedStrip": "Completed {when}. Everyone has been sent to, skipped or failed.",
+        "sendNow": "Send Now",
+        "pause": "Pause",
+        "resume": "Resume",
+        "sendTest": "Send a Test",
+        "cancelRest": "Cancel the Rest",
+        "notConnected": "Sending needs the Meta keys on this server (never on the training site)."
       },
       "confirm": {
         "back": "Go Back",
@@ -4374,7 +4394,7 @@
         },
         "cancel": {
           "title": "Cancel This Campaign?",
-          "body": "Nobody will be messaged by it. It stays on record and cannot be restarted — duplicate it to run it again.",
+          "body": "Nobody else will be messaged by it. People already sent stay on record. It cannot be restarted — duplicate it to run it again.",
           "button": "Cancel Campaign"
         }
       },
@@ -4390,14 +4410,26 @@
         "approvedCountOne": "Approved — 1 person fixed",
         "rejected": "Rejected",
         "cancelled": "Cancelled",
-        "duplicated": "Duplicated"
+        "duplicated": "Duplicated",
+        "started": "Sending started",
+        "paused": "Paused",
+        "pausedTemplate": "Paused by itself (template stopped at Meta)",
+        "resumed": "Resumed",
+        "completed": "Completed",
+        "testOk": "Test sent to the test numbers",
+        "testFailed": "Test send failed"
       },
       "done": {
         "saved": "Campaign saved.",
         "submitted": "Submitted for approval.",
         "approved": "Campaign approved. The list of people is fixed.",
         "rejected": "Campaign rejected.",
-        "cancelled": "Campaign cancelled."
+        "cancelled": "Campaign cancelled.",
+        "paused": "Campaign paused.",
+        "resumed": "Campaign resumed.",
+        "busy": "The sender is already running — check again in a minute.",
+        "sentNow": "Sent {sent}, not sent {failed}.",
+        "tested": "Test sent to {ok} of {n} test numbers."
       },
       "errors": {
         "name": "Give the campaign a name of 3 to 120 characters.",
@@ -4412,8 +4444,90 @@
         "state": "This cannot be done at the campaign's current status.",
         "empty": "Nobody in this audience can be messaged with this template.",
         "self": "You cannot approve or reject a campaign you prepared or submitted.",
-        "reason": "Give a reason of 3 to 300 characters."
+        "reason": "Give a reason of 3 to 300 characters.",
+        "notConnected": "This server is not connected to Meta (keys missing, or the training site).",
+        "testFailed": "The test could not be sent. See Settings → WhatsApp → Meta call log for the reason.",
+        "templateWaiting": "Meta has not approved the template yet, so it cannot be sent.",
+        "testOff": "Switch WhatsApp to Test or Live and add test numbers first (Settings → WhatsApp)."
+      },
+      "sentOf": "{sent} / {n}",
+      "next": {
+        "finishing": "Waiting for the last answers from Meta.",
+        "scheduled": "Starts at {when}.",
+        "templateWaiting": "Waiting for Meta to approve the template — nothing is sent until then.",
+        "templateProblem": "Meta stopped the template — the campaign pauses itself.",
+        "off": "WhatsApp is not Live — nothing is sent until a Super Admin switches it to Live in Settings.",
+        "hours": "Outside sending hours — continues at 08:00 East Africa Time.",
+        "limit": "The daily limit ({limit}) is reached — continues from about {when}.",
+        "ok": "Sending: a small batch every minute."
+      },
+      "progress": {
+        "title": "Progress",
+        "body": "{out} of {n} people sent so far.",
+        "bar": "{out} of {n} sent",
+        "waiting": "Waiting",
+        "sentOut": "Sent (Meta accepted)",
+        "delivered": "Delivered",
+        "read": "Read",
+        "failed": "Failed",
+        "skipped": "Skipped",
+        "retrying": "{n} will be tried again (Meta was busy or the network failed)."
+      },
+      "people": {
+        "tabs": {
+          "all": "Everyone",
+          "waiting": "Waiting",
+          "sent": "Sent",
+          "problems": "Failed / Skipped",
+          "left": "Left out"
+        },
+        "statuses": {
+          "pending": "Waiting",
+          "sending": "Sending",
+          "accepted": "Sent",
+          "sent": "Sent",
+          "delivered": "Delivered",
+          "read": "Read",
+          "failed": "Failed",
+          "skipped": "Skipped",
+          "cancelled": "Cancelled"
+        },
+        "retryAt": "Tries again {when}"
+      },
+      "skip": {
+        "opted_out": "Opted out",
+        "not_agreed": "No longer agreed",
+        "recent": "Messaged by another campaign in the last 7 days",
+        "renewed": "Renewed since approval",
+        "voucher_closed": "Voucher used, revoked or expired",
+        "lead_closed": "Lead converted or lost",
+        "record_gone": "Survey answer deleted"
+      },
+      "sender": {
+        "off": "WhatsApp is not Live — nothing was sent.",
+        "hours": "Outside sending hours (08:00–20:00) — nothing was sent.",
+        "limit": "The daily limit is reached — nothing was sent.",
+        "error": "The sender could not run. Try again in a minute."
       }
+    },
+    "sender": {
+      "title": "Campaign Sender",
+      "body": "Sends approved campaigns every minute, 08:00–20:00 East Africa Time, only in Live mode and within the daily limit. Meta's delivered / read updates and STOP replies arrive at the address below.",
+      "states": {
+        "off": "Not Live",
+        "hours": "Outside hours",
+        "limit": "Daily limit reached",
+        "ok": "Ready"
+      },
+      "used": "Messaged in the last 24 hours",
+      "left": "Can still be messaged",
+      "campaigns": "Campaigns sending",
+      "lastUpdate": "Last update from Meta",
+      "webhook": "Address for Meta's updates",
+      "keyVerify": "Verify token (WHATSAPP_VERIFY_TOKEN)",
+      "keySecret": "App secret (WHATSAPP_APP_SECRET)",
+      "webhookHint": "In Meta's app dashboard → WhatsApp → Configuration, enter this address and the same verify token, then subscribe to \"messages\". It only works once the system has a public address.",
+      "trainingNote": "The training site never sends WhatsApp messages and has no address for Meta's updates."
     }
   }
 }

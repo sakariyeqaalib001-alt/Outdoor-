@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Ban, Check, Copy, Pencil, Send, X } from "lucide-react";
+import { Ban, Check, Copy, FlaskConical, Pause, Pencil, Play, Send, X, Zap } from "lucide-react";
 import { FormMessage } from "@/components/auth/form-message";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { t, type MessageKey } from "@/lib/i18n";
 import type { CampaignStatus } from "@/lib/whatsapp-campaigns";
 import {
-  approveCampaign, cancelCampaign, duplicateCampaign, rejectCampaign, submitCampaign, type CampaignResult,
+  approveCampaign, cancelCampaign, duplicateCampaign, pauseCampaign, rejectCampaign, resumeCampaign, sendNow, sendTest, submitCampaign, type CampaignResult,
 } from "@/server/whatsapp/campaign-actions";
 
 const Line = ({ label, value }: { label: string; value: React.ReactNode }) => (
@@ -21,9 +21,12 @@ const Line = ({ label, value }: { label: string; value: React.ReactNode }) => (
 type Kind = "submit" | "approve" | "reject" | "cancel";
 const NEEDS_REASON: Kind[] = ["reject", "cancel"];
 
-/** The campaign's buttons (W4): Edit · Submit · Approve · Reject · Cancel · Duplicate, each with a short confirmation. */
-export function CampaignActions({ id, status, canEdit, canDecide, summary }: {
-  id: string; status: CampaignStatus; canEdit: boolean; canDecide: boolean;
+/**
+ * The campaign's buttons (W4, W5): Edit · Submit · Approve · Reject · Pause · Resume · Send Now · Send a Test · Cancel ·
+ * Duplicate. Submit, Approve, Reject and Cancel ask first, with a summary.
+ */
+export function CampaignActions({ id, status, canEdit, canDecide, canSend, summary }: {
+  id: string; status: CampaignStatus; canEdit: boolean; canDecide: boolean; canSend: boolean;
   summary: { name: string; audience: string; template: string; people: string; when: string };
 }) {
   const router = useRouter();
@@ -32,7 +35,9 @@ export function CampaignActions({ id, status, canEdit, canDecide, summary }: {
   const [result, setResult] = useState<CampaignResult>();
   const [pending, start] = useTransition();
   const editable = status === "draft" || status === "rejected";
-  const cancellable = status !== "cancelled";
+  const cancellable = status !== "cancelled" && status !== "completed";
+  const running = status === "approved" || status === "sending";
+  const started = status === "sending" || status === "paused";
 
   const run = (fn: () => Promise<CampaignResult>, goTo?: (r: CampaignResult) => string | null) =>
     start(async () => {
@@ -69,6 +74,20 @@ export function CampaignActions({ id, status, canEdit, canDecide, summary }: {
             <Button type="button" disabled={pending} className="h-11 md:h-9" onClick={() => show("submit")}><Send aria-hidden="true" />{t("whatsapp.campaigns.page.submit")}</Button>
           </>
         ) : null}
+        {canEdit && running ? (
+          <>
+            <Button type="button" disabled={pending || !canSend} className="h-11 md:h-9" onClick={() => run(() => sendNow(id))}><Zap aria-hidden="true" />{t("whatsapp.campaigns.page.sendNow")}</Button>
+            <Button type="button" variant="outline" disabled={pending} className="h-11 md:h-9" onClick={() => run(() => pauseCampaign(id))}><Pause aria-hidden="true" />{t("whatsapp.campaigns.page.pause")}</Button>
+          </>
+        ) : null}
+        {canEdit && status === "paused" ? (
+          <Button type="button" disabled={pending} className="h-11 md:h-9" onClick={() => run(() => resumeCampaign(id))}><Play aria-hidden="true" />{t("whatsapp.campaigns.page.resume")}</Button>
+        ) : null}
+        {canEdit && status !== "cancelled" && status !== "completed" ? (
+          <Button type="button" variant="outline" disabled={pending || !canSend} className="h-11 md:h-9" onClick={() => run(() => sendTest(id))}>
+            <FlaskConical aria-hidden="true" />{t("whatsapp.campaigns.page.sendTest")}
+          </Button>
+        ) : null}
         {canEdit && status !== "draft" ? (
           <Button type="button" variant="outline" disabled={pending} className="h-11 md:h-9"
             onClick={() => run(() => duplicateCampaign(id), (r) => (r.id ? `/whatsapp/campaigns/${r.id}/edit` : null))}>
@@ -77,10 +96,11 @@ export function CampaignActions({ id, status, canEdit, canDecide, summary }: {
         ) : null}
         {canEdit && cancellable ? (
           <Button type="button" variant="outline" disabled={pending} className="h-11 text-destructive md:h-9" onClick={() => show("cancel")}>
-            <Ban aria-hidden="true" />{t("whatsapp.campaigns.page.cancel")}
+            <Ban aria-hidden="true" />{t(started ? "whatsapp.campaigns.page.cancelRest" : "whatsapp.campaigns.page.cancel")}
           </Button>
         ) : null}
       </div>
+      {!canSend && canEdit && status !== "cancelled" && status !== "completed" ? <p className="text-xs text-muted-foreground">{t("whatsapp.campaigns.page.notConnected")}</p> : null}
       <FormMessage error={open ? undefined : result?.error} notice={result?.ok ? result.message : undefined} />
 
       {open ? (

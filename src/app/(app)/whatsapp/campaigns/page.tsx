@@ -76,7 +76,10 @@ async function Content({ searchParams }: { searchParams: Search }) {
                   </TableCell>
                   <TableCell>{t(`whatsapp.templates.audiences.${r.audience}`)}</TableCell>
                   <TableCell className="whitespace-normal">{r.template_name}</TableCell>
-                  <TableCell className="text-right font-semibold tabular-nums">{r.eligible_count === null ? "—" : formatCount(r.eligible_count)}</TableCell>
+                  <TableCell className="text-right font-semibold tabular-nums">
+                    {r.eligible_count === null ? "—" : ["sending", "paused", "completed"].includes(r.status) || r.sent_count > 0
+                      ? t("whatsapp.campaigns.sentOf", { sent: formatCount(r.sent_count), n: formatCount(r.eligible_count) }) : formatCount(r.eligible_count)}
+                  </TableCell>
                   <TableCell className="tabular-nums">{r.send_at ? formatBusinessDateTime(new Date(r.send_at)) : t("whatsapp.campaigns.asSoon")}</TableCell>
                   <TableCell><StatusBadge status={CAMPAIGN_BADGE[r.status]} label={t(`whatsapp.campaigns.statuses.${r.status}`)} /></TableCell>
                   <TableCell className="tabular-nums">{formatBusinessDateTime(new Date(r.updated_at))}</TableCell>

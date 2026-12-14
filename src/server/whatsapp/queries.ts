@@ -1,6 +1,8 @@
 import "server-only";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { WhatsAppMode } from "@/lib/whatsapp";
+import type { SenderState } from "@/lib/whatsapp-campaigns";
+import { appLink } from "@/server/email/provider";
 import { whatsappKeyStatus } from "./meta";
 
 /** WhatsApp W1 reads (D-60). Row Level Security decides who sees what; these only shape the rows. */
@@ -19,19 +21,26 @@ export type WhatsAppConfig = {
   last_check: { display_phone_number?: string; verified_name?: string; name_status?: string; quality_rating?: string; messaging_limit?: string } | null;
   last_ok_at: string | null;
   last_failed_at: string | null;
+  daily_limit: number;
+  last_status_at: string | null;
 };
+export type SenderOverview = SenderState & { last_status_at: string | null; sending: number };
 export type ApiLogRow = {
   id: string; occurred_at: string; operation: string; ok: boolean; http_status: number | null; error_category: string | null;
   error_code: string | null; meta_message_id: string | null; actor: string | null;
 };
 
-export async function getWhatsAppSettings(): Promise<{ config: WhatsAppConfig | null; log: ApiLogRow[]; keys: ReturnType<typeof whatsappKeyStatus> }> {
+export async function getWhatsAppSettings(): Promise<{
+  config: WhatsAppConfig | null; log: ApiLogRow[]; keys: ReturnType<typeof whatsappKeyStatus>; sender: SenderOverview | null; webhookUrl: string;
+}> {
   const supabase = await client();
-  const [config, log] = await Promise.all([
-    supabase.from("whatsapp_config").select("mode, test_numbers, support_contact, last_check_at, last_check_ok, last_check, last_ok_at, last_failed_at").maybeSingle(),
+  const [config, log, sender] = await Promise.all([
+    supabase.from("whatsapp_config")
+      .select("mode, test_numbers, support_contact, last_check_at, last_check_ok, last_check, last_ok_at, last_failed_at, daily_limit, last_status_at").maybeSingle(),
     supabase.from("whatsapp_api_log")
       .select("id, occurred_at, operation, ok, http_status, error_category, error_code, meta_message_id, user_profiles(full_name)")
       .order("occurred_at", { ascending: false }).limit(20),
+    supabase.rpc("whatsapp_sender_overview"),
   ]);
   return {
     config: (config.data ?? null) as WhatsAppConfig | null,
@@ -39,6 +48,8 @@ export async function getWhatsAppSettings(): Promise<{ config: WhatsAppConfig | 
       ...r, actor: r.user_profiles?.full_name ?? null,
     })),
     keys: whatsappKeyStatus(),
+    sender: (sender.data ?? null) as SenderOverview | null,
+    webhookUrl: appLink("/api/whatsapp/webhook"),
   };
 }
 

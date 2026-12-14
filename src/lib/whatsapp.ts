@@ -7,7 +7,7 @@ import type { MessageKey } from "@/lib/i18n";
 export const WHATSAPP_MODES = ["off", "test", "live"] as const;
 export type WhatsAppMode = (typeof WHATSAPP_MODES)[number];
 
-export const OPT_OUT_REASONS = ["customer_asked", "wrong_number", "other"] as const; // stop_reply is added by the system (W6)
+export const OPT_OUT_REASONS = ["customer_asked", "wrong_number", "other"] as const; // stop_reply is added by the system (W5 webhook)
 export type OptOutReason = (typeof OPT_OUT_REASONS)[number] | "stop_reply";
 
 export const ERROR_CATEGORIES = [
@@ -69,6 +69,7 @@ export const WHATSAPP_ERRORS: Record<string, MessageKey> = {
   // Longer codes first: the first code found in the message wins.
   WA_CAMPAIGN_TEMPLATE_STATUS: "whatsapp.campaigns.errors.templateStatus",
   WA_CAMPAIGN_TEMPLATE_PLACE: "whatsapp.campaigns.errors.templatePlace",
+  WA_CAMPAIGN_TEMPLATE_WAITING: "whatsapp.campaigns.errors.templateWaiting",
   WA_CAMPAIGN_TEMPLATE: "whatsapp.campaigns.errors.template",
   WA_CAMPAIGN_TIME_PASSED: "whatsapp.campaigns.errors.timePassed",
   WA_CAMPAIGN_TIME: "whatsapp.campaigns.errors.time",
@@ -80,6 +81,8 @@ export const WHATSAPP_ERRORS: Record<string, MessageKey> = {
   WA_CAMPAIGN_EMPTY: "whatsapp.campaigns.errors.empty",
   WA_CAMPAIGN_SELF: "whatsapp.campaigns.errors.self",
   WA_CAMPAIGN_REASON: "whatsapp.campaigns.errors.reason",
+  WA_TEST_OFF: "whatsapp.campaigns.errors.testOff",
+  WA_DAILY_LIMIT: "whatsapp.errors.dailyLimit",
   INVALID_PHONE: "whatsapp.errors.phone",
   PHONE_PREFIX: "whatsapp.errors.phone",
   "not allowed": "whatsapp.errors.notAllowed",

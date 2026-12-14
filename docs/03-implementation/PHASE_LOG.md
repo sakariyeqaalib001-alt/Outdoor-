@@ -2156,3 +2156,39 @@ Under each value: who changed it last and when; every change also goes to the ac
 | `npm run check` | exit 0 — **62 files / 850 tests passed**, build OK |
 
 **Owner steps:** paste `supabase/sql-editor/20270101090000_whatsapp_campaigns.sql` into the SQL Editor of **Outdoor** and of **Outdoor Training** — done on both ("Pasted on both").
+
+## WhatsApp W5 — sending and statuses — 14 Dec 2026
+
+**Status:** Built and checked locally; the SQL was pasted on Outdoor and Outdoor Training ("Pasted on both"); browser-checked on the training site as Super Admin (the approved-campaign screens only by tests — no second approver on training, and training never sends); the owner also prepared and submitted "DECEMBER OFFER" there. ✅ **Accepted by owner 14 Dec 2026** ("Accept W5"); CI pending. Owner: "Agree, build W5" to the W5 plan with the recommended answers (Send a Test to the test numbers, real sending only in Live; daily limit setting, default 250; 3 retries; pause / resume / cancel the rest without a new approval; a stopped template pauses the campaign; STOP / JOOJI opt out at once; notifications on complete / self-pause). Decisions: D-60, T-67 (also CLAUDE.md: the secret-key rule now lists the WhatsApp sender and webhook).
+
+- **The sender** (server only, never the browser): every minute (timer while the app runs where the Meta keys are set, or the host's scheduler calling `/api/cron/whatsapp-send` with `CRON_SECRET`), straight after an approval or a resume, and **Send Now**. It sends only in **Live** mode, **08:00–20:00** East Africa Time, when the campaign's time has come, when **Meta approved the template**, and within the **daily limit**. Each person is **claimed first** (never sent twice) and **checked again** just before their message (opted out, no longer agreed, messaged by another campaign in 7 days, renewed, voucher used / revoked / expired, lead converted or lost, survey answer deleted → skipped with the reason).
+- **Results:** Meta accepted → Sent; temporary problems retried after about 5, 30 and 120 minutes, then Failed; permanent problems (e.g. not a WhatsApp number) Failed at once with the reason; a set-up problem (keys) waits; a template problem pauses the campaign itself. Every attempt is in the Meta call log. A campaign with nobody waiting becomes **Completed** and its creator is told.
+- **Meta's updates** (`/api/whatsapp/webhook`, Meta's signature checked on every call): Sent → Delivered → Read, never backwards; Failed after Sent. A reply that is just **STOP** or **JOOJI** opts the number out at once. Other replies are only counted (the Inbox keeps them from W6). Only message ids and statuses are logged — never text or numbers. **Works only once the system has a public address.**
+- **Campaign page:** a **Progress** card (waiting, sent, delivered, read, failed, skipped, a bar) and what happens next in plain words (e.g. "WhatsApp is not Live", "Outside sending hours — continues at 08:00", "The daily limit is reached — continues from about …"); buttons **Send Now**, **Pause**, **Resume**, **Send a Test**, **Cancel the Rest**; the people list in tabs (Everyone, Waiting, Sent, Failed / Skipped, Left out) with each person's status, time and reason. Campaigns list: Sending / Paused / Completed and "sent / people".
+- **Settings → WhatsApp:** the **daily limit**; a **Campaign Sender** panel — Ready / Not Live / Outside hours / Daily limit reached, messaged in the last 24 hours, can still be messaged, campaigns sending, last update from Meta, the address to give Meta, and whether `WHATSAPP_VERIFY_TOKEN` and `WHATSAPP_APP_SECRET` are set (never their values).
+- **Not in W5:** the Inbox and replies (W6); message history on customer / lead / voucher pages and the report (W7).
+- **Changed:**
+  - Database: `supabase/migrations/20270102090000_whatsapp_sending.sql` (+ `supabase/sql-editor/20270102090000_whatsapp_sending.sql`, `supabase/fresh-project/all_changes_in_order.sql`).
+  - App: new `src/lib/whatsapp-send.ts`, `src/server/whatsapp/sender.ts`, `src/server/whatsapp/scheduler.ts`, `src/app/api/cron/whatsapp-send/route.ts`, `src/app/api/whatsapp/webhook/route.ts`, `src/app/(app)/whatsapp/campaigns/[id]/campaign-progress.tsx`; edited `src/instrumentation.ts`, `src/proxy.ts` (webhook needs no sign-in), `src/lib/supabase/admin.ts` (allowed uses), `src/server/whatsapp/meta.ts` (sendTemplate, key names), `campaign-actions.ts` (pause, resume, Send Now, Send a Test), `campaigns.ts`, `queries.ts`, `actions.ts` (daily limit), `src/lib/whatsapp-campaigns.ts`, `src/lib/whatsapp.ts`, `src/lib/notifications.ts`, the campaign list / page / buttons / labels, Settings → WhatsApp, `messages/en.json`, `.env.example` (names only).
+  - Tests: new `tests/db/whatsapp-sending.test.ts` (11), `tests/unit/whatsapp-sending.test.ts` (7).
+  - Docs: `DECISIONS.md` (T-67, W5 answers in D-60), `CLAUDE.md` (secret-key rule), `docs/06-operations/pilot-readiness.md` (cron and Meta webhook set-up at go-live).
+
+**Commands run (14 Dec 2026, local)**
+| Command | Result |
+|---|---|
+| `npx vitest run tests/db/whatsapp-sending.test.ts` | first: 8 failed — the test switched a template in use to "waiting for Meta" (not allowed: in use means approved), and the campaign it left behind used the later tests' daily limit; fixed the test. **11 passed**; all WhatsApp database tests **45 passed** |
+| `npx vitest run tests/unit/whatsapp-sending.test.ts` | first: 1 failed (the test set the wrong variable for the training site); fixed — **7 passed** |
+| `npx tsc --noEmit`, `npx eslint` | clean |
+| `npm run check` | exit 0 — **64 files / 868 tests passed**, build OK |
+
+**Browser check (14 Dec 2026, training site :3001, Super Admin)** — after the owner pasted the W5 file on both ("Pasted on both"):
+| Check | Result |
+|---|---|
+| Settings → WhatsApp | daily limit field (250); **Campaign Sender** panel: Not Live, 0 / 250 messaged, 250 can still be messaged, 0 campaigns sending, no update from Meta, the training note (no webhook here) ✔ |
+| Daily limit | 0 refused ("whole number from 1 to 100,000"); 300 saved and shown (0 / 300); set back to 250 ✔ |
+| Campaign page (Waiting for Approval) | **Send a Test** shown but off, with "Sending needs the Meta keys on this server (never on the training site)"; no Send Now / Pause before approval ✔ |
+| `/api/whatsapp/webhook` | reachable without signing in (not sent to the sign-in page); Meta's check refused (403) and updates refused on the training site (404) ✔ |
+| `/api/cron/whatsapp-send` | 401 without the secret ✔ |
+| Progress card, Pause / Resume / Send Now, people tabs | **not seen in the browser**: they appear once a campaign is approved, and the training site has no second approver (see W4) and never sends. Covered by the database tests (sending, retries, statuses, STOP, pause / resume / cancel) and the build |
+
+**Owner steps:** paste `supabase/sql-editor/20270102090000_whatsapp_sending.sql` into the SQL Editor of **Outdoor** and of **Outdoor Training** — done on both ("Pasted on both"). Nothing else now: the two new keys and Meta's webhook set-up wait for hosting (written in pilot-readiness.md).

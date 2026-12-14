@@ -1,12 +1,17 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 import { t, type MessageKey } from "@/lib/i18n";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { WHATSAPP_ERRORS, whatsappErrorKey } from "@/lib/whatsapp";
 import { eatInputToIso, type CampaignSummary } from "@/lib/whatsapp-campaigns";
+import type { SendTemplate } from "@/lib/whatsapp-send";
+import { can, getAccess } from "@/server/auth/access";
 import { previewCampaign } from "./campaigns";
+import { metaReady, sendTemplate } from "./meta";
+import { runSender } from "./sender";
 
 /**
  * WhatsApp campaigns (W4, D-60, T-66): the live count, save, submit, approve, reject, cancel and duplicate. Each runs AS
@@ -81,7 +86,51 @@ export async function submitCampaign(id: string): Promise<Result> {
 }
 
 export async function approveCampaign(id: string): Promise<Result> {
-  return act(id, "whatsapp_campaign_approve", {}, "whatsapp.campaigns.done.approved");
+  const r = await act(id, "whatsapp_campaign_approve", {}, "whatsapp.campaigns.done.approved");
+  if (r.ok) after(() => runSender().then(() => undefined, () => undefined));   // starts at once when it may (W5)
+  return r;
+}
+
+export async function pauseCampaign(id: string): Promise<Result> {
+  return act(id, "whatsapp_campaign_pause", {}, "whatsapp.campaigns.done.paused");
+}
+
+export async function resumeCampaign(id: string): Promise<Result> {
+  const r = await act(id, "whatsapp_campaign_resume", {}, "whatsapp.campaigns.done.resumed");
+  if (r.ok) after(() => runSender().then(() => undefined, () => undefined));
+  return r;
+}
+
+/** Send Now (W5): one round of the sender, after a permission check. The database still decides who may be sent. */
+export async function sendNow(id: string): Promise<Result> {
+  if (!uuid.safeParse(id).success) return { error: t("whatsapp.errors.notFound") };
+  if (!can(await getAccess(), "whatsapp.campaigns")) return { error: t("whatsapp.errors.notAllowed") };
+  if (!metaReady()) return { error: t("whatsapp.campaigns.errors.notConnected") };
+  const run = await runSender();
+  refresh(id);
+  if (run.state === "busy") return { ok: true, message: t("whatsapp.campaigns.done.busy") };
+  if (run.state !== "ok") return { error: t(`whatsapp.campaigns.sender.${run.state === "off" || run.state === "hours" || run.state === "limit" ? run.state : "error"}` as MessageKey) };
+  return { ok: true, message: t("whatsapp.campaigns.done.sentNow", { sent: run.sent, failed: run.failed }) };
+}
+
+/** Send a Test (W5, answer 1): the campaign's message, with the first person's details, to the test numbers only. */
+export async function sendTest(id: string): Promise<Result> {
+  if (!uuid.safeParse(id).success) return { error: t("whatsapp.errors.notFound") };
+  if (!metaReady()) return { error: t("whatsapp.campaigns.errors.notConnected") };
+  const info = await rpc("whatsapp_campaign_test_info", { p_id: id });
+  if (info.error) return { error: info.error };
+  const { numbers, vars, template } = info.data as { numbers: string[]; vars: Record<string, string>; template: SendTemplate };
+  let ok = 0;
+  for (const phone of numbers) {
+    const r = await sendTemplate(phone, template, vars);
+    if (r.ok) ok += 1;
+    await rpc("whatsapp_campaign_test_log", {
+      p_id: id, p_phone: phone, p_ok: r.ok, p_http: r.httpStatus, p_category: r.category, p_code: r.errorCode, p_message_id: r.data?.messageId ?? null,
+    });
+  }
+  refresh(id);
+  if (ok === 0) return { error: t("whatsapp.campaigns.errors.testFailed") };
+  return { ok: true, message: t("whatsapp.campaigns.done.tested", { ok, n: numbers.length }) };
 }
 
 export async function rejectCampaign(id: string, reason: string): Promise<Result> {

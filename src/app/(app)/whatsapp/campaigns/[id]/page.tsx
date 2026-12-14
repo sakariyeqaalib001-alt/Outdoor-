@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Ban, CircleCheck, CircleX, Clock, PencilLine } from "lucide-react";
+import { ArrowLeft, Ban, CircleCheck, CircleX, Clock, PauseCircle, PencilLine, Send } from "lucide-react";
 import { AccessDenied } from "@/components/access-denied";
 import { FormMessage } from "@/components/auth/form-message";
 import { FigureList } from "@/components/dashboard/overview";
@@ -18,12 +18,14 @@ import { t, type MessageKey } from "@/lib/i18n";
 import { displayPhone } from "@/lib/leads";
 import { WHATSAPP_ERRORS } from "@/lib/whatsapp";
 import { cn } from "@/lib/utils";
-import { CAMPAIGN_EXCLUSIONS, DAILY_LIMIT, daysToSend, type CampaignSummary } from "@/lib/whatsapp-campaigns";
+import { CAMPAIGN_EXCLUSIONS, DAILY_LIMIT, daysToSend, PEOPLE_TABS, type CampaignStatus, type CampaignSummary, type PeopleTab } from "@/lib/whatsapp-campaigns";
 import { can, getAccess } from "@/server/auth/access";
-import { countCampaign, getCampaign, listRecipients, myUserId, type CampaignEvent } from "@/server/whatsapp/campaigns";
-import { CAMPAIGN_BADGE } from "../campaign-labels";
+import { metaReady } from "@/server/whatsapp/meta";
+import { countCampaign, getCampaign, listRecipients, myUserId, type CampaignEvent, type Recipient } from "@/server/whatsapp/campaigns";
+import { CAMPAIGN_BADGE, RECIPIENT_BADGE } from "../campaign-labels";
 import { TEMPLATE_BADGE } from "../../templates/template-labels";
 import { CampaignActions } from "./campaign-actions";
+import { CampaignProgressPanel, nextStep } from "./campaign-progress";
 
 export const metadata: Metadata = { title: t("whatsapp.campaigns.title") };
 
@@ -31,6 +33,21 @@ type Params = Promise<{ id: string }>;
 type Search = Promise<Record<string, string | string[] | undefined>>;
 
 const when = (v: string | null) => (v ? formatBusinessDateTime(new Date(v)) : "—");
+const FIXED: CampaignStatus[] = ["approved", "sending", "paused", "completed"];
+
+/** One person's status in words: the time, and the reason when it was skipped, failed or is being retried. */
+function personState(r: Recipient): string {
+  if (r.excluded) return t(`whatsapp.campaigns.excluded.${r.excluded}`);
+  const at = r.status_at ? ` · ${when(r.status_at)}` : "";
+  if (r.status === "skipped" && r.skip_reason) return `${t(`whatsapp.campaigns.skip.${r.skip_reason}`)}${at}`;
+  if (r.status === "failed") {
+    const key = `whatsapp.categories.${r.error_category ?? "unknown"}` as MessageKey;
+    const why = t(key) === key ? t("whatsapp.categories.unknown") : t(key);
+    return `${why}${at}`;
+  }
+  if (r.status === "pending" && r.next_try_at) return t("whatsapp.campaigns.people.retryAt", { when: when(r.next_try_at) });
+  return at.slice(3);
+}
 
 function historyLine(e: CampaignEvent): string {
   if (e.action === "rejected" || e.action === "cancelled") return `${t(`whatsapp.campaigns.history.${e.action}`)}: ${String(e.details.reason ?? "")}`;
@@ -39,6 +56,8 @@ function historyLine(e: CampaignEvent): string {
     return t(`whatsapp.campaigns.history.${e.action}Count`, { n: formatCount(e.details.eligible) });
   }
   if (e.action === "created" && e.details.copied_from) return t("whatsapp.campaigns.history.copied");
+  if (e.action === "paused" && e.details.reason === "template") return t("whatsapp.campaigns.history.pausedTemplate");
+  if (e.action === "test_sent") return t(e.details.ok ? "whatsapp.campaigns.history.testOk" : "whatsapp.campaigns.history.testFailed");
   return t(`whatsapp.campaigns.history.${e.action}` as MessageKey);
 }
 
@@ -51,16 +70,18 @@ async function Detail({ params, searchParams }: { params: Params; searchParams: 
   const [found, me] = await Promise.all([getCampaign(id), myUserId()]);
   if (!found) notFound();
   const { campaign: c, template: tp, events } = found;
-  const fixed = c.status === "approved" || (c.status === "cancelled" && c.eligible_count !== null);
-  const leftOutTab = query.list === "left";
+  const fixed = FIXED.includes(c.status) || (c.status === "cancelled" && c.eligible_count !== null);
+  const tab: PeopleTab = (PEOPLE_TABS as readonly string[]).includes(String(query.list)) ? (query.list as PeopleTab) : "all";
+  const leftOutTab = tab === "left";
   const [live, people] = await Promise.all([
     fixed || c.status === "cancelled" ? Promise.resolve<CampaignSummary | null>(null) : countCampaign(id).catch(() => null),
-    fixed ? listRecipients(id, leftOutTab) : Promise.resolve(null),
+    fixed ? listRecipients(id, tab) : Promise.resolve(null),
   ]);
   const eligible = fixed ? c.eligible_count ?? 0 : live?.eligible ?? 0;
   const excluded = fixed ? c.excluded : live?.excluded ?? null;
   const firstVars = live?.sample[0]?.vars ?? (!leftOutTab ? people?.rows[0]?.vars : undefined);
-  const showCounts = fixed || c.status !== "cancelled";
+  const showCounts = !fixed && c.status !== "cancelled";
+  const next = nextStep(c.status, found.block, found.sender, c.send_at, found.progress.waiting);
   const self = me !== null && (me === c.created_by || me === c.submitted_by);
   const group = t(`whatsapp.templates.audiences.${c.audience}`);
   const sendText = c.send_at ? when(c.send_at) : t("whatsapp.campaigns.asSoon");
@@ -85,7 +106,7 @@ async function Detail({ params, searchParams }: { params: Params; searchParams: 
           </div>
           <StatusBadge status={CAMPAIGN_BADGE[c.status]} label={t(`whatsapp.campaigns.statuses.${c.status}`)} />
         </div>
-        <CampaignActions id={c.id} status={c.status} canEdit={can(access, "whatsapp.campaigns")}
+        <CampaignActions id={c.id} status={c.status} canEdit={can(access, "whatsapp.campaigns")} canSend={metaReady()}
           canDecide={can(access, "whatsapp.campaigns_approve") && !self}
           summary={{ name: c.name, audience: `${c.audience_name} · ${group}`, template: tp.name, people: formatCount(eligible), when: sendText }} />
       </section>
@@ -96,19 +117,30 @@ async function Detail({ params, searchParams }: { params: Params; searchParams: 
         <InfoStrip icon={Clock}>{t(self ? "whatsapp.campaigns.page.pendingOwn" : "whatsapp.campaigns.page.pendingStrip")}</InfoStrip>
       ) : c.status === "approved" ? (
         <InfoStrip icon={CircleCheck}>{t("whatsapp.campaigns.page.approvedStrip", { who: c.decided_by_name ?? "—", when: sendText })}</InfoStrip>
+      ) : c.status === "sending" ? (
+        <InfoStrip icon={Send}>{t("whatsapp.campaigns.page.sendingStrip", { when: when(c.started_at) })}</InfoStrip>
+      ) : c.status === "paused" ? (
+        <InfoStrip icon={PauseCircle} tone="warning">
+          {c.pause_reason === "template" ? t("whatsapp.campaigns.page.pausedTemplate") : t("whatsapp.campaigns.page.pausedStrip", { who: c.paused_by_name ?? "—" })}
+        </InfoStrip>
+      ) : c.status === "completed" ? (
+        <InfoStrip icon={CircleCheck}>{t("whatsapp.campaigns.page.completedStrip", { when: when(c.completed_at) })}</InfoStrip>
       ) : c.status === "cancelled" ? (
         <InfoStrip icon={Ban} tone="warning">{t("whatsapp.campaigns.page.cancelledStrip", { reason: c.cancel_reason ?? "—", who: c.cancelled_by_name ?? "—" })}</InfoStrip>
       ) : (
         <InfoStrip icon={PencilLine}>{t("whatsapp.campaigns.page.draftStrip")}</InfoStrip>
       )}
-      {c.status !== "cancelled" && tp.status !== "approved" ? (
+      {c.status !== "cancelled" && c.status !== "completed" && tp.status !== "approved" ? (
+
         <InfoStrip icon={Clock} tone="warning">{t("whatsapp.campaigns.page.templateWaiting", { status: t(`whatsapp.templates.statuses.${tp.status}`) })}</InfoStrip>
       ) : null}
-      {c.status !== "cancelled" && c.status !== "approved" && !c.audience_active ? (
+      {!fixed && c.status !== "cancelled" && !c.audience_active ? (
         <InfoStrip tone="warning">{t("whatsapp.campaigns.page.audienceOff")}</InfoStrip>
       ) : null}
 
-      <div className={cn("grid gap-4 md:gap-[18px] xl:gap-5", showCounts && "lg:grid-cols-2")}>
+      {fixed ? <CampaignProgressPanel progress={found.progress} eligible={eligible} next={next} /> : null}
+
+      <div className={cn("grid gap-4 md:gap-[18px] xl:gap-5", (showCounts || (fixed && excluded)) && "lg:grid-cols-2")}>
         <Panel title={t("whatsapp.campaigns.page.message")} description={t(firstVars ? "whatsapp.campaigns.page.messageFirst" : "whatsapp.campaigns.page.messageSample")}>
           <WhatsAppPreview header={tp.header} body={tp.body} footer={tp.footer} values={firstVars} />
           <p className="mt-3 flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
@@ -116,7 +148,7 @@ async function Detail({ params, searchParams }: { params: Params; searchParams: 
             <StatusBadge status={TEMPLATE_BADGE[tp.status]} label={t(`whatsapp.templates.statuses.${tp.status}`)} />
           </p>
         </Panel>
-        {showCounts ? <Panel title={t(fixed ? "whatsapp.campaigns.page.fixedCounts" : "whatsapp.campaigns.page.liveCounts")}
+        {showCounts || (fixed && excluded) ? <Panel title={t(fixed ? "whatsapp.campaigns.page.fixedCounts" : "whatsapp.campaigns.page.liveCounts")}
           description={t(fixed ? "whatsapp.campaigns.page.fixedCountsBody" : "whatsapp.campaigns.page.liveCountsBody")}>
           <FigureList size="md" className="grid-cols-2" items={[
             [t("whatsapp.audiences.canMessage"), formatCount(eligible)],
@@ -158,11 +190,11 @@ async function Detail({ params, searchParams }: { params: Params; searchParams: 
 
       {people ? (
         <Panel title={t("whatsapp.campaigns.page.people")} description={t("whatsapp.campaigns.page.peopleBody")}>
-          <nav aria-label={t("whatsapp.campaigns.page.people")} className="mb-3 flex gap-1 border-b border-border">
-            {([[false, "whatsapp.campaigns.page.willGet"], [true, "whatsapp.campaigns.page.leftOutList"]] as const).map(([left, label]) => (
-              <Link key={label} href={left ? `/whatsapp/campaigns/${id}?list=left` : `/whatsapp/campaigns/${id}`} aria-current={left === leftOutTab ? "page" : undefined}
-                className={cn("-mb-px border-b-2 px-3 pt-1.5 pb-2 text-sm font-semibold", left === leftOutTab ? "border-brand-highlight text-brand-link" : "border-transparent text-muted-foreground hover:text-foreground")}>
-                {t(label)}
+          <nav aria-label={t("whatsapp.campaigns.page.people")} className="mb-3 flex gap-1 overflow-x-auto border-b border-border [scrollbar-width:none]">
+            {PEOPLE_TABS.map((k) => (
+              <Link key={k} href={k === "all" ? `/whatsapp/campaigns/${id}` : `/whatsapp/campaigns/${id}?list=${k}`} aria-current={k === tab ? "page" : undefined}
+                className={cn("-mb-px shrink-0 border-b-2 px-3 pt-1.5 pb-2 text-sm font-semibold whitespace-nowrap", k === tab ? "border-brand-highlight text-brand-link" : "border-transparent text-muted-foreground hover:text-foreground")}>
+                {t(`whatsapp.campaigns.people.tabs.${k}`)}
               </Link>
             ))}
           </nav>
@@ -185,7 +217,10 @@ async function Detail({ params, searchParams }: { params: Params; searchParams: 
                       <TableCell className="font-semibold">{r.full_name}</TableCell>
                       <TableCell className="tabular-nums">{r.phone ? displayPhone(r.phone) : "—"}</TableCell>
                       <TableCell className="whitespace-normal text-muted-foreground">{r.detail ?? "—"}</TableCell>
-                      <TableCell>{r.excluded ? t(`whatsapp.campaigns.excluded.${r.excluded}`) : t(r.status === "cancelled" ? "whatsapp.campaigns.page.stateCancelled" : "whatsapp.campaigns.page.stateWaiting")}</TableCell>
+                      <TableCell className="whitespace-normal">
+                        {r.excluded ? null : <StatusBadge status={RECIPIENT_BADGE[r.status]} label={t(`whatsapp.campaigns.people.statuses.${r.status === "left_out" ? "pending" : r.status}`)} />}
+                        <span className={cn("block text-xs text-muted-foreground", !r.excluded && "mt-1")}>{personState(r)}</span>
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

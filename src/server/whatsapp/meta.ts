@@ -1,6 +1,7 @@
 import "server-only";
 import { isTrainingSite } from "@/lib/environment";
 import { classifyMetaError, metaNumber, type ErrorCategory } from "@/lib/whatsapp";
+import { templateMessage, type SendTemplate } from "@/lib/whatsapp-send";
 
 /**
  * Meta's WhatsApp Cloud API (D-60, T-63), on the server only. The keys come from the environment
@@ -19,6 +20,8 @@ export function whatsappKeyStatus() {
     token: Boolean(process.env.WHATSAPP_ACCESS_TOKEN?.trim()),
     phoneNumberId: Boolean(process.env.WHATSAPP_PHONE_NUMBER_ID?.trim()),
     businessAccountId: Boolean(process.env.WHATSAPP_BUSINESS_ACCOUNT_ID?.trim()),
+    appSecret: Boolean(process.env.WHATSAPP_APP_SECRET?.trim()),
+    verifyToken: Boolean(process.env.WHATSAPP_VERIFY_TOKEN?.trim()),
   };
 }
 
@@ -141,6 +144,15 @@ export async function templateStatus(metaTemplateId: string): Promise<MetaCall<{
   const id = metaTemplateId.replace(/\D/g, "");
   const r = await graph<{ status?: string; rejected_reason?: string; category?: string }>(env, `${id}?fields=status,rejected_reason,category`);
   return { ...r, data: r.ok && r.data ? { status: r.data.status ?? "", reason: r.data.rejected_reason ?? null, category: r.data.category ?? null } : null };
+}
+
+/** One approved template to one person (W5): the campaign sender and test sends. */
+export async function sendTemplate(toE164: string, t: SendTemplate, vars: Record<string, string>): Promise<MetaCall<{ messageId: string }>> {
+  const env = metaEnv();
+  if (!env) return notConfigured();
+  const r = await graph<{ messages?: { id?: string }[] }>(env, `${env.phoneNumberId}/messages`, { method: "POST", body: templateMessage(toE164, t, vars) });
+  const id = r.data?.messages?.[0]?.id;
+  return { ...r, data: r.ok && id ? { messageId: id } : null };
 }
 
 /** Whether this server can talk to Meta (keys set, not the training site). */

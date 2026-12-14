@@ -66,6 +66,8 @@ If a count was entered wrongly, use **Stock → Returns & adjustments → Reques
    | `CRON_SECRET` | 64 random characters: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
 
 3. **Scheduled email sender:** add a file `vercel.json` with a cron for `/api/cron/send-emails` every 5 minutes (`*/5 * * * *`). Vercel sends `Authorization: Bearer <CRON_SECRET>` itself. (Added to the code when hosting is chosen; on another host, any scheduler that calls the address with that header works.)
+   **WhatsApp campaign sender (W5, T-67):** in the same `vercel.json`, a cron for `/api/cron/whatsapp-send` every minute (`* * * * *`, Vercel Pro). On a host that keeps one Node.js server running, the built-in every-minute timer does it instead (switch it off with `WHATSAPP_AUTO_SEND=off` if the cron is used).
+   **WhatsApp webhook (W5):** add `WHATSAPP_APP_SECRET` (Meta app → App settings → Basic → App secret) and `WHATSAPP_VERIFY_TOKEN` (a long random value you choose) to the host. Then in Meta's app dashboard → WhatsApp → Configuration → Webhook: callback URL `https://<address>/api/whatsapp/webhook`, the same verify token, **Verify and save**, and subscribe to the **messages** field. Settings → WhatsApp → Campaign Sender shows the address and when the last update arrived.
 4. **Domain:** Vercel → Domains → add `outdoor.sogasho.com`; give IT the one DNS record Vercel shows. Until then the Vercel address works.
 5. Open the site → sign in → **Settings → Pilot readiness**: the server settings must all pass.
 

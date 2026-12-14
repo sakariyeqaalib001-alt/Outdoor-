@@ -19,7 +19,9 @@ import { t, type MessageKey } from "@/lib/i18n";
 import { displayPhone } from "@/lib/leads";
 import { WHATSAPP_MODES, type WhatsAppMode } from "@/lib/whatsapp";
 import { saveWhatsAppSettings, sendWhatsAppTest, testWhatsAppConnection, type WhatsAppResult } from "@/server/whatsapp/actions";
-import type { ApiLogRow, WhatsAppConfig } from "@/server/whatsapp/queries";
+import type { ApiLogRow, SenderOverview, WhatsAppConfig } from "@/server/whatsapp/queries";
+
+type Keys = { training: boolean; token: boolean; phoneNumberId: boolean; businessAccountId: boolean; appSecret: boolean; verifyToken: boolean };
 
 const OPTION =
   "flex cursor-pointer items-start gap-2.5 rounded-[10px] border border-border bg-card p-3 text-sm transition-colors hover:border-input has-checked:border-brand-highlight/55 has-checked:bg-brand-highlight/6 has-focus-visible:ring-3 has-focus-visible:ring-ring/50";
@@ -53,7 +55,7 @@ const Line = ({ label, value }: { label: string; value: React.ReactNode }) => (
   <div className="flex justify-between gap-3 py-0.5"><span className="text-muted-foreground">{label}</span><span className="text-right font-semibold">{value}</span></div>
 );
 
-function Connection({ config, keys }: { config: WhatsAppConfig; keys: { training: boolean; token: boolean; phoneNumberId: boolean; businessAccountId: boolean } }) {
+function Connection({ config, keys }: { config: WhatsAppConfig; keys: Keys }) {
   const router = useRouter();
   const [result, setResult] = useState<WhatsAppResult>();
   const [pending, start] = useTransition();
@@ -111,13 +113,14 @@ function Sending({ config }: { config: WhatsAppConfig }) {
   const [mode, setMode] = useState<WhatsAppMode>(config.mode);
   const [numbers, setNumbers] = useState(config.test_numbers.map((n) => displayPhone(n)).join("\n"));
   const [support, setSupport] = useState(config.support_contact ?? "");
+  const [limit, setLimit] = useState(String(config.daily_limit));
   const [confirmLive, setConfirmLive] = useState(false);
   const [result, setResult] = useState<WhatsAppResult>();
   const [pending, start] = useTransition();
   const list = numbers.split(/[\n,;]+/).map((n) => n.trim()).filter(Boolean);
   const save = () =>
     start(async () => {
-      const r = await saveWhatsAppSettings(mode, list, support);
+      const r = await saveWhatsAppSettings(mode, list, support, Number(limit));
       setResult(r);
       setConfirmLive(false);
       if (r.ok) router.refresh();
@@ -150,6 +153,12 @@ function Sending({ config }: { config: WhatsAppConfig }) {
             <Input id="wa-support" value={support} maxLength={80} onChange={(e) => setSupport(e.target.value)} className="h-11 md:h-9" aria-describedby="wa-support-hint" />
             <p id="wa-support-hint" className="text-xs text-muted-foreground">{t("whatsapp.sending.supportHint")}</p>
           </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="wa-limit">{t("whatsapp.sending.dailyLimit")}</Label>
+            <Input id="wa-limit" type="number" inputMode="numeric" min={1} max={100000} value={limit} onChange={(e) => setLimit(e.target.value)} className="h-11 md:h-9"
+              aria-describedby="wa-limit-hint" />
+            <p id="wa-limit-hint" className="text-xs text-muted-foreground">{t("whatsapp.sending.dailyLimitHint")}</p>
+          </div>
         </div>
         <FormMessage error={result?.error} notice={result?.ok ? result.message : undefined} />
         <div>
@@ -169,6 +178,33 @@ function Sending({ config }: { config: WhatsAppConfig }) {
         onCancel={() => setConfirmLive(false)}
         onConfirm={save}
       />
+    </Panel>
+  );
+}
+
+/** The campaign sender (W5): whether it may send now, today's count, Meta's last update and the webhook set-up. */
+function Sender({ sender, keys, webhookUrl }: { sender: SenderOverview | null; keys: Keys; webhookUrl: string }) {
+  if (!sender) return null;
+  const badge = { off: "reversed", hours: "onHold", limit: "pending", ok: "approved" } as const;
+  return (
+    <Panel title={t("whatsapp.sender.title")} description={t("whatsapp.sender.body")}
+      action={<StatusBadge status={badge[sender.state]} label={t(`whatsapp.sender.states.${sender.state}`)} />}>
+      <div className="flex flex-col gap-4">
+        <FigureList size="md" className="grid-cols-2 md:grid-cols-4" items={[
+          [t("whatsapp.sender.used"), `${sender.used} / ${sender.daily_limit}`],
+          [t("whatsapp.sender.left"), String(sender.left)],
+          [t("whatsapp.sender.campaigns"), String(sender.sending)],
+          [t("whatsapp.sender.lastUpdate"), when(sender.last_status_at)],
+        ]} />
+        {keys.training ? <p className="text-sm text-muted-foreground">{t("whatsapp.sender.trainingNote")}</p> : (
+          <div className="grid gap-1 border-t border-border/60 pt-3 text-[13px]">
+            <Line label={t("whatsapp.sender.webhook")} value={<span className="font-mono text-xs break-all">{webhookUrl}</span>} />
+            <Line label={t("whatsapp.sender.keyVerify")} value={t(keys.verifyToken ? "whatsapp.connection.keySet" : "whatsapp.connection.keyMissing")} />
+            <Line label={t("whatsapp.sender.keySecret")} value={t(keys.appSecret ? "whatsapp.connection.keySet" : "whatsapp.connection.keyMissing")} />
+            <p className="mt-2 text-muted-foreground">{t("whatsapp.sender.webhookHint")}</p>
+          </div>
+        )}
+      </div>
     </Panel>
   );
 }
@@ -253,14 +289,15 @@ function CallLog({ log }: { log: ApiLogRow[] }) {
 }
 
 /** Settings → WhatsApp (W1, D-60): connection, sending mode, test message and the call log. */
-export function WhatsAppSettings({ config, log, keys }: {
-  config: WhatsAppConfig; log: ApiLogRow[]; keys: { training: boolean; token: boolean; phoneNumberId: boolean; businessAccountId: boolean };
+export function WhatsAppSettings({ config, log, keys, sender, webhookUrl }: {
+  config: WhatsAppConfig; log: ApiLogRow[]; keys: Keys; sender: SenderOverview | null; webhookUrl: string;
 }) {
   const ready = !keys.training && keys.token && keys.phoneNumberId && keys.businessAccountId;
   return (
     <div className="flex flex-col gap-4 md:gap-[18px] xl:gap-5">
       <Connection config={config} keys={keys} />
       <Sending config={config} />
+      <Sender sender={sender} keys={keys} webhookUrl={webhookUrl} />
       <TestMessage config={config} ready={ready} />
       <CallLog log={log} />
     </div>

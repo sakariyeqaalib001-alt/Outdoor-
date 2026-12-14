@@ -16,9 +16,9 @@ export const metadata: Metadata = { title: t("settings.tabWhatsApp") };
 async function Content() {
   const access = await getAccess();
   if (!can(access, "whatsapp.settings")) return <AccessDenied />;
-  const { config, log, keys } = await getWhatsAppSettings();
+  const { config, log, keys, sender, webhookUrl } = await getWhatsAppSettings();
   if (!config) return <AccessDenied />;
-  return <WhatsAppSettings config={config} log={log} keys={keys} />;
+  return <WhatsAppSettings config={config} log={log} keys={keys} sender={sender} webhookUrl={webhookUrl} />;
 }
 
 export default function Page() {

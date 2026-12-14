@@ -26,6 +26,8 @@ export const NOTIFICATION_KINDS = [
   "wa_campaign_pending",
   "wa_campaign_approved",
   "wa_campaign_rejected",
+  "wa_campaign_completed",
+  "wa_campaign_paused",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

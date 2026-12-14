@@ -5,12 +5,29 @@ import type { TemplateStatus } from "@/lib/whatsapp-templates";
  * WhatsApp campaigns (W4, D-60, T-66): statuses, who is left out and why, and the sending-time rules. The database
  * (public.whatsapp_campaign_*) checks every rule again.
  */
-export const CAMPAIGN_STATUSES = ["draft", "pending", "approved", "rejected", "cancelled"] as const;
+export const CAMPAIGN_STATUSES = ["draft", "pending", "approved", "sending", "paused", "completed", "rejected", "cancelled"] as const;
 export type CampaignStatus = (typeof CAMPAIGN_STATUSES)[number];
 
 /** Reasons a person is left out of a campaign, in the order the database checks them. */
 export const CAMPAIGN_EXCLUSIONS = ["not_agreed", "opted_out", "no_number", "recent", "missing", "duplicate"] as const;
 export type CampaignExclusion = (typeof CAMPAIGN_EXCLUSIONS)[number];
+
+/** Each person's sending status (W5) and why someone was skipped just before their message. */
+export const RECIPIENT_STATUSES = ["pending", "sending", "accepted", "sent", "delivered", "read", "failed", "skipped", "cancelled"] as const;
+export type RecipientStatus = (typeof RECIPIENT_STATUSES)[number] | "left_out";
+export const SKIP_REASONS = ["opted_out", "not_agreed", "recent", "renewed", "voucher_closed", "lead_closed", "record_gone"] as const;
+export type SkipReason = (typeof SKIP_REASONS)[number];
+
+/** The people list tabs on a campaign page. */
+export const PEOPLE_TABS = ["all", "waiting", "sent", "problems", "left"] as const;
+export type PeopleTab = (typeof PEOPLE_TABS)[number];
+
+export type CampaignProgress = {
+  waiting: number; accepted: number; sent: number; delivered: number; read: number; failed: number; skipped: number; cancelled: number;
+  out: number; retrying: number;
+};
+export type SenderState = { state: "off" | "hours" | "limit" | "ok"; mode: string; daily_limit: number; used: number; left: number; next_free_at: string | null };
+export type CampaignBlock = "scheduled" | "template_waiting" | "template_problem" | null;
 
 /** Business-started conversations Meta allows per 24 hours before business verification (D-60). */
 export const DAILY_LIMIT = 250;

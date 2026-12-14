@@ -22,13 +22,14 @@ async function client() {
 const fail = (message: string | undefined): WhatsAppResult => ({ error: t(whatsappErrorKey(message)) });
 const categoryMessage = (c: ErrorCategory | null): string => t(`whatsapp.categories.${c ?? "unknown"}` as MessageKey);
 
-export async function saveWhatsAppSettings(mode: string, testNumbers: string[], support: string): Promise<WhatsAppResult> {
+export async function saveWhatsAppSettings(mode: string, testNumbers: string[], support: string, dailyLimit: number): Promise<WhatsAppResult> {
   if (!(WHATSAPP_MODES as readonly string[]).includes(mode)) return { error: t("whatsapp.errors.mode") };
   const numbers = z.array(z.string().max(25)).max(10).safeParse(testNumbers.map((n) => n.trim()).filter(Boolean));
   if (!numbers.success) return { error: t("whatsapp.errors.testNumbers") };
+  if (!Number.isInteger(dailyLimit) || dailyLimit < 1 || dailyLimit > 100000) return { error: t("whatsapp.errors.dailyLimit") };
   const supabase = await client();
   if (!supabase) return { error: t("auth.notConfigured") };
-  const { error } = await supabase.rpc("whatsapp_config_save", { p_mode: mode, p_test_numbers: numbers.data, p_support: support.trim() });
+  const { error } = await supabase.rpc("whatsapp_config_save", { p_mode: mode, p_test_numbers: numbers.data, p_support: support.trim(), p_daily_limit: dailyLimit });
   if (error) return fail(error.message);
   revalidatePath("/settings/whatsapp");
   return { ok: true, message: t("whatsapp.settings.saved") };

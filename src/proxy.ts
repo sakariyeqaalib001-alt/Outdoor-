@@ -76,7 +76,8 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     // Everything except Next.js internals, static brand files, icons, manifest, the service worker, the health
-    // check and the scheduled email sender (which checks its own secret, Phase 11).
-    "/((?!_next/static|_next/image|brand/|favicon.ico|manifest.webmanifest|sw.js|api/health|api/cron/).*)",
+    // check, the scheduled senders (which check their own secret, Phase 11) and Meta's WhatsApp webhook (which checks
+    // Meta's signature, W5).
+    "/((?!_next/static|_next/image|brand/|favicon.ico|manifest.webmanifest|sw.js|api/health|api/cron/|api/whatsapp/webhook).*)",
   ],
 };
