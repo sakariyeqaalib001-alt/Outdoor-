@@ -55,7 +55,7 @@ describe("Meta's webhook", () => {
     for (const s of ["please stop calling", "stopped", "", null, "joojiya"]) expect(isStopWord(s)).toBe(false);
   });
 
-  it("reads statuses, STOP replies and counts other replies", () => {
+  it("reads statuses, customer messages (for the Inbox) and STOP replies", () => {
     const body = {
       object: "whatsapp_business_account",
       entry: [{ changes: [{ field: "messages", value: {
@@ -64,10 +64,12 @@ describe("Meta's webhook", () => {
           { id: "wamid.B", status: "failed", timestamp: "1765700001", errors: [{ code: 131026 }] },
           { id: "wamid.C", status: "deleted" },
         ],
+        contacts: [{ wa_id: "252634000002", profile: { name: "Hodan" } }],
         messages: [
-          { from: "252634000001", type: "text", text: { body: "STOP" } },
-          { from: "252634000002", type: "text", text: { body: "Is the offer still on?" } },
-          { from: "252634000003", type: "image" },
+          { id: "wamid.M1", from: "252634000001", timestamp: "1765700002", type: "text", text: { body: "STOP" } },
+          { id: "wamid.M2", from: "252634000002", timestamp: "1765700003", type: "text", text: { body: "Is the offer still on?" } },
+          { id: "wamid.M3", from: "252634000003", timestamp: "1765700004", type: "image", image: { id: "777", mime_type: "image/jpeg", caption: "My router" } },
+          { id: "wamid.M4", from: "252634000004", timestamp: "1765700005", type: "interactive", interactive: { button_reply: { title: "Yes please" } } },
         ],
       } }] }],
     };
@@ -77,8 +79,14 @@ describe("Meta's webhook", () => {
       { id: "wamid.B", status: "failed", at: new Date(1765700001 * 1000).toISOString(), code: "131026" },
     ]);
     expect(r.stops).toEqual(["252634000001"]);
-    expect(r.messages).toBe(2);
-    expect(readWebhook({ object: "page", entry: [] })).toEqual({ statuses: [], stops: [], messages: 0 });
+    expect(r.inbound).toHaveLength(4);
+    expect(r.inbound[1]).toEqual({
+      phone: "252634000002", meta_id: "wamid.M2", kind: "text", body: "Is the offer still on?", media_id: null, mime: null, filename: null,
+      at: new Date(1765700003 * 1000).toISOString(), name: "Hodan",
+    });
+    expect(r.inbound[2]).toMatchObject({ kind: "image", body: "My router", media_id: "777", mime: "image/jpeg", name: null });
+    expect(r.inbound[3]).toMatchObject({ kind: "interactive", body: "Yes please" });
+    expect(readWebhook({ object: "page", entry: [] })).toEqual({ statuses: [], stops: [], inbound: [] });
   });
 
   it("answers Meta's one-time check only with the right verify token", async () => {
@@ -107,6 +115,7 @@ describe("Meta's webhook", () => {
     expect((await post(sign(raw))).status).toBe(200);
     expect(rpc).toHaveBeenCalledWith("whatsapp_status_update", expect.objectContaining({ p_message_id: "wamid.A", p_status: "read" }));
     expect(rpc).toHaveBeenCalledWith("whatsapp_stop_received", { p_phone: "252634000001" });
+    expect(rpc).toHaveBeenCalledWith("whatsapp_inbound_message", { p: expect.objectContaining({ phone: "252634000001", body: "jooji", kind: "text" }) });
   });
 });
 

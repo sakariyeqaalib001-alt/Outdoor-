@@ -10,6 +10,7 @@
     "leadsGroup": "leads",
     "vouchersGroup": "vouchers",
     "whatsappGroup": "whatsapp",
+    "whatsappInbox": "Inbox",
     "whatsappCampaigns": "Campaigns",
     "whatsappAudiences": "Audiences",
     "whatsappTemplates": "Templates",
@@ -1146,7 +1147,9 @@
       "wa_campaign_approved": "Your WhatsApp campaign {campaign} was approved.",
       "wa_campaign_rejected": "Your WhatsApp campaign {campaign} was rejected: {reason}",
       "wa_campaign_completed": "Your WhatsApp campaign {campaign} has finished sending.",
-      "wa_campaign_paused": "Your WhatsApp campaign {campaign} paused itself: Meta stopped its template. Check the template, then resume it."
+      "wa_campaign_paused": "Your WhatsApp campaign {campaign} paused itself: Meta stopped its template. Check the template, then resume it.",
+      "wa_inbox_message": "{customer} sent a new WhatsApp message.",
+      "wa_inbox_assigned": "A WhatsApp conversation with {customer} was assigned to you."
     }
   },
   "audit": {
@@ -3805,7 +3808,8 @@
       "template_submit": "Template sent to Meta",
       "template_status": "Template status check",
       "campaign_send": "Campaign message",
-      "campaign_test": "Campaign test"
+      "campaign_test": "Campaign test",
+      "inbox_reply": "Inbox reply"
     },
     "reasons": {
       "customer_asked": "Customer asked",
@@ -4528,6 +4532,154 @@
       "keySecret": "App secret (WHATSAPP_APP_SECRET)",
       "webhookHint": "In Meta's app dashboard → WhatsApp → Configuration, enter this address and the same verify token, then subscribe to \"messages\". It only works once the system has a public address.",
       "trainingNote": "The training site never sends WhatsApp messages and has no address for Meta's updates."
+    },
+    "inbox": {
+      "title": "Inbox",
+      "intro": "Customer replies to SOGASHO's WhatsApp number. Take a New conversation or answer the ones assigned to you. Replies are free for 24 hours after the customer's last message. Notes are never sent.",
+      "tabs": {
+        "mine": "Mine",
+        "new": "New",
+        "all": "All"
+      },
+      "filters": {
+        "status": "Status",
+        "allStatuses": "All statuses",
+        "search": "Name or number"
+      },
+      "statuses": {
+        "new": "New",
+        "open": "Open",
+        "waiting": "Waiting for Customer",
+        "resolved": "Resolved"
+      },
+      "empty": {
+        "mine": "No conversations are assigned to you.",
+        "new": "No new conversations.",
+        "all": "No conversations yet."
+      },
+      "noMatch": "No conversations match these filters.",
+      "unread": "{n} unread",
+      "pick": "Choose a conversation on the left.",
+      "back": "All conversations",
+      "notVisible": "This conversation is not available to you (it may have been assigned to someone else).",
+      "conversation": "Conversation",
+      "thread": "Messages",
+      "noMessages": "No messages yet.",
+      "waName": "WhatsApp name: {name}",
+      "handledBy": "Being handled by {name}.",
+      "handledByYou": "You are handling this conversation.",
+      "nobody": "Nobody has this conversation yet.",
+      "take": "Take It",
+      "takeOver": "Take Over",
+      "waiting": "Waiting for Customer",
+      "resolve": "Resolve",
+      "reopen": "Reopen",
+      "addNote": "Internal Note",
+      "noteLabel": "Internal note (never sent to the customer)",
+      "saveNote": "Save Note",
+      "noteBy": "Internal note · {who} · {when}",
+      "optOut": "Customer Asked to Stop",
+      "optOutTitle": "Stop WhatsApp Campaigns to This Number?",
+      "optOutBody": "The number is opted out: no campaign will reach it. Shown on the Opt-outs page; a Marketing Manager or Super Admin can remove it later.",
+      "optOutConfirm": "Opt Out",
+      "customer": "Customer",
+      "phone": "Phone",
+      "assignTo": "Assign to",
+      "assign": "Assign",
+      "nobodyOption": "Nobody (back to New)",
+      "campaignLabel": "Campaign: {name}",
+      "openMedia": "open",
+      "replyLabel": "Reply",
+      "send": "Send",
+      "window": "You can reply freely for {n} more hours (until {when}).",
+      "windowOne": "You can reply freely for about 1 more hour (until {when}).",
+      "windowClosed": "More than 24 hours since the customer's last message: Meta allows only approved templates now. The reply box opens again when the customer writes.",
+      "replyNotYours": "Only the person handling this conversation replies. A Marketing Manager or Super Admin can take it over.",
+      "replyTakeFirst": "Take this conversation to reply.",
+      "notConnected": "This server is not connected to Meta, so replies cannot be sent here.",
+      "kinds": {
+        "text": "Message",
+        "image": "Photo",
+        "audio": "Voice note",
+        "video": "Video",
+        "document": "Document",
+        "sticker": "Sticker",
+        "location": "Location",
+        "contacts": "Contact card",
+        "button": "Button",
+        "interactive": "Choice",
+        "reaction": "Reaction",
+        "unsupported": "A message type WhatsApp does not share"
+      },
+      "replyStatus": {
+        "sending": "Sending",
+        "accepted": "Sent",
+        "sent": "Sent",
+        "delivered": "Delivered",
+        "read": "Read",
+        "failed": "Not sent"
+      },
+      "events": {
+        "system": "System",
+        "taken": "Taken by {who}",
+        "assigned": "Assigned to {to} by {who}",
+        "unassigned": "Put back to New by {who}",
+        "status": "Marked {status} by {who}",
+        "reopened": "Reopened: the customer wrote again",
+        "optOut": "Opted out by {who} (customer asked to stop)"
+      },
+      "context": {
+        "title": "Customer Details",
+        "optedOut": "Opted out of WhatsApp campaigns",
+        "customer": "Customer",
+        "name": "Name",
+        "product": "Product",
+        "branch": "Branch",
+        "sold": "Sold",
+        "pendingSale": "Sale waiting for approval",
+        "paidUntil": "Paid until (estimated)",
+        "followUp": "Last follow-up",
+        "noCustomer": "Not one of our customers (by this number).",
+        "leads": "Leads",
+        "vouchers": "Vouchers",
+        "campaigns": "Earlier campaigns",
+        "outcomes": {
+          "active": "Active",
+          "expire": "Expire",
+          "not_reached": "Not Reached"
+        },
+        "leadOutcomes": {
+          "open": "Open",
+          "converted": "Converted",
+          "lost": "Lost"
+        },
+        "voucherStatuses": {
+          "unallocated": "Not given out",
+          "allocated": "With the agent",
+          "distributed": "Handed out",
+          "redeemed": "Used",
+          "revoked": "Revoked"
+        }
+      },
+      "done": {
+        "taken": "The conversation is yours.",
+        "assigned": "Conversation assigned.",
+        "unassigned": "Conversation put back to New.",
+        "noted": "Note saved.",
+        "optedOut": "The number is opted out."
+      },
+      "errors": {
+        "takeFirst": "Take the conversation first.",
+        "taken": "Someone else is handling this conversation.",
+        "tab": "This list is not available to you.",
+        "status": "Choose Open, Waiting for Customer or Resolved.",
+        "person": "Choose someone who answers the Inbox.",
+        "note": "Write a note (up to 2,000 characters).",
+        "text": "Write a reply (up to 4,096 characters).",
+        "notYours": "Only the person handling this conversation can reply.",
+        "window": "More than 24 hours since the customer's last message: only approved templates can be sent now.",
+        "phone": "Only Somali numbers can be opted out here."
+      }
     }
   }
 }

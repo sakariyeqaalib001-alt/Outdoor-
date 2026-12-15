@@ -35,13 +35,44 @@ export function isStopWord(text: string | null | undefined): boolean {
 }
 
 export type WebhookStatus = { id: string; status: "sent" | "delivered" | "read" | "failed"; at: string | null; code: string | null };
-export type WebhookContent = { statuses: WebhookStatus[]; stops: string[]; messages: number };
+/** One customer message for the Inbox (W6): the number as Meta sends it, Meta's id, its kind, text and media id. */
+export type InboundMessage = {
+  phone: string; meta_id: string; kind: string; body: string | null; media_id: string | null; mime: string | null; filename: string | null;
+  at: string | null; name: string | null;
+};
+export type WebhookContent = { statuses: WebhookStatus[]; stops: string[]; inbound: InboundMessage[] };
+
+const MEDIA = ["image", "audio", "video", "document", "sticker"] as const;
+const str = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.slice(0, max) : null);
+
+/** What a customer message says, by its kind (text, caption, the button they pressed, a location, a reaction…). */
+function messageText(m: Record<string, unknown>): string | null {
+  const part = (k: string) => (m[k] ?? {}) as Record<string, unknown>;
+  switch (m.type) {
+    case "text": return str(part("text").body, 4096);
+    case "button": return str(part("button").text, 4096);
+    case "interactive": {
+      const i = part("interactive");
+      return str((i.button_reply as { title?: string } | undefined)?.title ?? (i.list_reply as { title?: string } | undefined)?.title, 4096);
+    }
+    case "reaction": return str(part("reaction").emoji, 20);
+    case "location": {
+      const l = part("location");
+      return str([l.name, l.address, l.latitude !== undefined ? `(${l.latitude}, ${l.longitude})` : null].filter(Boolean).join(" "), 4096);
+    }
+    case "contacts": {
+      const list = (m.contacts as { name?: { formatted_name?: string } }[] | undefined) ?? [];
+      return str(list.map((c) => c.name?.formatted_name).filter(Boolean).join(", "), 4096);
+    }
+    default: return (MEDIA as readonly string[]).includes(String(m.type)) ? str(part(String(m.type)).caption, 4096) : null;
+  }
+}
 
 const STATUSES = ["sent", "delivered", "read", "failed"] as const;
 
-/** Pick out message statuses, STOP replies (the sender's number) and how many other replies arrived. */
+/** Pick out message statuses, customer messages (for the Inbox) and STOP replies (the sender's number). */
 export function readWebhook(body: unknown): WebhookContent {
-  const out: WebhookContent = { statuses: [], stops: [], messages: 0 };
+  const out: WebhookContent = { statuses: [], stops: [], inbound: [] };
   const entries = (body as { object?: string; entry?: unknown[] })?.object === "whatsapp_business_account" ? (body as { entry: unknown[] }).entry : [];
   for (const entry of Array.isArray(entries) ? entries : []) {
     for (const change of ((entry as { changes?: unknown[] }).changes ?? [])) {
@@ -57,11 +88,21 @@ export function readWebhook(body: unknown): WebhookContent {
           at: Number.isFinite(ts) && ts > 0 ? new Date(ts * 1000).toISOString() : null, code: typeof code === "number" ? String(code) : null,
         });
       }
+      const names = new Map(((value.value.contacts as { wa_id?: string; profile?: { name?: string } }[] | undefined) ?? [])
+        .map((c) => [String(c.wa_id ?? ""), c.profile?.name ?? null] as const));
       for (const m of (value.value.messages as Record<string, unknown>[] | undefined) ?? []) {
-        const text = m.type === "text" ? (m.text as { body?: string } | undefined)?.body
-          : m.type === "button" ? (m.button as { text?: string } | undefined)?.text : null;
-        if (typeof m.from === "string" && isStopWord(text)) out.stops.push(m.from.replace(/\D/g, "").slice(0, 20));
-        else out.messages += 1;
+        if (typeof m.from !== "string") continue;
+        const phone = m.from.replace(/\D/g, "").slice(0, 20);
+        const text = messageText(m);
+        if ((m.type === "text" || m.type === "button") && isStopWord(text)) out.stops.push(phone);
+        const type = String(m.type ?? "unsupported");
+        const media = (MEDIA as readonly string[]).includes(type) ? ((m[type] ?? {}) as Record<string, unknown>) : null;
+        const ts = Number(m.timestamp);
+        out.inbound.push({
+          phone, meta_id: String(m.id ?? "").slice(0, 200), kind: type, body: text,
+          media_id: media ? str(media.id, 100) : null, mime: media ? str(media.mime_type, 100) : null, filename: media ? str(media.filename, 200) : null,
+          at: Number.isFinite(ts) && ts > 0 ? new Date(ts * 1000).toISOString() : null, name: str(names.get(m.from), 100),
+        });
       }
     }
   }

@@ -34,6 +34,7 @@ import {
   MessageSquareText,
   UserSearch,
   Megaphone,
+  MessagesSquare,
   PieChart,
   type LucideIcon,
 } from "lucide-react";
@@ -108,9 +109,10 @@ export const navigation: NavGroup[] = [
     ],
   },
   {
-    // WhatsApp Customer Engagement (D-60): Campaigns (W4), Audiences (W3), Templates (W2), Opt-outs (W1); the Inbox joins in W6.
+    // WhatsApp Customer Engagement (D-60): Inbox (W6), Campaigns (W4), Audiences (W3), Templates (W2), Opt-outs (W1).
     label: "nav.whatsappGroup",
     items: [
+      { key: "whatsapp-inbox", label: "nav.whatsappInbox", href: "/whatsapp/inbox", icon: MessagesSquare, brd: [], permission: ["whatsapp.inbox"] },
       { key: "whatsapp-campaigns", label: "nav.whatsappCampaigns", href: "/whatsapp/campaigns", icon: Megaphone, brd: [], permission: ["whatsapp.campaigns", "whatsapp.campaigns_approve"] },
       { key: "whatsapp-audiences", label: "nav.whatsappAudiences", href: "/whatsapp/audiences", icon: UserSearch, brd: [], permission: ["whatsapp.audiences"] },
       { key: "whatsapp-templates", label: "nav.whatsappTemplates", href: "/whatsapp/templates", icon: MessageSquareText, brd: [], permission: ["whatsapp.templates"] },

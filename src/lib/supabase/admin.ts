@@ -10,8 +10,8 @@ import { getSupabasePublicEnv } from "./env";
  *  - sending queued audit-alert emails and recording the result (src/server/email/deliver.ts, T-25),
  *  - KoboToolbox survey sync: calling only the survey_sync_* database functions (src/server/kobo/run.ts, T-35),
  *  - the WhatsApp sender and Meta's webhook: calling only whatsapp_send_claim / whatsapp_send_result /
- *    whatsapp_status_update / whatsapp_stop_received / whatsapp_message_received (src/server/whatsapp/sender.ts,
- *    src/app/api/whatsapp/webhook/route.ts, T-67).
+ *    whatsapp_status_update / whatsapp_stop_received / whatsapp_message_received / whatsapp_inbound_message
+ *    (src/server/whatsapp/sender.ts, src/app/api/whatsapp/webhook/route.ts, T-67, T-68).
  * Never import this from a Client Component; never use it to act on behalf of a user's request.
  */
 export function createSupabaseAdminClient() {

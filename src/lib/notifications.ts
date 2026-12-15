@@ -28,6 +28,8 @@ export const NOTIFICATION_KINDS = [
   "wa_campaign_rejected",
   "wa_campaign_completed",
   "wa_campaign_paused",
+  "wa_inbox_message",
+  "wa_inbox_assigned",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -61,5 +63,6 @@ export function notificationLink(kind: string, entityId: string): string {
   if (kind === "voucher_redeemed") return "/vouchers/mine";
   if (kind.startsWith("lead_")) return `/leads/${entityId}`;
   if (kind.startsWith("wa_campaign_")) return `/whatsapp/campaigns/${entityId}`;
+  if (kind.startsWith("wa_inbox_")) return `/whatsapp/inbox?tab=mine&c=${entityId}`;
   return "/";
 }

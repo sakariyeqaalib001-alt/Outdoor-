@@ -155,5 +155,45 @@ export async function sendTemplate(toE164: string, t: SendTemplate, vars: Record
   return { ...r, data: r.ok && id ? { messageId: id } : null };
 }
 
+/** A free-text reply inside the 24-hour window (W6 Inbox). */
+export async function sendText(toE164: string, body: string): Promise<MetaCall<{ messageId: string }>> {
+  const env = metaEnv();
+  if (!env) return notConfigured();
+  const r = await graph<{ messages?: { id?: string }[] }>(env, `${env.phoneNumberId}/messages`, {
+    method: "POST", body: { messaging_product: "whatsapp", recipient_type: "individual", to: metaNumber(toE164), type: "text", text: { preview_url: false, body } },
+  });
+  const id = r.data?.messages?.[0]?.id;
+  return { ...r, data: r.ok && id ? { messageId: id } : null };
+}
+
+/** Mark a customer's message (and those before it) read, so they see blue ticks (W6, answer 5). */
+export async function markRead(metaMessageId: string): Promise<MetaCall<unknown>> {
+  const env = metaEnv();
+  if (!env) return notConfigured();
+  return graph(env, `${env.phoneNumberId}/messages`, { method: "POST", body: { messaging_product: "whatsapp", status: "read", message_id: metaMessageId } });
+}
+
+/** A customer's photo / voice note / document, fetched from Meta when someone opens it (never stored here). */
+export async function fetchMedia(mediaId: string): Promise<{ ok: true; body: ArrayBuffer; mime: string } | { ok: false }> {
+  const env = metaEnv();
+  if (!env || !/^[0-9A-Za-z_.-]{1,100}$/.test(mediaId)) return { ok: false };
+  const info = await graph<{ url?: string; mime_type?: string }>(env, mediaId);
+  const url = info.data?.url;
+  if (!info.ok || !url || !/^https:\/\/[a-z0-9.-]+\.(fbsbx|facebook|whatsapp)\.(com|net)\//i.test(url)) return { ok: false };
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  try {
+    const res = await fetch(url, { headers: { Authorization: `Bearer ${env.token}` }, signal: controller.signal, cache: "no-store" });
+    if (!res.ok) return { ok: false };
+    const body = await res.arrayBuffer();
+    if (body.byteLength > 20_000_000) return { ok: false };
+    return { ok: true, body, mime: info.data?.mime_type ?? res.headers.get("content-type") ?? "application/octet-stream" };
+  } catch {
+    return { ok: false };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** Whether this server can talk to Meta (keys set, not the training site). */
 export const metaReady = () => metaEnv() !== null;

@@ -4,10 +4,11 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { readWebhook, validSignature } from "@/lib/whatsapp-send";
 
 /**
- * Meta's WhatsApp webhook (W5, D-60, T-67): message statuses (sent, delivered, read, failed) and STOP / JOOJI replies.
+ * Meta's WhatsApp webhook (W5–W6, D-60, T-67, T-68): message statuses (sent, delivered, read, failed), customer messages
+ * for the Inbox, and STOP / JOOJI replies.
  * GET answers Meta's one-time check with WHATSAPP_VERIFY_TOKEN; every POST must carry Meta's signature made with
  * WHATSAPP_APP_SECRET. Uses the secret key to call ONLY whatsapp_status_update, whatsapp_stop_received and
- * whatsapp_message_received. Logs counts only — never numbers or message text. The training site has no webhook.
+ * whatsapp_inbound_message (W6, T-68: customer messages kept for the Inbox). Logs counts only — never numbers or message text. The training site has no webhook.
  */
 const same = (a: string, b: string) => {
   const x = Buffer.from(a);
@@ -49,6 +50,9 @@ export async function POST(request: Request) {
     const { error } = await admin.rpc("whatsapp_stop_received", { p_phone: phone });
     if (error) console.error(`[whatsapp] STOP not saved: ${error.message}`);
   }
-  for (let i = 0; i < content.messages; i++) await admin.rpc("whatsapp_message_received");
+  for (const m of content.inbound) {
+    const { error } = await admin.rpc("whatsapp_inbound_message", { p: m });
+    if (error) console.error(`[whatsapp] message not saved: ${error.message}`);
+  }
   return new Response("ok", { status: 200 });
 }

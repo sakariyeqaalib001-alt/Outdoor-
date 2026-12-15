@@ -2192,3 +2192,41 @@ Under each value: who changed it last and when; every change also goes to the ac
 | Progress card, Pause / Resume / Send Now, people tabs | **not seen in the browser**: they appear once a campaign is approved, and the training site has no second approver (see W4) and never sends. Covered by the database tests (sending, retries, statuses, STOP, pause / resume / cancel) and the build |
 
 **Owner steps:** paste `supabase/sql-editor/20270102090000_whatsapp_sending.sql` into the SQL Editor of **Outdoor** and of **Outdoor Training** — done on both ("Pasted on both"). Nothing else now: the two new keys and Meta's webhook set-up wait for hosting (written in pilot-readiness.md).
+
+## WhatsApp W6 — the Inbox — 15 Dec 2026
+
+**Status:** Built and checked locally; the SQL was pasted on Outdoor and Outdoor Training ("Pasted on both"); browser-checked on the training site as Super Admin (the empty Inbox only — conversations need the public address; covered by tests). ✅ **Accepted by owner 15 Dec 2026** ("Accept W6"); CI pending. Owner: "Agree, build W6" to the W6 plan with the recommended answers (the team sees New and their own and may Take It; New → Open → Waiting for Customer → Resolved; reply box closes after 24 hours; media opened from Meta, not copied; text replies; blue ticks; notifications once per batch; Customer Asked to Stop). Decisions: D-60, T-68 (also CLAUDE.md: the webhook may call `whatsapp_inbound_message`).
+
+- **WHATSAPP → Inbox** (first in the WhatsApp menu; the Follow-up Team sees it too): the conversation list with tabs **Mine** (unread count), **New** (count) and **All** (managers), a status filter and name / number search; each row shows the name (our customer, lead or voucher holder — else the WhatsApp name), last message, time, status, who has it and an unread count.
+- **The conversation:** the customer's messages and our replies (Sent / Delivered / Read / Not sent), **our campaign messages** to the number in place, **internal notes** (never sent; who and when) and the history (taken, assigned, status, reopened, opted out). Buttons **Take It** / **Take Over**, **Assign** (managers; or back to New), **Waiting for Customer**, **Resolve**, **Reopen**, **Internal Note**, **Customer Asked to Stop**. The **reply box** shows how long free replies remain ("You can reply freely for 5 more hours"); after 24 hours it closes with an explanation; only the person handling it can reply.
+- **Customer Details:** customer, product, branch, sold, paid until (estimated), last follow-up; leads, vouchers and earlier campaigns for the number; opted out.
+- **Photos / voice notes / documents** open from Meta when clicked (never stored here). The page checks for new messages every 20 seconds. On a phone the list and the conversation open one at a time.
+- **Behind it:** each customer message is kept once (Meta may send it again); a new message reopens a Waiting / Resolved conversation and tells the person handling it once (not again until they open it); opening it clears unread and gives the customer blue ticks; replies are checked in the database (permission, handler, 24 hours), sent to Meta, and Meta's answer is recorded.
+- **Needs the public address** (as W5): on the training site the Inbox stays empty.
+- **Not in W6:** sending a template from a conversation (later if wanted); message history on customer / lead / voucher pages and the report (W7).
+- **Changed:**
+  - Database: `supabase/migrations/20270103090000_whatsapp_inbox.sql` (+ `supabase/sql-editor/20270103090000_whatsapp_inbox.sql`, `supabase/fresh-project/all_changes_in_order.sql`).
+  - App: new `src/lib/whatsapp-inbox.ts`, `src/server/whatsapp/inbox.ts`, `src/server/whatsapp/inbox-actions.ts`, `src/app/api/whatsapp/media/[id]/route.ts`, `src/app/(app)/whatsapp/inbox/` (page, conversation, customer details, filters, auto refresh); edited `src/lib/whatsapp-send.ts` (customer messages from the webhook), `src/app/api/whatsapp/webhook/route.ts`, `src/server/whatsapp/meta.ts` (sendText, markRead, fetchMedia), `src/lib/whatsapp.ts` (errors), `src/lib/navigation.ts` (Inbox), `src/lib/notifications.ts`, `src/lib/supabase/admin.ts` (allowed uses), `messages/en.json`, `CLAUDE.md`.
+  - Tests: new `tests/db/whatsapp-inbox.test.ts` (6), `tests/unit/whatsapp-inbox.test.ts` (2); `tests/unit/whatsapp-sending.test.ts` (webhook) extended.
+  - Docs: `DECISIONS.md` (T-68, W6 answers in D-60), `CLAUDE.md`.
+
+**Commands run (15 Dec 2026, local)**
+| Command | Result |
+|---|---|
+| `npx vitest run tests/db/whatsapp-inbox.test.ts` | first: all failed — the shared "updated" trigger needs an `updated_by` column on conversations (added); then 1 failed — the history read treated a status name as a person's id (fixed: names only for assignments); the name test made to use a customer record. **6 passed**; all WhatsApp database tests **51 passed** |
+| `npx vitest run tests/unit/whatsapp-sending.test.ts tests/unit/whatsapp-inbox.test.ts` | **7 + 2 passed** |
+| `npx tsc --noEmit`, `npx eslint` | clean |
+| `npm run check` | exit 0 — **66 files / 876 tests passed**, build OK |
+
+**Browser check (15 Dec 2026, training site :3001, Super Admin)** — after the owner pasted the W6 file on both ("Pasted on both"):
+| Check | Result |
+|---|---|
+| WHATSAPP menu | **Inbox** first, then Campaigns, Audiences, Templates, Opt-outs ✔ |
+| Inbox (manager) | opens on **New**: "No new conversations", tabs Mine · New · All, status filter, search, "Choose a conversation on the left" ✔ |
+| All + Resolved filter | "No conversations match these filters." ✔ |
+| Mine | "No conversations are assigned to you." ✔ |
+| A conversation address that does not exist / is not yours | "This conversation is not available to you…" ✔ |
+| `/api/whatsapp/media/<id>` for a message that does not exist | 404 ✔ |
+| Taking, assigning, replying, notes, Customer Details | **not seen in the browser**: no customer messages can reach the training site (no public address, WhatsApp Off). Covered by the database tests and the build |
+
+**Owner steps:** paste `supabase/sql-editor/20270103090000_whatsapp_inbox.sql` into the SQL Editor of **Outdoor** and of **Outdoor Training** — done on both ("Pasted on both").
