@@ -2233,7 +2233,7 @@ Under each value: who changed it last and when; every change also goes to the ac
 
 ## Follow-up report — Every Customer (customer lifetime) — 16 Dec 2026
 
-**Status:** Built and checked locally; the SQL was pasted on Outdoor and Outdoor Training ("Pasted on both"); browser-checked (below). ✅ **Accepted by owner 16 Dec 2026** ("accept"). Owner request (16 Dec 2026) and "Agree with all" to the recommendation. Decisions: D-61, T-70.
+**Status:** Built and checked locally; the SQL was pasted on Outdoor and Outdoor Training ("Pasted on both"); browser-checked (below). ✅ **Accepted by owner 16 Dec 2026** ("accept"). **PASSED** — CI green on 7e51999 (checks, supabase-db, secret-scan, migrate-staging). The first run on 3497d1c failed in an unrelated, timing-dependent test (`tests/db/change-log.test.ts`: insert and update in the same clock tick); fixed in 7e51999 by starting `updated_at` a minute back. Owner request (16 Dec 2026) and "Agree with all" to the recommendation. Decisions: D-61, T-70.
 
 - **Reports → Follow-up outcome** now has two boxes: **Monthly Totals** (unchanged) and **Every Customer** — one row per customer due in the period: Customer, Index Number (masked as in other reports), Branch, City, Agent, First sale, Latest sale, Approved sales, Months with us, Times expired, Months expired, **Which months** (e.g. "Mar 2027, Apr 2027"), Status now (Active / Still expired / Unknown). Most-expired customers first.
 - **Rule:** expired from the month the Follow-up Team recorded **Expire** until the month before the customer's next approved sale; still expired up to this month if they have not come back; Not Reached and Not Reviewed are never counted as expired; refunded sales do not count as coming back. The report's "basis" line explains this.
