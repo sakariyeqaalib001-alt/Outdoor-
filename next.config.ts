@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { securityHeaders } from "./src/lib/security-headers";
 
 const nextConfig: NextConfig = {
   // The training copy (T-24) builds into its own folder so it can run next to the normal app.
@@ -15,6 +16,10 @@ const nextConfig: NextConfig = {
     ],
   },
   partialPrefetching: true,
+  // Browser security headers on every response (P20-1, T-71); HTTPS-only rules only when hosted on Vercel.
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders({ dev: process.env.NODE_ENV === "development", https: Boolean(process.env.VERCEL) }) }];
+  },
   turbopack: {
     rules: {
       "*.css": {

@@ -3,6 +3,7 @@ import { t } from "@/lib/i18n";
 import { isSurveyProject } from "@/lib/kobo";
 import { describeQuery, listParams, parseListQuery } from "@/lib/kobo-list";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { exportAllowed, isRateLimitError, rateLimited } from "@/server/exports/rate";
 import { getAllVerifications, getSurveyModel, listAllSubmissions } from "@/server/kobo/dashboard";
 import { exportTable, surveyCsv, surveyXlsx } from "@/server/kobo/export";
 
@@ -25,12 +26,14 @@ export async function GET(request: Request, ctx: { params: Promise<{ key: string
   }
   const supabase = await createSupabaseServerClient();
   if (!supabase) return Response.json({ error: "not_configured" }, { status: 503 });
+  if (!(await exportAllowed(supabase))) return rateLimited();
   try {
     const model = await getSurveyModel(key);
     const q = parseListQuery(model, Object.fromEntries(url.searchParams));
     const rows = await listAllSubmissions(key, listParams(model, q, businessToday(), { leads: kind === "leads", limit: MAX_ROWS, offset: 0 }), MAX_ROWS);
     const filters = describeQuery(q);
     const { error } = await supabase.rpc("survey_log_export", { p_project: key, p_kind: kind, p_format: format, p_filters: filters, p_rows: rows.length });
+    if (error && isRateLimitError(error.message)) return rateLimited();
     if (error) return Response.json({ error: error.message.includes("not allowed") ? "forbidden" : "failed" }, { status: error.message.includes("not allowed") ? 403 : 400 });
 
     const at = new Date();

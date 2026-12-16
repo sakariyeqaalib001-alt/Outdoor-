@@ -1,5 +1,7 @@
 import { t, type MessageKey } from "@/lib/i18n";
 import { exportFileName, isReport, parseReportFilters, statusChoices, type ReportFilters, type ReportKey } from "@/lib/reports";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { exportAllowed, isRateLimitError, rateLimited } from "@/server/exports/rate";
 import { getCatalogue, getReportOptions, loadReport, logExport, type ReportOptions } from "@/server/reports/data";
 import { csvStream, xlsxBuffer, xlsxWorkbook } from "@/server/reports/files";
 import { pdfBytes, PDF_MAX_ROWS } from "@/server/reports/pdf";
@@ -37,6 +39,8 @@ export async function GET(request: Request, ctx: { params: Promise<{ report: str
   if (!isReport(report) || (format !== "csv" && format !== "xlsx" && format !== "pdf")) {
     return Response.json({ error: "not_found" }, { status: 404 });
   }
+  const supabase = await createSupabaseServerClient();
+  if (supabase && !(await exportAllowed(supabase))) return rateLimited();
 
   try {
     const catalogue = await getCatalogue();
@@ -71,6 +75,7 @@ export async function GET(request: Request, ctx: { params: Promise<{ report: str
     });
   } catch (error) {
     const message = (error as Error).message ?? "";
+    if (isRateLimitError(message)) return rateLimited();
     if (message.includes("not allowed")) return Response.json({ error: "forbidden" }, { status: 403 });
     if (message.includes("PERIOD_INVALID")) return Response.json({ error: "period" }, { status: 400 });
     console.error(`[reports] export failed for ${report}`);

@@ -25,6 +25,10 @@ jobs:
       - name: Install
         run: npm ci
 
+      # Known vulnerabilities in packages: a high or critical one fails the build (P20-1, T-71).
+      - name: Package audit
+        run: npm audit --audit-level=high
+
       - name: Lint
         run: npm run lint
 

@@ -2255,3 +2255,24 @@ Under each value: who changed it last and when; every change also goes to the ac
 | Outdoor (localhost:3000), Follow-up outcome, Year | Monthly Totals and Every Customer boxes and the new basis line shown; no follow-ups there yet ("Nothing in this period") ✔ |
 | Training copy with the new code (localhost:3001), Year 2026 | Monthly Totals: November 2026, 3 due, 3 Expire ✔; Every Customer: 3 rows — first and latest sale October 2026, 1 approved sale, 3 months with us, expired once, 2 months "Nov 2026, Dec 2026", Still expired ✔ |
 | Downloads on the training copy | CSV (customer columns and rows, months in quotes), Excel (2 sheets) and PDF all 200 ✔ |
+
+## Phase 20 — P20-1 Security review — 16 Dec 2026
+
+**Status:** Built and checked locally; the SQL was pasted on Outdoor Training and Outdoor ("Pasted on both"). ✅ **Accepted by owner 16 Dec 2026** ("Accept P20-1"), including the written acceptance of F-5 and F-6. Owner: "Agree, build P20-1". Phase 20 answers (16 Dec 2026): retention 7 years including leave documents (built in P20-2); all four cities go live at once; WhatsApp W7 waits until Meta approves the payment method; production = the current "Outdoor" Supabase project and Vercel "outdoor"; "Outdoor Training" only for training employees. Decision: T-71. Report: `docs/04-quality/security-review.md`.
+
+- **Checked across the whole database (new permanent tests):** no rights for anonymous visitors on any table, view, counter or the `app` schema; anonymous visitors may call only the two sign-in lockout functions; signed-in users cannot write any table directly; every table and storage rule reaches the active-user check; the 15 server-only functions are closed to signed-in users; every function with extra rights has a safe search path; both file buckets private with size and type limits.
+- **Checked live:** every API route on outdoor-training.vercel.app sends signed-out callers to sign in; the cron route answers 401 without the secret.
+- **Fixed:** security headers on every response (F-1); counters closed to anon / authenticated (F-2); semver advisory and a CI package audit (F-3); downloads limited to 30 per person per 10 minutes (F-4).
+- **Clean:** Git history (no secrets), logs (no phone numbers, codes or tokens), secret-key use (as CLAUDE.md), no HTML injection.
+- **Open:** **H-1** replace the keys shown in screenshots (owner; blocks go-live); **F-5** sign-in lockout callable before sign-in and **F-6** inline scripts in the CSP — need the owner's acceptance; go-live items G-1 (stop automatic migrations to Outdoor), G-2 (paid plan + restore drill), G-3 (Vercel preview protection), G-4 (Supabase Security Advisor).
+- **Changed:**
+  - Database: `supabase/migrations/20270105090000_security_review.sql` (+ `supabase/sql-editor/20270105090000_security_review.sql`, `supabase/fresh-project/all_changes_in_order.sql`).
+  - App: new `src/lib/security-headers.ts`, `src/server/exports/rate.ts`; edited `next.config.ts`, `src/app/api/reports/[report]/route.ts`, `src/app/api/surveys/[key]/export/route.ts`, `src/app/api/payroll/[month]/route.ts`.
+  - CI: `.github/workflows/ci.yml` (package audit); `package-lock.json` (semver).
+  - Tests: new `tests/db/security-review.test.ts` (9), `tests/unit/security-headers.test.ts` (3).
+  - Docs: new `docs/04-quality/security-review.md`; `DECISIONS.md` (T-71).
+- **Commands:** `npm audit` (1 moderate → `npm audit fix` → 0); `npm run db:sql-editor`; `npm run check` — lint, typecheck, 71 files / 899 tests passed, build passed.
+
+**Browser check (training copy with the new code, localhost:3001):** headers present (CSP, X-Frame-Options DENY, nosniff, referrer policy, permissions policy, COOP; no HSTS on plain http as intended) ✔; dashboard and 12 main pages load ✔; report filters work ✔; voucher print preview (PDF in the page) shows ✔; no blocked-content messages in the console ✔.
+
+**Owner steps:** paste `supabase/sql-editor/20270105090000_security_review.sql` into the SQL Editor of **Outdoor Training** and **Outdoor** — done on both ("Pasted on both"); a report download on the training copy afterwards: 200 ✔.

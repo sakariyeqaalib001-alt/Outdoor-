@@ -1,4 +1,5 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { exportAllowed, isRateLimitError, rateLimited } from "@/server/exports/rate";
 import { getAdjustments, getLines, getRun } from "@/server/payroll/queries";
 import { payrollPdf, payrollXlsx, payslipPdf } from "@/server/payroll/sheet";
 
@@ -19,6 +20,7 @@ export async function GET(request: Request, ctx: { params: Promise<{ month: stri
   }
   const supabase = await createSupabaseServerClient();
   if (!supabase) return Response.json({ error: "not_configured" }, { status: 503 });
+  if (!(await exportAllowed(supabase))) return rateLimited();
 
   try {
     const run = await getRun(month);
@@ -30,6 +32,7 @@ export async function GET(request: Request, ctx: { params: Promise<{ month: stri
     const { error } = await supabase.rpc("log_payroll_export", {
       p_month: month, p_format: format === "xlsx" ? "xlsx" : "pdf", p_user: format === "payslip" ? user : null, p_rows: chosen.length,
     });
+    if (error && isRateLimitError(error.message)) return rateLimited();
     if (error) return Response.json({ error: "forbidden" }, { status: 403 });
 
     const now = new Date();
