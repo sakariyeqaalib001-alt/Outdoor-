@@ -26,7 +26,7 @@ If the key is regenerated in Kobo, the old one stops working: replace it in both
 
 - **Automatic:** every 5 minutes while the site runs (main and training each sync into their own database). After failures the wait grows (10, 20, 40, then 60 minutes) so a broken connection does not hammer Kobo; one success brings it back to 5 minutes. Set `KOBO_AUTO_SYNC=off` to stop the timer.
 - **Sync now:** on each card (Super Admin). **Reload all** reads every submission again, for when something looks missing.
-- **When hosted:** the host's scheduler can call `GET /api/cron/kobo-sync` with `Authorization: Bearer <CRON_SECRET>`. Kobo's instant push (REST Services) needs a public address, so it waits for hosting (D-43).
+- **When hosted (Vercel, since 16 Dec 2026):** Vercel Cron (`vercel.json`) calls `GET /api/cron/kobo-sync` every 5 minutes with `Authorization: Bearer <CRON_SECRET>` (set in the Vercel project, Production; Vercel sends it itself), so surveys stay up to date day and night. Vercel → project → Settings → Cron Jobs shows each run. Kobo's instant push (REST Services) needs a public address, so it waits for hosting (D-43).
 - Each run lists every submission's id and version stamp, asks the database which are new or edited, fetches only those and stores them. No duplicates: one row per survey and Kobo id.
 - **Edited in Kobo:** the stored answers are replaced; the change log keeps every earlier version.
 - **Deleted in Kobo:** kept, marked "deleted in Kobo" and left out of the counts. If it appears again it is restored.
