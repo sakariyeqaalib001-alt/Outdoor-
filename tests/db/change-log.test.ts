@@ -54,7 +54,8 @@ describe("change_log content", () => {
   it("records insert, update and delete with before/after values and the acting user", async () => {
     await as(db, "service_role", USER_A, async () => {
       await db.query(
-        "insert into public.app_settings (key, value, description) values ('test_cutoff_day', '3', 'Cutoff')"
+        // updated_at starts a minute back: on a fast machine the insert and the update can share the same clock tick.
+        "insert into public.app_settings (key, value, description, updated_at) values ('test_cutoff_day', '3', 'Cutoff', now() - interval '1 minute')"
       );
       await db.query("update public.app_settings set value = '4' where key = 'test_cutoff_day'");
       await db.query("delete from public.app_settings where key = 'test_cutoff_day'");
