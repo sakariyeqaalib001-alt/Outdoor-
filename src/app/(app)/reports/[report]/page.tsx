@@ -90,7 +90,7 @@ async function Report({ params, searchParams }: Props) {
             </Panel>
           ) : null}
           <Panel
-            title={t(!data.summary ? "reports.resultsTitle" : report === "surveys" ? "reports.rowsBoxSurveys" : report === "vouchers" ? "reports.rowsBoxVouchers" : report === "leads" ? "reports.rowsBoxLeads" : "reports.rowsBox")}
+            title={t(!data.summary ? "reports.resultsTitle" : report === "surveys" ? "reports.rowsBoxSurveys" : report === "vouchers" ? "reports.rowsBoxVouchers" : report === "leads" ? "reports.rowsBoxLeads" : report === "follow_up" ? "reports.rowsBoxFollowUp" : "reports.rowsBox")}
             description={
               data.truncated
                 ? t("reports.truncated", { n: PREVIEW })

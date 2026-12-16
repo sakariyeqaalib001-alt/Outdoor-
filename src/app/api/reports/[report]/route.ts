@@ -57,7 +57,7 @@ export async function GET(request: Request, ctx: { params: Promise<{ report: str
       const pdfData = data.pdfColumns ? { ...data, main: { ...data.main, columns: data.pdfColumns } } : data;
       const { bytes } = await pdfBytes(pdfData, header, {
         summaryHeading: t(`reports.summaryTitle.${report}` as MessageKey),
-        rowsHeading: t(report === "surveys" ? "reports.rowsTitleSurveys" : report === "vouchers" ? "reports.rowsTitleVouchers" : report === "leads" ? "reports.rowsTitleLeads" : "reports.rowsTitle"),
+        rowsHeading: t(report === "surveys" ? "reports.rowsTitleSurveys" : report === "vouchers" ? "reports.rowsTitleVouchers" : report === "leads" ? "reports.rowsTitleLeads" : report === "follow_up" ? "reports.rowsTitleFollowUp" : "reports.rowsTitle"),
         boldLastSummary: report === "sales" || report === "free_month" || report === "vouchers" || report === "leads" || (report === "surveys" && !filters.survey),
       });
       return new Response(new Uint8Array(bytes), { headers: { ...headers, "Content-Type": "application/pdf" } });

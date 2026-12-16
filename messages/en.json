@@ -1722,7 +1722,7 @@
       "agents": "Each person's units against target, band, product mix, New / Retention, revenue and rank.",
       "free_month": "Free-month sales: count and revenue by agent or branch.",
       "refunds": "Refund requests: amounts, reasons, branch, product and who decided.",
-      "follow_up": "Customers due for follow-up, outcomes recorded and Not Reviewed.",
+      "follow_up": "Customers due for follow-up, outcomes recorded and Not Reviewed, and every customer with how long they have been with us and the months they were expired.",
       "stock": "Opening, received, moved, given, returned, adjusted and closing stock by location and item.",
       "audit": "Duplicate attempts and other rule hits with the case, investigator and outcome.",
       "export_log": "Who downloaded which report, when, with which filters.",
@@ -1737,7 +1737,7 @@
       "agents": "Eligible sales; band shown for a single month only.",
       "free_month": "Eligible free-month sales.",
       "refunds": "Refunds requested in the period.",
-      "follow_up": "Customers due for follow-up in the period's months.",
+      "follow_up": "Customers due for follow-up in the period's months. Every Customer uses each customer's whole history: expired from the month the Follow-up Team recorded Expire until the month before their next approved sale (to this month if they have not come back); Not Reached and Not Reviewed are not counted as expired.",
       "stock": "Stock movements in the period's dates.",
       "audit": "Rule hits in the period's dates.",
       "export_log": "Downloads in the period's dates.",
@@ -1747,6 +1747,7 @@
       "leads": "Leads registered in the period (East Africa Time). Converted, overdue and No activity are as of today. Conversion % = converted ÷ registered. The Excel file adds every follow-up of these leads."
     },
     "summaryTitle": {
+      "follow_up": "monthly totals",
       "sales": "totals",
       "free_month": "totals",
       "refunds": "by status",
@@ -1978,6 +1979,7 @@
     "rowsCount": "{n} rows",
     "rowsOne": "1 row",
     "summaryBox": {
+      "follow_up": "Monthly Totals",
       "sales": "Totals",
       "free_month": "Totals",
       "refunds": "By Status",
@@ -2001,6 +2003,28 @@
     "rowsBoxVouchers": "Every Card Behind the Totals",
     "rowsTitleVouchers": "every card behind the totals",
     "rowsBoxLeads": "Every Lead Behind the Totals",
+    "rowsBoxFollowUp": "Every Customer",
+    "rowsTitleFollowUp": "every customer",
+    "lifetime": {
+      "sheetTotals": "Monthly Totals",
+      "sheetCustomers": "Every Customer",
+      "status": { "active": "Active", "expired": "Still expired", "unknown": "Unknown" },
+      "col": {
+        "full_name": "Customer",
+        "index_number": "Index Number",
+        "branch": "Branch",
+        "city": "City",
+        "agent": "Agent",
+        "first_sale": "First sale",
+        "latest_sale": "Latest sale",
+        "approved_sales": "Approved sales",
+        "months_with_us": "Months with us",
+        "times_expired": "Times expired",
+        "months_expired": "Months expired",
+        "expired_months": "Which months",
+        "status_now": "Status now"
+      }
+    },
     "rowsTitleLeads": "every lead behind the totals",
     "leadReport": {
       "other": "Other",

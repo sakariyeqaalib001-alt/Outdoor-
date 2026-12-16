@@ -2230,3 +2230,28 @@ Under each value: who changed it last and when; every change also goes to the ac
 | Taking, assigning, replying, notes, Customer Details | **not seen in the browser**: no customer messages can reach the training site (no public address, WhatsApp Off). Covered by the database tests and the build |
 
 **Owner steps:** paste `supabase/sql-editor/20270103090000_whatsapp_inbox.sql` into the SQL Editor of **Outdoor** and of **Outdoor Training** — done on both ("Pasted on both").
+
+## Follow-up report — Every Customer (customer lifetime) — 16 Dec 2026
+
+**Status:** Built and checked locally; the SQL was pasted on Outdoor and Outdoor Training ("Pasted on both"); browser-checked (below). ✅ **Accepted by owner 16 Dec 2026** ("accept"). Owner request (16 Dec 2026) and "Agree with all" to the recommendation. Decisions: D-61, T-70.
+
+- **Reports → Follow-up outcome** now has two boxes: **Monthly Totals** (unchanged) and **Every Customer** — one row per customer due in the period: Customer, Index Number (masked as in other reports), Branch, City, Agent, First sale, Latest sale, Approved sales, Months with us, Times expired, Months expired, **Which months** (e.g. "Mar 2027, Apr 2027"), Status now (Active / Still expired / Unknown). Most-expired customers first.
+- **Rule:** expired from the month the Follow-up Team recorded **Expire** until the month before the customer's next approved sale; still expired up to this month if they have not come back; Not Reached and Not Reviewed are never counted as expired; refunded sales do not count as coming back. The report's "basis" line explains this.
+- **Downloads:** Excel has two sheets (Monthly Totals, Every Customer); CSV has the customers; PDF the totals and 10 customer columns.
+- **Duplicates (owner question):** confirmed already blocked for every agent, the same agent included; no rule changed. A new test proves the same agent is blocked (phone, Index, both, and while the first sale is still waiting).
+- **Changed:**
+  - Database: `supabase/migrations/20270104090000_follow_up_customer_lifetime.sql` (+ `supabase/sql-editor/20270104090000_follow_up_customer_lifetime.sql`, `supabase/fresh-project/all_changes_in_order.sql`).
+  - App: `src/server/reports/data.ts`, `src/lib/reports.ts` (`monthList`), `src/app/(app)/reports/[report]/page.tsx`, `src/app/api/reports/[report]/route.ts`, `messages/en.json`.
+  - Tests: new `tests/db/follow-up-lifetime.test.ts` (6); `tests/unit/reports.test.ts` (+1).
+  - Docs: `DECISIONS.md` (D-61, T-70).
+- **Commands:** `npm run db:sql-editor`; `npm run check` — lint, typecheck, 69 files / 887 tests passed, build passed.
+
+**Owner steps:** paste `supabase/sql-editor/20270104090000_follow_up_customer_lifetime.sql` into the SQL Editor of **Outdoor** and of **Outdoor Training** — done on both ("Pasted on both").
+
+**Browser check (16 Dec 2026):**
+
+| Check | Result |
+|---|---|
+| Outdoor (localhost:3000), Follow-up outcome, Year | Monthly Totals and Every Customer boxes and the new basis line shown; no follow-ups there yet ("Nothing in this period") ✔ |
+| Training copy with the new code (localhost:3001), Year 2026 | Monthly Totals: November 2026, 3 due, 3 Expire ✔; Every Customer: 3 rows — first and latest sale October 2026, 1 approved sale, 3 months with us, expired once, 2 months "Nov 2026, Dec 2026", Still expired ✔ |
+| Downloads on the training copy | CSV (customer columns and rows, months in quotes), Excel (2 sheets) and PDF all 200 ✔ |

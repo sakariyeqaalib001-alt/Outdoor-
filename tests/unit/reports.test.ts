@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { t, type MessageKey } from "@/lib/i18n";
-import { csvField, csvLine, exportFileName, parseReportFilters, REPORTS, reportPayload, reportQuery, type Column } from "@/lib/reports";
+import { csvField, csvLine, exportFileName, monthList, parseReportFilters, REPORTS, reportPayload, reportQuery, type Column } from "@/lib/reports";
 import { csvStream, fileValue, xlsxBuffer } from "@/server/reports/files";
 
 /** Phase 15 — report filters and export files (FR-REP-01, FR-REP-04, FR-REP-05; D-26). */
@@ -115,5 +115,15 @@ describe("PDF (D-45)", () => {
     const { pdfBytes } = await import("@/server/reports/pdf");
     const out = await pdfBytes({ main: { columns, rows: rows(10) } }, header);
     expect(out.printed).toBe(10);
+  });
+});
+
+describe("Follow-up report, Every Customer (D-61)", () => {
+  it("lists the expired months by short name, in order; none → empty", () => {
+    expect(monthList(["2027-03-01", "2027-04-01"])).toBe("Mar 2027, Apr 2027");
+    expect(monthList(["2026-12-01"])).toBe("Dec 2026");
+    expect(monthList([])).toBeNull();
+    expect(monthList(null)).toBeNull();
+    expect(t("reports.lifetime.status.expired" as MessageKey)).toBe("Still expired");
   });
 });

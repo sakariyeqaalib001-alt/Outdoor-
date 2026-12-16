@@ -1,6 +1,6 @@
 import "server-only";
 import { t, type MessageKey } from "@/lib/i18n";
-import { reportPayload, type Column, type DataRow, type ReportFilters, type ReportKey } from "@/lib/reports";
+import { monthList, reportPayload, type Column, type DataRow, type ReportFilters, type ReportKey } from "@/lib/reports";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { loadLeadReport } from "./leads";
 import { loadSurveyReport } from "./surveys";
@@ -102,6 +102,15 @@ const SUMMARY_COLUMNS: Column[] = [
 
 type Raw = Record<string, unknown>;
 
+/** Follow-up report → Every Customer (D-61). */
+const lifeCol = (key: string, kind: Column["kind"] = "text"): Column => col(key, kind, `reports.lifetime.col.${key}`);
+const LIFETIME_COLUMNS: Column[] = [
+  lifeCol("full_name"), lifeCol("index_number"), lifeCol("branch"), lifeCol("city"), lifeCol("agent"), lifeCol("first_sale", "month"),
+  lifeCol("latest_sale", "month"), lifeCol("approved_sales", "int"), lifeCol("months_with_us", "int"), lifeCol("times_expired", "int"),
+  lifeCol("months_expired", "int"), lifeCol("expired_months"), lifeCol("status_now"),
+];
+const LIFETIME_PDF = ["full_name", "index_number", "branch", "first_sale", "latest_sale", "months_with_us", "times_expired", "months_expired", "expired_months", "status_now"];
+
 /** Load a report for screen or export. `limit` caps the detail rows (screen preview) — exports use MAX_ROWS. */
 export async function loadReport(report: ReportKey, f: ReportFilters, limit = MAX_ROWS): Promise<ReportData> {
   const p = reportPayload(f);
@@ -158,18 +167,37 @@ export async function loadReport(report: ReportKey, f: ReportFilters, limit = MA
       };
     }
     case "follow_up": {
-      const { data, error } = await supabase.rpc("report_follow_up", { p });
-      if (error) throw new Error(error.message);
-      const rows = ((data ?? []) as Raw[]).map((r) => ({
-        ...(r as DataRow), customer_type: tr(`sales.types.${r.customer_type}`), completion: pct(Number(r.completed), Number(r.due)),
-      }));
+      // Monthly totals, then Every Customer (D-61): months with us and the months each customer was expired.
+      const [totals, customers] = await Promise.all([
+        supabase.rpc("report_follow_up", { p }),
+        fetchAll<Raw>("report_follow_up_customers", { p }, limit + 1),
+      ]);
+      if (totals.error) throw new Error(totals.error.message);
+      const summary: Dataset = {
+        columns: [col("due_month", "month"), col("customer_type"), col("due", "int"), col("completed", "int"), col("active", "int"),
+          col("expire", "int"), col("not_reached", "int"), col("not_reviewed", "int"), col("open", "int"), col("completion", "pct")],
+        rows: ((totals.data ?? []) as Raw[]).map((r) => ({
+          ...(r as DataRow), customer_type: tr(`sales.types.${r.customer_type}`), completion: pct(Number(r.completed), Number(r.due)),
+        })),
+      };
+      const main: Dataset = {
+        columns: LIFETIME_COLUMNS,
+        rows: customers.slice(0, limit).map((r) => ({
+          full_name: r.full_name as string, index_number: r.index_number as string | null, branch: r.branch as string, city: r.city as string,
+          agent: r.agent as string, first_sale: r.first_sale as string | null, latest_sale: r.latest_sale as string | null,
+          approved_sales: num(r.approved_sales), months_with_us: num(r.months_with_us), times_expired: num(r.times_expired),
+          months_expired: num(r.months_expired), expired_months: monthList(r.expired_months), status_now: tr(`reports.lifetime.status.${r.status_now}`),
+        })),
+      };
       return {
-        main: {
-          columns: [col("due_month", "month"), col("customer_type"), col("due", "int"), col("completed", "int"), col("active", "int"),
-            col("expire", "int"), col("not_reached", "int"), col("not_reviewed", "int"), col("open", "int"), col("completion", "pct")],
-          rows,
-        },
-        truncated: false,
+        summary,
+        main,
+        truncated: customers.length > limit,
+        pdfColumns: LIFETIME_COLUMNS.filter((c) => LIFETIME_PDF.includes(c.key)),
+        sheets: [
+          { name: tr("reports.lifetime.sheetTotals"), data: summary },
+          { name: tr("reports.lifetime.sheetCustomers"), data: main },
+        ],
       };
     }
     case "agents": {

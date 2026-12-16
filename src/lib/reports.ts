@@ -175,3 +175,15 @@ export function exportFileName(report: ReportKey, format: "csv" | "xlsx" | "pdf"
   );
   return `sogasho-${report.replace(/_/g, "-")}-${p.year}${p.month}${p.day}-${p.hour}${p.minute}.${format}`;
 }
+
+/** Follow-up report, Every Customer (D-61): the expired months as short names. */
+const SHORT_MONTH = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
+/** ["2027-03-01", "2027-04-01"] → "Mar 2027, Apr 2027". */
+export function monthList(v: unknown): string | null {
+  const list = Array.isArray(v) ? (v as string[]) : [];
+  if (!list.length) return null;
+  return list.map((m) => {
+    const [y, mo] = String(m).split("-").map(Number);
+    return SHORT_MONTH.format(new Date(Date.UTC(y, mo - 1, 1)));
+  }).join(", ");
+}
