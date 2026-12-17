@@ -2307,3 +2307,22 @@ Under each value: who changed it last and when; every change also goes to the ac
   - App: `src/app/(app)/layout.tsx` (skip link, main area id), `src/components/layout/sidebar-nav.tsx`, `src/components/ui/table.tsx`, `src/components/dashboard/overview.tsx`, `src/components/dashboard/parts.tsx`, `src/app/(app)/leave/leave-ui.tsx`, `src/app/(app)/payroll/payroll-ui.tsx`, `src/app/(app)/surveys/survey-parts.tsx`, `src/app/(app)/vouchers/give/give-form.tsx`, `src/app/(app)/whatsapp/audiences/audience-builder.tsx`, `src/app/(app)/settings/retention/page.tsx` (one table frame), `messages/en.json`.
   - Docs: new `docs/04-quality/accessibility-review.md`; `DECISIONS.md` (T-73).
 - **Commands:** `npm run check` — lint, typecheck, 72 files / 905 tests passed, build passed.
+
+## Phase 20 — P20-5 Load test — 17 Dec 2026
+
+**Status:** Built and checked; the two speed-only SQL files were pasted on Outdoor Training and Outdoor ("pasted both", after the order check refused 08 before 07). ✅ **Accepted by owner 17 Dec 2026** ("Accept P20-5"). Owner: "proceed" to the plan and to both speed fixes after they were explained. P20-4 (full UAT) skipped by the owner ("focus on this alone no need for the rest"). Decision: T-74. Report: `docs/04-quality/load-test.md`.
+
+- **Test:** throw-away Supabase database on GitHub (never Outdoor or Outdoor Training) with 3× fake data — 140 agents, 15 teams, 64,780 sales over 2 years, 62,533 follow-ups; nine real actions run as the real roles (pgbench): alone, at a busy month-end pace (≈ 1 sale a second, ≈ 8× the expected peak), and under stress.
+- **First run:** far too slow under load (Sales report 10 min, Every Customer 7 min, Sales Overview 42 s, even submitting a sale 15 s); rules held (no duplicates, no negative stock).
+- **Fix 1 (`20270107090000_load_speed`):** who may see what worked out once per screen instead of once per row.
+- **Fix 2 (`20270108090000_load_speed_2`):** filters read once instead of 8 times per row, phone / Index joined in one go, fresh query plans for the big screens.
+- **Result:** at a busy month-end every action p95 ≤ 0.66 s (Sales Overview 0.32 s, Sales report 0.66 s, Every Customer 0.38 s, submit 0.51 s); payroll for 140 agents 0.13 s; stress throughput 0.5 → 11.5 actions a second; duplicates 0, negative stock 0, failed sessions 0. Live training pages 0.7–1.8 s.
+- **Kept:** the load test runs on GitHub on every database change.
+- **Recommendation (owner, optional):** Vercel function region near the Supabase region (now Washington, iad1).
+- **Changed:**
+  - Database: `supabase/migrations/20270107090000_load_speed.sql`, `supabase/migrations/20270108090000_load_speed_2.sql` (+ `supabase/sql-editor/…`, `supabase/fresh-project/all_changes_in_order.sql`).
+  - Load test: new `.github/workflows/load-test.yml`, `supabase/load/seed.sql`, `supabase/load/run.sh`, `supabase/load/bench/01…09`.
+  - Docs: new `docs/04-quality/load-test.md`; `DECISIONS.md` (T-74).
+- **Commands:** `npm run db:sql-editor`; `npm run check` — lint, typecheck, 72 files / 905 tests passed, build passed; load-test runs on GitHub (5 runs; final on 51c600f green).
+
+**Owner steps:** paste `supabase/sql-editor/20270107090000_load_speed.sql` then `20270108090000_load_speed_2.sql` on **Outdoor Training** and **Outdoor** — done on both.
