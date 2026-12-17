@@ -2310,7 +2310,7 @@ Under each value: who changed it last and when; every change also goes to the ac
 
 ## Phase 20 — P20-5 Load test — 17 Dec 2026
 
-**Status:** Built and checked; the two speed-only SQL files were pasted on Outdoor Training and Outdoor ("pasted both", after the order check refused 08 before 07). ✅ **Accepted by owner 17 Dec 2026** ("Accept P20-5"). Owner: "proceed" to the plan and to both speed fixes after they were explained. P20-4 (full UAT) skipped by the owner ("focus on this alone no need for the rest"). Decision: T-74. Report: `docs/04-quality/load-test.md`.
+**Status:** Built and checked; the two speed-only SQL files were pasted on Outdoor Training and Outdoor ("pasted both", after the order check refused 08 before 07). ✅ **Accepted by owner 17 Dec 2026** ("Accept P20-5"). **PASSED** — on main as 08d28e0; CI green (checks, supabase-db, secret-scan, migrate-staging, load-test); both Vercel sites deployed. Owner: "proceed" to the plan and to both speed fixes after they were explained. P20-4 (full UAT) skipped by the owner ("focus on this alone no need for the rest"). Decision: T-74. Report: `docs/04-quality/load-test.md`.
 
 - **Test:** throw-away Supabase database on GitHub (never Outdoor or Outdoor Training) with 3× fake data — 140 agents, 15 teams, 64,780 sales over 2 years, 62,533 follow-ups; nine real actions run as the real roles (pgbench): alone, at a busy month-end pace (≈ 1 sale a second, ≈ 8× the expected peak), and under stress.
 - **First run:** far too slow under load (Sales report 10 min, Every Customer 7 min, Sales Overview 42 s, even submitting a sale 15 s); rules held (no duplicates, no negative stock).
