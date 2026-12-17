@@ -6,6 +6,7 @@ import { t } from "@/lib/i18n";
 import { unreadCount } from "@/server/approvals/queries";
 import { deliverPendingEmails } from "@/server/email/deliver";
 import { makeLeadReminders } from "@/server/leads/queries";
+import { runDailyRetention } from "@/server/retention/queries";
 
 /** Bell with the unread count, in the top bar (SDD §18). Rendered inside a Suspense boundary. */
 export async function NotificationBell() {
@@ -13,6 +14,8 @@ export async function NotificationBell() {
   try {
     // Lead Management L2: today's "follow-up due" messages are made when the agent opens the app (D-59).
     await makeLeadReminders();
+    // Data retention (P20-2, D-28): the daily clean-up runs the first time anyone opens a page each day.
+    await runDailyRetention();
     count = await unreadCount();
   } catch {
     return null;

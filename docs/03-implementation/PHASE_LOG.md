@@ -2276,3 +2276,22 @@ Under each value: who changed it last and when; every change also goes to the ac
 **Browser check (training copy with the new code, localhost:3001):** headers present (CSP, X-Frame-Options DENY, nosniff, referrer policy, permissions policy, COOP; no HSTS on plain http as intended) ✔; dashboard and 12 main pages load ✔; report filters work ✔; voucher print preview (PDF in the page) shows ✔; no blocked-content messages in the console ✔.
 
 **Owner steps:** paste `supabase/sql-editor/20270105090000_security_review.sql` into the SQL Editor of **Outdoor Training** and **Outdoor** — done on both ("Pasted on both"); a report download on the training copy afterwards: 200 ✔.
+
+## Phase 20 — P20-2 Data retention — 16 Dec 2026
+
+**Status:** Built and checked locally; the SQL was pasted on Outdoor Training and Outdoor ("Pasted on both"); browser-checked (below). ✅ **Accepted by owner 17 Dec 2026** ("Accept P20-2"). Owner: "Agree, build P20-2" (Q1 Super Admin review for 7-year data · Q2 daily run on the first page opened · Q3 WhatsApp words cleared, record kept · Q4 new SMS code after 90 days · Q5 notifications and emails 1 year). Decisions: D-28 (closed), T-72.
+
+- **Rules** in the database: 7 years for business records (sales, customers, leads, vouchers, approvals, switches, refunds, stock, payroll, targets, rankings, audit and history); leave 7 years after the person leaves; sign-in records 90 days; notifications and alert emails 1 year; WhatsApp words 2 years; WhatsApp consent for ever; surveys as KoboToolbox keeps them.
+- **Daily clean-up** (first page opened each day): removes sign-in codes, sessions and lockouts older than 90 days, notifications and emails older than a year, and clears WhatsApp words older than 2 years — keeping who, when and status. Counts only are recorded (Data Retention page and activity log). The change history now stores WhatsApp words as `***`.
+- **Settings → Data Retention** (Super Admin): each kind of data, how long it is kept, what happens after, the oldest record, how many are due now, and the last 10 clean-ups.
+- **7-year records:** nothing can be due before October 2033; never removed automatically. The review / archive / removal procedure is written in `docs/06-operations/retention.md` (removal will be a reviewed database change prepared then — not a button today).
+- **Changed:**
+  - Database: `supabase/migrations/20270106090000_data_retention.sql` (+ `supabase/sql-editor/20270106090000_data_retention.sql`, `supabase/fresh-project/all_changes_in_order.sql`).
+  - App: new `src/server/retention/queries.ts`, `src/app/(app)/settings/retention/page.tsx`; edited `src/components/layout/notification-bell.tsx`, `src/app/(app)/settings/settings-shell.tsx`, `messages/en.json`.
+  - Tests: new `tests/db/data-retention.test.ts` (6).
+  - Docs: new `docs/06-operations/retention.md`; `DECISIONS.md` (D-28 closed, T-72).
+- **Commands:** `npm run db:sql-editor`; `npm run check` — lint, typecheck, 72 files / 905 tests passed, build passed.
+
+**Owner steps:** paste `supabase/sql-editor/20270106090000_data_retention.sql` into the SQL Editor of **Outdoor Training** first, then **Outdoor**. — done on both ("Pasted on both").
+
+**Browser check (17 Dec 2026, training copy with the new code, localhost:3001):** Settings shows the new **Data Retention** tab ✔; the 10 kinds of data with their periods and what happens after ✔; oldest records (sales 24/10/2026, stock 23/10/2026, payroll 06/12/2026, history 23/10/2026, leave 07/12/2026, sign-in 23/10/2026, notifications 25/10/2026, WhatsApp words none yet, consent 14/12/2026, surveys 08/12/2026) and 0 due everywhere ✔; the first daily clean-up ran when the first page opened (17/12/2026 10:44, "Nothing was due") ✔.

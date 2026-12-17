@@ -667,7 +667,8 @@
     "holidaysOne": "1 holiday.",
     "holidaysMany": "{n} holidays.",
     "tabLeads": "Leads",
-    "tabWhatsApp": "WhatsApp"
+    "tabWhatsApp": "WhatsApp",
+    "tabRetention": "Data Retention"
   },
   "products": {
     "title": "Products & Plans",
@@ -2008,7 +2009,11 @@
     "lifetime": {
       "sheetTotals": "Monthly Totals",
       "sheetCustomers": "Every Customer",
-      "status": { "active": "Active", "expired": "Still expired", "unknown": "Unknown" },
+      "status": {
+        "active": "Active",
+        "expired": "Still expired",
+        "unknown": "Unknown"
+      },
       "col": {
         "full_name": "Customer",
         "index_number": "Index Number",
@@ -4704,6 +4709,92 @@
         "window": "More than 24 hours since the customer's last message: only approved templates can be sent now.",
         "phone": "Only Somali numbers can be opted out here."
       }
+    }
+  },
+  "retention": {
+    "rulesTitle": "How Long Data Is Kept",
+    "rulesHint": "Agreed periods (D-28). Sign-in codes, old notifications and WhatsApp words are removed automatically once a day. Business records are never removed automatically: from October 2033 a Super Admin reviews what is due, downloads an archive and then confirms removal.",
+    "runsTitle": "Automatic Clean-up",
+    "runsHint": "Runs once a day, the first time anyone opens a page. Only counts are kept, never the contents.",
+    "noRuns": "The clean-up has not run yet. It runs the first time someone opens a page today.",
+    "nothingDue": "Nothing was due",
+    "failed": "The retention figures could not be loaded. Refresh the page to try again.",
+    "col": {
+      "kind": "Kind of data",
+      "keep": "Kept for",
+      "after": "After that",
+      "oldest": "Oldest record",
+      "due": "Due now",
+      "ranAt": "Ran at",
+      "result": "Removed or cleared"
+    },
+    "keep": {
+      "sevenYears": "7 years",
+      "ninetyDays": "90 days",
+      "twoYears": "2 years",
+      "oneYear": "1 year",
+      "afterLeaving": "{period} after the person leaves",
+      "forever": "For ever",
+      "kobo": "As long as KoboToolbox keeps it"
+    },
+    "actions": {
+      "review": "Super Admin reviews, downloads an archive and confirms removal",
+      "delete": "Removed automatically",
+      "clear_text": "Words cleared automatically; who, when and status kept",
+      "keep": "Never removed",
+      "mirror": "Follows KoboToolbox: removed there = marked removed here"
+    },
+    "kinds": {
+      "sales": {
+        "name": "Sales and customers",
+        "detail": "Sales, customers, approvals, product switches, refunds, leads and vouchers"
+      },
+      "stock": {
+        "name": "Stock",
+        "detail": "Stock received, moved, given to customers, returned and adjusted"
+      },
+      "payroll": {
+        "name": "Payroll and targets",
+        "detail": "Payroll runs and payslips, adjustments, targets and monthly rankings"
+      },
+      "audit": {
+        "name": "Audit and history",
+        "detail": "Audit cases and rule hits, the before/after change history, activity and download logs"
+      },
+      "leave": {
+        "name": "Leave",
+        "detail": "Leave requests, medical certificates and signed leave forms"
+      },
+      "sign_in": {
+        "name": "Sign-in records",
+        "detail": "SMS sign-in codes, verified sessions and sign-in lockouts"
+      },
+      "notifications": {
+        "name": "Notifications",
+        "detail": "In-app messages and the alert email queue"
+      },
+      "whatsapp_text": {
+        "name": "WhatsApp words",
+        "detail": "Message text, campaign details and the inbox preview"
+      },
+      "whatsapp_consent": {
+        "name": "WhatsApp consent",
+        "detail": "Customers' agreement and opt-outs"
+      },
+      "surveys": {
+        "name": "Survey submissions",
+        "detail": "Copies of the KoboToolbox survey submissions"
+      }
+    },
+    "counts": {
+      "sign_in_codes": "{n} sign-in codes",
+      "sessions": "{n} sessions",
+      "lockouts": "{n} lockouts",
+      "emails": "{n} emails",
+      "notifications": "{n} notifications",
+      "whatsapp_messages": "{n} WhatsApp messages",
+      "whatsapp_recipients": "{n} campaign details",
+      "whatsapp_previews": "{n} inbox previews"
     }
   }
 }

@@ -33,6 +33,7 @@ export function SettingsShell({ children, fallback }: { children: ReactNode; fal
             { href: "/settings/leads", label: "settings.tabLeads" },
             { href: "/settings/whatsapp", label: "settings.tabWhatsApp" },
             { href: "/settings/holidays", label: "settings.tabHolidays" },
+            { href: "/settings/retention", label: "settings.tabRetention" },
             { href: "/settings/readiness", label: "settings.tabReadiness" },
           ]}
         />
