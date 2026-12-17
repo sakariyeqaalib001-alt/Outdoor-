@@ -33,9 +33,15 @@ jobs:
 
       - name: Load 3× fake data (140 agents, 15 Team Leaders, 2 years of sales)
         run: |
+          # Bulk loading turns triggers off (session_replication_role), which needs the database superuser.
+          container=$(docker ps --format "{{.Names}}" | grep -m1 supabase_db)
           start=$(date +%s)
-          psql "$DB" -v ON_ERROR_STOP=1 -f supabase/load/seed.sql
-          echo "::notice title=Seed::fake data loaded in $(( $(date +%s) - start )) s"
+          if ! docker exec -i "$container" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/load/seed.sql > seed.out 2> seed.err; then
+            echo "::error title=Seed failed::$(tail -c 600 seed.err | tr '\n' ' ')"
+            exit 1
+          fi
+          tail -3 seed.out
+          echo "::notice title=Seed::fake data loaded in $(( $(date +%s) - start )) s · $(tail -3 seed.out | head -1)"
 
       - name: Month-end rush (pgbench)
         working-directory: supabase/load/bench
@@ -52,6 +58,7 @@ jobs:
           code=$?
           set -e
           tail -40 pgbench.out
+          if [ "$code" -ne 0 ]; then echo "::error title=pgbench::$(grep -iE 'error|abort|fatal' pgbench.out | head -3 | tr '\n' ' ' | cut -c1-600)"; fi
           after=$(psql "$DB" -Atc "select count(*) filter (where status = 'approved') from public.sales")
           rush=$(psql "$DB" -Atc "select count(*) from public.sales where customer_name = 'Rush Customer'")
           dupes=$(psql "$DB" -Atc "select count(*) from (select value from public.customer_identifiers where released_at is null group by kind, value having count(*) > 1) x")
@@ -82,7 +89,7 @@ jobs:
       - name: Payroll calculation for last month (Super Admin, once)
         continue-on-error: true
         run: |
-          out=$(psql "$DB" -q -v ON_ERROR_STOP=1 -At <<'SQL'
+          out=$(psql "$DB" -q -v ON_ERROR_STOP=1 -At 2>&1 <<'SQL'
           begin;
           select set_config('request.jwt.claims', '{"sub":"a0000000-0000-4000-8000-000000000001","role":"authenticated","session_id":"e3e3e3e3-0000-4000-8000-000000000001"}', true);
           set local role authenticated;
@@ -91,6 +98,6 @@ jobs:
           select round(extract(epoch from clock_timestamp() - :'t0'::timestamptz) * 1000);
           commit;
           SQL
-          )
+          ) || true
           echo "$out"
           echo "::notice title=Payroll calculation::$(echo "$out" | tail -1) ms for $(psql "$DB" -Atc "select count(*) from public.user_profiles where employment_type = 'temporary'") temporary agents"
