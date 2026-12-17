@@ -118,9 +118,9 @@ export function PayrollSheet({ lines, adjustments, month, explain, finalized, ca
   const totals = sheetTotals(shown);
   const withAdj = lines.some((l) => l.adjustments !== 0);
   const head = (key: SortKey | null, label: MessageKey, right = false) => (
-    <TableHead className={right ? "text-right" : undefined}>
+    <TableHead className={right ? "text-right" : undefined} aria-sort={key && sort.key === key ? (sort.desc ? "descending" : "ascending") : undefined}>
       {key ? (
-        <button type="button" className="font-semibold hover:text-foreground" onClick={() => setSort((s) => ({ key, desc: s.key === key ? !s.desc : key !== "full_name" && key !== "line_no" }))}>
+        <button type="button" className="inline-flex min-h-6 items-center font-semibold hover:text-foreground" onClick={() => setSort((s) => ({ key, desc: s.key === key ? !s.desc : key !== "full_name" && key !== "line_no" }))}>
           {t(label)}{sort.key === key ? (sort.desc ? " ↓" : " ↑") : ""}
         </button>
       ) : t(label)}

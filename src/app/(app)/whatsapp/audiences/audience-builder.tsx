@@ -207,15 +207,17 @@ export function AudienceBuilder({ options, audience }: { options: AudienceOption
             </p>
           </div>
           {preview && !needsSurvey ? (
-            <dl className="grid gap-1.5 border-t border-border/60 pt-3 text-[13px]">
-              <dt className="font-semibold text-muted-foreground">{t("whatsapp.audiences.leftOut")}</dt>
-              {EXCLUSION_REASONS.map((r) => (
-                <div key={r} className="flex justify-between gap-3">
-                  <dd className="text-muted-foreground">{t(`whatsapp.audiences.excluded.${r}`)}</dd>
-                  <dd className="font-semibold tabular-nums">{formatCount(preview.excluded[r])}</dd>
-                </div>
-              ))}
-            </dl>
+            <div className="grid gap-1.5 border-t border-border/60 pt-3 text-[13px]">
+              <p className="font-semibold text-muted-foreground">{t("whatsapp.audiences.leftOut")}</p>
+              <dl className="grid gap-1.5">
+                {EXCLUSION_REASONS.map((r) => (
+                  <div key={r} className="flex justify-between gap-3">
+                    <dt className="text-muted-foreground">{t(`whatsapp.audiences.excluded.${r}`)}</dt>
+                    <dd className="font-semibold tabular-nums">{formatCount(preview.excluded[r])}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
           ) : null}
           {preview && preview.sample.length > 0 ? (
             <div className="grid gap-1.5 border-t border-border/60 pt-3">

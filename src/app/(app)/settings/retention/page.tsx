@@ -50,8 +50,7 @@ async function Content() {
   return (
     <div className="flex flex-col gap-4 md:gap-[18px] xl:gap-5">
       <Panel title={t("retention.rulesTitle")} description={t("retention.rulesHint")}>
-        <div className="overflow-x-auto">
-          <Table>
+        <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>{t("retention.col.kind")}</TableHead>
@@ -76,15 +75,13 @@ async function Content() {
               ))}
             </TableBody>
           </Table>
-        </div>
       </Panel>
 
       <Panel title={t("retention.runsTitle")} description={t("retention.runsHint")}>
         {status.runs.length === 0 ? (
           <p className="text-[13px] text-muted-foreground">{t("retention.noRuns")}</p>
         ) : (
-          <div className="overflow-x-auto">
-            <Table>
+          <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>{t("retention.col.ranAt")}</TableHead>
@@ -100,7 +97,6 @@ async function Content() {
                 ))}
               </TableBody>
             </Table>
-          </div>
         )}
       </Panel>
     </div>

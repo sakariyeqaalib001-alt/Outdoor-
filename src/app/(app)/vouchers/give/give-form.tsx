@@ -110,7 +110,7 @@ export function GiveForm({ cards, cities, myCity }: { cards: HeldCard[]; cities:
         <section className={cn(CARD, PAD, "flex flex-col gap-4")}>
           <div className="flex flex-col gap-1">
             <p className="text-sm font-semibold text-muted-foreground">{t("vouchers.give.summary")}</p>
-            <p className="font-mono text-[22px] leading-[1.15] font-semibold tracking-wide text-foreground" style={card ? undefined : { color: palette.gray500 }}>
+            <p className="font-mono text-[22px] leading-[1.15] font-semibold tracking-wide text-foreground" style={card ? undefined : { color: palette.gray700 }}>
               {card ? card.code : "SG-·····-·····"}
             </p>
           </div>

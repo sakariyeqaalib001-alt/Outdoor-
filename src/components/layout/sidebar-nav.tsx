@@ -41,7 +41,7 @@ export function SidebarNav({ permissions }: { permissions: string[] }) {
         const id = `nav-${group.label.replace(/\W/g, "-")}`;
         return (
           <SidebarGroup key={group.label} className="gap-0.5 p-0">
-            <SidebarGroupLabel asChild className="h-auto justify-between px-2.5 pt-0.5 pb-1.5 text-[11px] font-semibold tracking-[0.06em] text-white/70 uppercase hover:text-white">
+            <SidebarGroupLabel asChild className="h-auto justify-between px-2.5 pt-0.5 pb-1.5 text-[11px] font-semibold tracking-[0.06em] text-white/70 uppercase hover:text-white focus-visible:text-white focus-visible:ring-white/80 group-data-[collapsible=icon]:invisible">
               <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setClosed((c) => ({ ...c, [group.label]: open }))}>
                 <span>{t(group.label)}</span>
                 <ChevronDown aria-hidden="true" className={cn("!size-3 stroke-2 transition-transform duration-150", !open && "-rotate-90")} />

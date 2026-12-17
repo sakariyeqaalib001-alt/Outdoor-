@@ -4796,5 +4796,8 @@
       "whatsapp_recipients": "{n} campaign details",
       "whatsapp_previews": "{n} inbox previews"
     }
+  },
+  "layout": {
+    "skipToContent": "Skip to main content"
   }
 }

@@ -58,7 +58,7 @@ export function KpiCard({
   );
   if (!href) return body;
   return (
-    <Link href={href} className="group/kpi block rounded-lg focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none" aria-label={`${label}: ${value}`}>
+    <Link href={href} className="group/kpi block rounded-lg focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
       {body}
     </Link>
   );

@@ -39,7 +39,7 @@ export function ShareBars({ rows, label, href }: { rows: Share[]; label: string;
       {rows.map((r) => (
         <li key={r.value} className="grid grid-cols-[minmax(0,10rem)_1fr_auto] items-center gap-3 text-[13.5px]">
           {href && r.n > 0 ? (
-            <a href={href(r.value)} className="truncate font-semibold text-brand-link underline-offset-4 hover:underline" title={r.label}>{r.label}</a>
+            <a href={href(r.value)} className="block truncate leading-6 font-semibold text-brand-link underline-offset-4 hover:underline" title={r.label}>{r.label}</a>
           ) : (
             <span className="truncate font-semibold text-foreground" title={r.label}>{r.label}</span>
           )}

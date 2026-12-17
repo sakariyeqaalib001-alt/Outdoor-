@@ -2295,3 +2295,15 @@ Under each value: who changed it last and when; every change also goes to the ac
 **Owner steps:** paste `supabase/sql-editor/20270106090000_data_retention.sql` into the SQL Editor of **Outdoor Training** first, then **Outdoor**. — done on both ("Pasted on both").
 
 **Browser check (17 Dec 2026, training copy with the new code, localhost:3001):** Settings shows the new **Data Retention** tab ✔; the 10 kinds of data with their periods and what happens after ✔; oldest records (sales 24/10/2026, stock 23/10/2026, payroll 06/12/2026, history 23/10/2026, leave 07/12/2026, sign-in 23/10/2026, notifications 25/10/2026, WhatsApp words none yet, consent 14/12/2026, surveys 08/12/2026) and 0 due everywhere ✔; the first daily clean-up ran when the first page opened (17/12/2026 10:44, "Nothing was due") ✔.
+
+## Phase 20 — P20-3 Accessibility — 17 Dec 2026
+
+**Status:** Built and checked on the training copy (Super Admin, then a practice agent / Team Leader). ✅ **Accepted by owner 17 Dec 2026** ("Accept P20-3"). No database change. Owner: "Agree, build P20-3" (WCAG 2.1 AA; practice agent sign-in for agent screens; no CI accessibility test). Decision: T-73. Report: `docs/04-quality/accessibility-review.md`.
+
+- **Checked:** 45 screens with axe (WCAG 2.1 A + AA) — all pass after the fixes; every screen file with the jsx-a11y strict rules; 20 screens at phone width (375 px) — none scrolls sideways; keyboard (Tab order, focus ring, skip link, sidebar); sign-in, SMS code and change password by hand (labels, autofill hints, number keypad, errors announced).
+- **Fixed (9):** chart columns (role), figure tiles (spoken name = visible text), leave file field (name, out of Tab order), wide tables reachable by keyboard, New Audience summary list, Give Voucher placeholder contrast, sidebar headings (hidden from Tab when folded, white focus ring when open), **Skip to main content** link on every page, payroll sort buttons and survey chart links at least 24 px (payroll columns announce the sort order).
+- **Accepted:** the cursor starts in the SMS-code and voucher-code boxes; small inline text links; no automatic accessibility test in CI (re-run steps in the report).
+- **Changed:**
+  - App: `src/app/(app)/layout.tsx` (skip link, main area id), `src/components/layout/sidebar-nav.tsx`, `src/components/ui/table.tsx`, `src/components/dashboard/overview.tsx`, `src/components/dashboard/parts.tsx`, `src/app/(app)/leave/leave-ui.tsx`, `src/app/(app)/payroll/payroll-ui.tsx`, `src/app/(app)/surveys/survey-parts.tsx`, `src/app/(app)/vouchers/give/give-form.tsx`, `src/app/(app)/whatsapp/audiences/audience-builder.tsx`, `src/app/(app)/settings/retention/page.tsx` (one table frame), `messages/en.json`.
+  - Docs: new `docs/04-quality/accessibility-review.md`; `DECISIONS.md` (T-73).
+- **Commands:** `npm run check` — lint, typecheck, 72 files / 905 tests passed, build passed.

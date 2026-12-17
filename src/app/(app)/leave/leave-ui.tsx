@@ -276,7 +276,9 @@ export function UploadDocument({ id, replace, proof = false }: { id: string; rep
   };
   return (
     <span className="inline-flex flex-col items-start gap-1">
-      <input ref={input} type="file" accept={DOCUMENT_ACCEPT} className="sr-only" id={`doc-${id}`} onChange={(e) => choose(e.target.files?.[0])} />
+      {/* Opened by the button below; hidden from Tab and named for screen readers (P20-3). */}
+      <input ref={input} type="file" accept={DOCUMENT_ACCEPT} className="sr-only" id={`doc-${id}`} tabIndex={-1}
+        aria-label={t(proof ? "leave.attachProof" : "leave.uploadDocument")} onChange={(e) => choose(e.target.files?.[0])} />
       <Button size="sm" variant="outline" disabled={busy} onClick={() => input.current?.click()}>
         <Upload aria-hidden="true" />
         {busy ? t("leave.uploading") : t(proof ? (replace ? "leave.replaceProof" : "leave.attachProof") : replace ? "leave.replaceDocument" : "leave.uploadDocument")}

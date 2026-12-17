@@ -76,7 +76,6 @@ export function OverviewKpi({
   return (
     <Link
       href={href}
-      aria-label={`${label}: ${value}`}
       className={cn(
         cls,
         "group/kpi transition-[box-shadow,border-color] duration-150 hover:border-brand-highlight/60 hover:shadow-[0_8px_20px_rgb(41_48_51/0.08)] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
@@ -111,7 +110,6 @@ export function SplitStats({ items }: { items: SplitStat[] }) {
         <Link
           key={s.label}
           href={s.href}
-          aria-label={`${s.label}: ${s.value}`}
           className="flex min-w-0 flex-col gap-2 bg-card px-[18px] pt-3.5 pb-4 transition-colors hover:bg-[color-mix(in_srgb,var(--muted)_35%,var(--card))] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset"
         >
           <span className="flex min-w-0 items-center gap-[7px] text-[13px] font-semibold text-muted-foreground">
@@ -172,6 +170,7 @@ export function MonthBars({ data, label, countText, emptyText }: {
                 <div
                   key={d.full}
                   tabIndex={0}
+                  role="img"
                   aria-label={`${d.full}: ${count(d.units)}`}
                   className="group/col relative flex flex-1 items-end justify-center rounded-md outline-none hover:bg-primary/6 focus-visible:bg-primary/6 focus-visible:ring-2 focus-visible:ring-ring/50"
                 >
@@ -354,7 +353,6 @@ export function StatusCard({
   return (
     <Link
       href={href}
-      aria-label={`${label}: ${value}`}
       className={cn(cls, "transition-[box-shadow,border-color] duration-150 hover:border-brand-highlight/60 hover:shadow-[0_8px_20px_rgb(41_48_51/0.08)] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none")}
     >
       {body}
