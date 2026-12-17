@@ -1,0 +1,96 @@
+name: Load test
+
+# Phase 20 P20-5 (T-74): the month-end rush at 3× the expected size (SDD §24, D-28) against a THROW-AWAY Supabase
+# database on the GitHub runner — never Outdoor or Outdoor Training. Runs when the load-test files change, or by hand.
+# Results are written as notices (one per action: count, p50, p95, max) and in the job summary.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "supabase/load/**"
+      - ".github/workflows/load-test.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  load-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      DB: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+      CLIENTS: "50"
+      SECONDS_RUN: "180"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.121.0
+
+      - name: Start a throw-away Supabase database with all migrations
+        run: supabase db start
+
+      - name: Load 3× fake data (140 agents, 15 Team Leaders, 2 years of sales)
+        run: |
+          start=$(date +%s)
+          psql "$DB" -v ON_ERROR_STOP=1 -f supabase/load/seed.sql
+          echo "::notice title=Seed::fake data loaded in $(( $(date +%s) - start )) s"
+
+      - name: Month-end rush (pgbench)
+        working-directory: supabase/load/bench
+        run: |
+          PGBENCH=$(ls /usr/lib/postgresql/*/bin/pgbench 2>/dev/null | sort -V | tail -1)
+          if [ -z "$PGBENCH" ]; then sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client postgresql-contrib >/dev/null; PGBENCH=$(ls /usr/lib/postgresql/*/bin/pgbench 2>/dev/null | sort -V | tail -1); fi
+          echo "pgbench: $PGBENCH"
+          before=$(psql "$DB" -Atc "select count(*) filter (where status = 'approved') from public.sales")
+          set +e
+          "$PGBENCH" -n -c "$CLIENTS" -j 4 -T "$SECONDS_RUN" -l --log-prefix=lt \
+            -f 01_sale.sql@10 -f 02_approve.sql@4 -f 03_dashboard.sql@2 -f 04_trend.sql@1 -f 05_sales_list.sql@2 \
+            -f 06_approvals.sql@2 -f 07_report.sql@1 -f 08_follow_up.sql@1 -f 09_every_customer.sql@1 \
+            "$DB" > pgbench.out 2>&1
+          code=$?
+          set -e
+          tail -40 pgbench.out
+          after=$(psql "$DB" -Atc "select count(*) filter (where status = 'approved') from public.sales")
+          rush=$(psql "$DB" -Atc "select count(*) from public.sales where customer_name = 'Rush Customer'")
+          dupes=$(psql "$DB" -Atc "select count(*) from (select value from public.customer_identifiers where released_at is null group by kind, value having count(*) > 1) x")
+          negative=$(psql "$DB" -Atc "select count(*) from (select location_id, item_id, sum(qty) q from (select to_location_id location_id, item_id, quantity qty from public.stock_movements where to_location_id is not null union all select from_location_id, item_id, -quantity from public.stock_movements where from_location_id is not null) m group by 1, 2 having sum(qty) < 0) x")
+          aborted=$(grep -ci "aborted" pgbench.out || true)
+          tps=$(grep -m1 -oE "tps = [0-9.]+" pgbench.out || echo "tps = ?")
+          echo "::notice title=Rush::$CLIENTS people at once for $SECONDS_RUN s · $tps · sales submitted $rush · approved during the rush $((after - before)) · duplicate phone/Index $dupes · negative stock $negative · aborted clients $aborted · pgbench exit $code"
+          names=("" "Agent submits a sale" "Team Leader approves with a router" "Sales Overview figures" "12-month trend" "Team's sales list" "Approvals list" "Sales report (year)" "Follow-up due list" "Every Customer (year)")
+          {
+            echo "| Action | Count | p50 ms | p95 ms | Max ms |"
+            echo "|---|---|---|---|---|"
+          } > summary.md
+          cat lt.* > all.log
+          for i in 0 1 2 3 4 5 6 7 8; do
+            awk -v s=$i '$4 == s { print $3 / 1000 }' all.log | sort -n > s$i.txt
+            n=$(wc -l < s$i.txt)
+            if [ "$n" -gt 0 ]; then
+              p50=$(awk -v n="$n" 'NR == int(n * 0.50 + 0.999) { printf "%.0f", $1 }' s$i.txt)
+              p95=$(awk -v n="$n" 'NR == int(n * 0.95 + 0.999) { printf "%.0f", $1 }' s$i.txt)
+              max=$(tail -1 s$i.txt | awk '{ printf "%.0f", $1 }')
+            else p50="-"; p95="-"; max="-"; fi
+            echo "| ${names[$((i + 1))]} | $n | $p50 | $p95 | $max |" >> summary.md
+            echo "::notice title=${names[$((i + 1))]}::count $n · p50 ${p50} ms · p95 ${p95} ms · max ${max} ms"
+          done
+          cat summary.md >> "$GITHUB_STEP_SUMMARY"
+          if [ "$code" -ne 0 ] || [ "$aborted" -ne 0 ] || [ "$dupes" -ne 0 ] || [ "$negative" -ne 0 ]; then exit 1; fi
+
+      - name: Payroll calculation for last month (Super Admin, once)
+        continue-on-error: true
+        run: |
+          out=$(psql "$DB" -q -v ON_ERROR_STOP=1 -At <<'SQL'
+          begin;
+          select set_config('request.jwt.claims', '{"sub":"a0000000-0000-4000-8000-000000000001","role":"authenticated","session_id":"e3e3e3e3-0000-4000-8000-000000000001"}', true);
+          set local role authenticated;
+          select clock_timestamp() as t0 \gset
+          select public.payroll_calculate((date_trunc('month', now() at time zone 'Africa/Mogadishu') - interval '1 month')::date) is not null;
+          select round(extract(epoch from clock_timestamp() - :'t0'::timestamptz) * 1000);
+          commit;
+          SQL
+          )
+          echo "$out"
+          echo "::notice title=Payroll calculation::$(echo "$out" | tail -1) ms for $(psql "$DB" -Atc "select count(*) from public.user_profiles where employment_type = 'temporary'") temporary agents"
