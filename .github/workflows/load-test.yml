@@ -1,12 +1,14 @@
 name: Load test
 
 # Phase 20 P20-5 (T-74): the month-end rush at 3× the expected size (SDD §24, D-28) against a THROW-AWAY Supabase
-# database on the GitHub runner — never Outdoor or Outdoor Training. Runs when the load-test files change, or by hand.
+# database on the GitHub runner — never Outdoor or Outdoor Training. Runs when the load-test files or a database change
+# (migration) are pushed, or by hand, so a slow change is caught before release.
 # Results are written as notices (one per action: count, p50, p95, max) and in the job summary.
 on:
   workflow_dispatch:
   push:
     paths:
+      - "supabase/migrations/**"
       - "supabase/load/**"
       - ".github/workflows/load-test.yml"
 
