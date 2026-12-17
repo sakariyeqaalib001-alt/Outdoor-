@@ -20,17 +20,18 @@ NAMES=("Agent submits a sale" "Team Leader approves with a router" "Sales Overvi
 WEIGHTS=(20 8 4 2 4 4 1 2 1)
 STATUS=0
 
-stats() { # $1 = file of latencies in ms (one per line), $2 = label
+SHORT=("sale" "approve" "overview" "trend" "sales list" "approvals" "report" "follow-up" "every customer")
+LINE=""
+stats() { # $1 = file of latencies in ms (one per line), $2 = label, $3 = short name — adds "name p50/p95" to LINE
   sort -n "$1" -o "$1"
   local n p50 p95 max
   n=$(wc -l < "$1")
-  if [ "$n" -eq 0 ]; then echo "- · - · - · -"; return; fi
+  if [ "$n" -eq 0 ]; then LINE="$LINE · $3 -"; return; fi
   p50=$(awk -v n="$n" 'NR == int(n * 0.50 + 0.999) { printf "%.0f", $1 }' "$1")
   p95=$(awk -v n="$n" 'NR == int(n * 0.95 + 0.999) { printf "%.0f", $1 }' "$1")
   max=$(tail -1 "$1" | awk '{ printf "%.0f", $1 }')
-  echo "$n · $p50 · $p95 · $max"
   echo "| $2 | $n | $p50 | $p95 | $max |" >> "$GITHUB_STEP_SUMMARY"
-  echo "::notice title=$2::count $n · p50 $p50 ms · p95 $p95 ms · max $max ms"
+  LINE="$LINE · $3 $p50/$p95"
 }
 
 header() {
@@ -38,13 +39,15 @@ header() {
 }
 
 # 1. Alone
+LINE=""
 header "1. Alone (one person, 8 times each)"
 for i in "${!FILES[@]}"; do
   rm -f alone.*
   "$PGBENCH" -n -c 1 -t 8 -l --log-prefix=alone -f "${FILES[$i]}" "$DB" > alone.out 2>&1 || { STATUS=1; tail -5 alone.out; }
   cat alone.* 2>/dev/null | awk '$1 ~ /^[0-9]+$/ { print $3 / 1000 }' > lat.txt
-  stats lat.txt "Alone: ${NAMES[$i]}" > /dev/null
+  stats lat.txt "Alone: ${NAMES[$i]}" "${SHORT[$i]}"
 done
+echo "::notice title=Alone (p50/p95 ms, one person)::${LINE# · }"
 
 run_mix() { # $1 = label, $2 = extra pgbench options, $3 = seconds
   local args=() i
@@ -67,11 +70,13 @@ run_mix() { # $1 = label, $2 = extra pgbench options, $3 = seconds
   echo "::notice title=$1::50 people for $3 s · $tps · sales submitted $((sold2 - sold)) · approved $((after - before)) · aborted clients $aborted"
   header "$1 — 50 people, $3 s, $tps, $((sold2 - sold)) sales, $((after - before)) approvals"
   cat mix.* | awk '$1 ~ /^[0-9]+$/' > mix.log
+  LINE=""
   for i in "${!FILES[@]}"; do
     # time the person waited = run time + any time spent queued behind the pace (schedule lag, 7th field)
     awk -v s="$i" '$4 == s { print ($3 + ($7 ~ /^[0-9]+$/ ? $7 : 0)) / 1000 }' mix.log > lat.txt
-    stats lat.txt "$1: ${NAMES[$i]}" > /dev/null
+    stats lat.txt "$1: ${NAMES[$i]}" "${SHORT[$i]}"
   done
+  echo "::notice title=$1 (p50/p95 ms)::${LINE# · }"
 }
 
 # 2. Month-end (paced: 2.3 actions a second in total ≈ 1 sale a second)
