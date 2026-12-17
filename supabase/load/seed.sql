@@ -68,7 +68,8 @@ insert into public.stock_movements (movement_type, item_id, quantity, to_locatio
   select 'transfer_in', (select id from public.stock_items where code = 'WIFI_ROUTER'), 100000, l.id
   from public.stock_locations l join public.teams t on t.id = l.team_id where t.name like 'Load Team %';
 
--- ~55,000 first sales over 2 years + ~11,000 Retention sales 1–3 months later (FTTA SO-Basic).
+-- ~55,000 first sales over 2 years + ~11,000 Retention sales on the 11th of a month 1–3 months later (never the same
+-- EAT month as the first sale: one active sale per customer per month). FTTA SO-Basic.
 create temporary table lt_plan as
   select pl.id as plan_id, pl.product_id, pp.id as price_id, pp.recharge_amount as price
   from public.plans pl join public.products p on p.id = pl.product_id
@@ -113,10 +114,10 @@ insert into public.sales (client_request_id, customer_id, customer_name, agent_i
     branch_id, status, submitted_at, approved_at, approved_by)
   select gen_random_uuid(), s.customer_id, 'Load Customer ' || s.n, s.agent_id, s.team_id, 'retention', p.product_id, p.plan_id,
          p.price_id, p.price, 0, 1, false, p.price, s.city, s.district_id, 'Market', s.branch_id, 'approved',
-         s.at + ((s.n % 3) + 1) * interval '1 month', s.at + ((s.n % 3) + 1) * interval '1 month' + interval '2 hours',
+         ((date_trunc('month', s.at at time zone 'Africa/Mogadishu') + ((s.n % 3) + 1) * interval '1 month' + interval '10 days 10 hours') at time zone 'Africa/Mogadishu'), ((date_trunc('month', s.at at time zone 'Africa/Mogadishu') + ((s.n % 3) + 1) * interval '1 month' + interval '10 days 10 hours') at time zone 'Africa/Mogadishu') + interval '2 hours',
          (select team_leader_id from public.teams where id = s.team_id)
   from lt_sale s, lt_plan p
-  where s.n % 5 = 0 and s.n % 100 <> 0 and s.at + ((s.n % 3) + 1) * interval '1 month' < now() - interval '1 day';
+  where s.n % 5 = 0 and s.n % 100 <> 0 and ((date_trunc('month', s.at at time zone 'Africa/Mogadishu') + ((s.n % 3) + 1) * interval '1 month' + interval '10 days 10 hours') at time zone 'Africa/Mogadishu') < now() - interval '1 day';
 
 -- Follow-up items for every month of the history, with outcomes recorded for most past months.
 set session_replication_role = origin;
