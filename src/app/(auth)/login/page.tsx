@@ -21,6 +21,8 @@ export default function LoginPage() {
       ) : (
         <FormMessage error={t("auth.notConfigured")} />
       )}
+      {/* Owner request, 19 Dec 2026. */}
+      <p className="mt-6 border-t border-border/60 pt-4 text-center text-xs text-muted-foreground">{t("auth.copyright")}</p>
     </>
   );
 }

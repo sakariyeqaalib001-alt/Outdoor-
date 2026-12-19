@@ -533,7 +533,8 @@
     "passwordNeedsDigit": "The password must contain at least one number.",
     "passwordMismatch": "The two passwords do not match.",
     "passwordSameAsOld": "Choose a password different from the temporary one.",
-    "passwordRejected": "This password was not accepted. Choose a stronger one."
+    "passwordRejected": "This password was not accepted. Choose a stronger one.",
+    "copyright": "© Developed By Commercial Department"
   },
   "settings": {
     "title": "Settings",
